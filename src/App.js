@@ -41,6 +41,13 @@ import DisableShortcuts from "./Pages/DisableShortcuts";
 // ✅ Firebase Import (default export from firebase.js)
 import app from "./firebase";
 
+// 🔽 NEW PAGES - Direct imports from Pages folder
+import FAQ from "./Pages/Faq";
+import Compliance from "./Pages/Compliance";
+import Copyright from "./Pages/Copyright";
+import ScamAlert from "./Pages/ScamAlert";
+import RiskPolicy from "./Pages/RiskPolicy";
+
 function App() {
   // 🔹 Test Firebase Connection
   useEffect(() => {
@@ -108,6 +115,13 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/accessibility" element={<Accessibility />} />
+
+          {/* 🔽 NEW ROUTES - Add these routes */}
+          <Route path="/faq" element={<FAQ />} />
+          <Route path="/compliance" element={<Compliance />} />
+          <Route path="/copyright" element={<Copyright />} />
+          <Route path="/scam-alert" element={<ScamAlert />} />
+          <Route path="/risk-policy" element={<RiskPolicy />} />
 
           {/* Stage Routes (dynamic) */}
           <Route path="/stage/:stageId" element={<StagePage />} />

@@ -14,28 +14,16 @@ function Footer() {
 
           {/* Center: Navigation Links */}
           <nav className="flex flex-row justify-center gap-8 text-sm">
-            <Link
-              to="/about"
-              className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-            >
+            <Link to="/about" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
               About
             </Link>
-            <Link
-              to="/privacy"
-              className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-            >
+            <Link to="/privacy" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
               Privacy Policy
             </Link>
-            <Link
-              to="/terms"
-              className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-            >
+            <Link to="/terms" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
               Terms of Service
             </Link>
-            <Link
-              to="/accessibility"
-              className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-            >
+            <Link to="/accessibility" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
               Accessibility
             </Link>
           </nav>
@@ -43,7 +31,7 @@ function Footer() {
           {/* Right: Copyright */}
           <div className="flex-shrink-0 pr-8 text-right">
             <p className="text-xs text-gray-400 whitespace-nowrap">
-              © {new Date().getFullYear()} Crowdfunding. All rights reserved.
+              © {new Date().getFullYear()} EternalShares. All rights reserved.
             </p>
           </div>
         </div>
@@ -54,8 +42,7 @@ function Footer() {
           <div className="text-center mb-8">
             <h2 className="text-xl font-bold text-white">EternalShares</h2>
             <p className="mt-2 text-sm text-gray-400">
-              Secure your financial future – where every share
-              tells a story of trust and innovation.
+              Secure your financial future – where every share tells a story of trust and innovation.
             </p>
           </div>
 
@@ -66,52 +53,57 @@ function Footer() {
               <h3 className="text-white font-semibold mb-3">COMPANY</h3>
               <ul className="space-y-2">
                 <li>
-                  <Link
-                    to="/about"
-                    className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-                  >
+                  <Link to="/about" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    to="/privacy"
-                    className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-                  >
+                  <Link to="/privacy" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
                     Privacy Policy
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    to="/terms"
-                    className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-                  >
+                  <Link to="/terms" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
                     Terms of Service
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    to="/accessibility"
-                    className="hover:text-yellow-500 hover:font-semibold hover:underline transition"
-                  >
+                  <Link to="/accessibility" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
                     Accessibility
                   </Link>
                 </li>
               </ul>
             </div>
 
-
-
-
             {/* Information */}
             <div>
               <h3 className="text-white font-semibold mb-3">INFORMATION</h3>
               <ul className="space-y-2">
-                <li><a href="#">FAQ</a></li>
-                <li><a href="#">Compliance</a></li>
-                <li><a href="#">Copyright</a></li>
-                <li><a href="#">Scam Alert</a></li>
-                <li><a href="#">Risk Policy</a></li>
+                <li>
+                  <Link to="/faq" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
+                    FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/compliance" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
+                    Compliance
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/copyright" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
+                    Copyright
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/scam-alert" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
+                    Scam Alert
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/risk-policy" className="hover:text-yellow-500 hover:font-semibold hover:underline transition">
+                    Risk Policy
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
