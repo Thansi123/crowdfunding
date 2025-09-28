@@ -16,12 +16,28 @@ function RiskPolicy() {
       type: "Liquidity Risk",
       level: "Medium",
       mitigation: "Secondary market trading after 2 years"
+    },
+    {
+      type: "Regulatory Risk",
+      level: "Medium",
+      mitigation: "Dedicated compliance officer and semi-annual reviews"
+    },
+    {
+      type: "Cyber Risk",
+      level: "Low",
+      mitigation: "Bank-grade security with annual penetration tests"
+    },
+    {
+      type: "Credit Risk",
+      level: "Medium",
+      mitigation: "Escrow refunds and AED 5M insurance coverage"
     }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-yellow-100 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-yellow-100 px-4 sm:px-6 lg:px-8">
+      {/* 🔽 ADDED pt-24 */}
+      <div className="max-w-6xl mx-auto pt-24">
         {/* Header */}
         <div className="text-center mb-16 animate-fade-in">
           <h1 className="text-5xl font-bold text-amber-800 mb-4">
@@ -38,9 +54,12 @@ function RiskPolicy() {
             <h2 className="text-3xl font-bold text-amber-700 mb-4">
               Investment Risk Disclosure
             </h2>
-            <p className="text-gray-700">
+            <p className="text-gray-700 text-lg">
               Investing on EternalShares involves significant risks, and you may lose part 
-              or all of your capital. Projects are early-stage with potential for failure...
+              or all of your capital. Projects are early-stage with potential for failure 
+              due to market volatility, operational challenges, regulatory changes, or founder issues. 
+              We mitigate through AI validation, daily audits, escrow holds, and diversified portfolios, 
+              but no guarantees are provided.
             </p>
           </div>
 
