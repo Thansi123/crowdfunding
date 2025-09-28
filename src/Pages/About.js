@@ -49,10 +49,10 @@ function About() {
             <p className="text-gray-600 text-sm">
               Reach us at{" "}
               <a
-                href="mailto:support@crowdfunding.ae"
+                href="mailto:support@eternalshares.com"
                 className="text-yellow-600 underline"
               >
-                support@crowdfunding.ae
+                support@eternalshares.com
               </a>
             </p>
           </div>

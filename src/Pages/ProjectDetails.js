@@ -35,6 +35,7 @@ import {
 import rajilaImg from "../assets/rajila.jpg";
 import bannerback from "../assets/banner-back.jpg";
 import suibImg from "../assets/suib-image.jpg";
+import moustafImg from "../assets/moustafa.jpg";
 
 const sampleProjects = [
   {
@@ -100,7 +101,7 @@ const sampleProjects = [
       shareholders: [
         {
           name: "Rajila Beevi Kaseen Kunju",
-          share: "96%",
+          share: "95%",
           amount: "387,000 AED",
           photo: rajilaImg,
         },
@@ -115,6 +116,12 @@ const sampleProjects = [
           share: "2%",
           amount: "NA",
           photo: suibImg,
+        },
+        {
+          name: "Mahmoud Ahmad Al Moustafa",
+          share: "1%",
+          amount: "NA",
+          photo: moustafImg,
         },
       ],
       fundraising: {

@@ -42,10 +42,10 @@ function Accessibility() {
             <p className="text-gray-600 text-sm">
               If you face accessibility issues, contact us at{" "}
               <a
-                href="mailto:support@crowdfunding.ae"
+                href="mailto:support@eternalshares.com"
                 className="text-yellow-600 underline"
               >
-                support@crowdfunding.ae
+                support@eternalshares.com
               </a>
               . We aim to respond within 48 hours.
             </p>

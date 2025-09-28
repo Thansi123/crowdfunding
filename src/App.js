@@ -6,9 +6,11 @@ import Footer from "./components/Footer";
 
 // Sections (Landing Page)
 import Home from "./Pages/Home";
+import Vision from "./Pages/Vision";
 import FundingStages from "./Pages/FundingStages";
 import PlatformStats from "./Pages/PlatformStats";
 import JoinMovement from "./Pages/JoinMovement";
+import AdditionalSections from "./Pages/AdditionalSections.js";
 import Leadership from "./Pages/Leadership";
 
 // Other Pages
@@ -73,9 +75,11 @@ function App() {
             element={
               <>
                 <Home />
+                <Vision />
                 <FundingStages />
                 <PlatformStats />
                 <JoinMovement />
+                <AdditionalSections />
                 <Leadership />
               </>
             }

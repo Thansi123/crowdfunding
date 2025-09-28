@@ -37,8 +37,8 @@ function Home() {
         transition={{ duration: 1, delay: 0.3 }}
       >
         Empower founders with a vision, supporting startups from Ideation to IPO
-        with verified projects —{" "}
-        <span className="font-semibold">100% non-profit.</span>
+        with verified projects 
+        
       </motion.p>
 
       {/* Founder / Investor Cards */}
