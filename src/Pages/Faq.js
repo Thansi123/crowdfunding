@@ -593,24 +593,7 @@ function FAQ() {
           )}
         </div>
 
-        {/* Support Section */}
-        <div className="mt-8 text-center animate-fade-in">
-          <p className="text-gray-600 mb-4">Still have questions?</p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <button 
-              onClick={collapseAllCategories}
-              className="px-6 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors"
-            >
-              Collapse All
-            </button>
-            <button 
-              onClick={expandAllCategories}
-              className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
-            >
-              Expand All
-            </button>
-          </div>
-        </div>
+        
       </div>
     </div>
   );
