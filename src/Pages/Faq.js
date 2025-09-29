@@ -245,10 +245,7 @@ function FAQ() {
           q: "How do I reset my password?",
           a: "Use 'Forgot Password' on login page; secure link sent to registered email for reset."
         },
-        {
-          q: "Is there a mobile app?",
-          a: "Yes, available on iOS and Android with full dashboard features and push notifications for updates."
-        },
+        
         {
           q: "What if I face technical issues?",
           a: "24/7 support via chat, ticket system, or email, with average resolution time of 2 hours."

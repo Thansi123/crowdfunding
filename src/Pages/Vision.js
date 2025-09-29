@@ -324,42 +324,6 @@ function OurVision() {
           </motion.div>
         </div>
 
-        {/* All Vision Points Grid */}
-        <motion.div
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          {visionData.points.map((point, index) => (
-            <motion.div
-              key={index}
-              variants={itemVariants}
-              className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 shadow-lg border border-gray-200/50 hover:shadow-2xl transition-all duration-500 group cursor-pointer"
-              whileHover={{ scale: 1.05, y: -10 }}
-              onClick={() => {
-                setActiveVision(index);
-                setIsAutoPlaying(false);
-              }}
-            >
-              <motion.div 
-                className={`w-14 h-14 rounded-xl bg-gradient-to-r ${point.color} flex items-center justify-center text-xl text-white mb-4 group-hover:rotate-12 transition-transform duration-300 shadow-lg`}
-                whileHover={{ rotate: 360 }}
-                transition={{ duration: 0.6 }}
-              >
-                {point.icon}
-              </motion.div>
-              <h4 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 group-hover:text-yellow-600 transition-colors duration-300">
-                {point.title}
-              </h4>
-              <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
-                {point.description}
-              </p>
-            </motion.div>
-          ))}
-        </motion.div>
-
         {/* Bottom CTA */}
         <motion.div
           className="mt-16 sm:mt-20 text-center"
@@ -409,13 +373,7 @@ function OurVision() {
               >
                 🚀 Start Your Journey
               </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.05, backgroundColor: "rgba(255, 255, 255, 0.1)" }}
-                whileTap={{ scale: 0.95 }}
-                className="border-2 border-white text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-white hover:text-gray-900 transition-all duration-300"
-              >
-                📖 Learn More
-              </motion.button>
+              
             </motion.div>
           </motion.div>
         </motion.div>

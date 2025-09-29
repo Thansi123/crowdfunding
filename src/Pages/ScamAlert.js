@@ -326,7 +326,7 @@ function ScamAlert() {
         </div>
 
         {/* Official Channels */}
-        <div className="bg-white rounded-3xl shadow-xl p-8 border border-green-200">
+        <div className="bg-white rounded-3xl shadow-xl p-8 border border-green-200 mb-12">
           <h3 className="text-3xl font-bold text-green-700 text-center mb-6">✅ Official Communication Channels</h3>
           <div className="grid md:grid-cols-2 gap-8">
             <div>
@@ -374,8 +374,8 @@ function ScamAlert() {
           </div>
         </div>
 
-        {/* Final Warning */}
-        <div className="mt-8 text-center animate-pulse">
+        {/* Final Warning - Space added after this section */}
+        <div className="mb-20 text-center animate-pulse">
           <div className="bg-red-50 border-2 border-red-300 rounded-2xl p-6 inline-block max-w-2xl">
             <p className="text-red-700 font-bold text-lg">
               ⚠️ REMEMBER: If an offer seems too good to be true, it probably is. 
@@ -384,6 +384,9 @@ function ScamAlert() {
           </div>
         </div>
       </div>
+      
+      {/* This creates space after the final warning but before footer */}
+      <div className="h-8"></div>
     </div>
   );
 }

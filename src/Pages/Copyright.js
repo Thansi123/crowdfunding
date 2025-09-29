@@ -71,6 +71,45 @@ function Copyright() {
     }
   ];
 
+  const complianceMeasures = [
+    {
+      icon: "✅",
+      title: "DMCA Takedowns",
+      description: "24-hour response to valid notices",
+      details: "Immediate action on verified copyright infringement reports"
+    },
+    {
+      icon: "⚡",
+      title: "Rapid Response",
+      description: "Quick investigation and resolution",
+      details: "Dedicated legal team for fast case processing"
+    },
+    {
+      icon: "🛡️",
+      title: "Content Protection",
+      description: "Proactive monitoring systems",
+      details: "Advanced algorithms to detect and prevent infringement"
+    },
+    {
+      icon: "🌍",
+      title: "International Cooperation",
+      description: "Cross-border enforcement",
+      details: "Global legal partnerships for worldwide protection"
+    },
+    {
+      icon: "📊",
+      title: "Compliance Audits",
+      description: "Regular system reviews",
+      details: "Continuous monitoring and improvement of compliance processes"
+    },
+    {
+      icon: "🔒",
+      title: "Legal Action",
+      description: "Civil and criminal prosecution",
+      details: "Full legal support for rights enforcement"
+    }
+  ];
+
   useEffect(() => {
     // Animate sections in sequence
     copyrightSections.forEach((_, index) => {
@@ -82,7 +121,7 @@ function Copyright() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-indigo-50 to-pink-100 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto pt-24">
+      <div className="max-w-6xl mx-auto pt-24 pb-16">
         {/* Header Section */}
         <div className="text-center mb-16 animate-fade-in">
           <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full mb-6 shadow-lg animate-bounce">
@@ -111,7 +150,7 @@ function Copyright() {
               All content on EternalShares, including but not limited to text, graphics, logos, 
               icons, images, audio clips, video clips, digital downloads, data compilations, 
               and software, is the property of EternalShares or its content suppliers and is 
-              protected by <strong>UAE Federal Law No. 3 of 1987</strong> on Copyright (as amended) 
+              protected 
               and international copyright treaties including the Berne Convention and WIPO Copyright Treaty.
             </p>
             
@@ -193,124 +232,128 @@ function Copyright() {
           </div>
         </div>
 
-        {/* Legal Framework */}
+        {/* Legal Framework & Compliance */}
         <div className="bg-white rounded-3xl shadow-xl p-8 border border-purple-200 mb-12">
           <h3 className="text-3xl font-bold text-purple-700 text-center mb-8">⚖️ Legal Framework & Compliance</h3>
           
-          <div className="grid md:grid-cols-2 gap-8">
-            <div>
-              <h4 className="font-bold text-lg text-purple-800 mb-4">Governing Laws:</h4>
-              <ul className="space-y-3 text-gray-700">
-                <li className="flex items-start">
-                  <span className="text-purple-500 mr-3">📚</span>
-                  <div>
-                    <strong>UAE Federal Law No. 3 of 1987</strong>
-                    <p className="text-sm text-gray-600">Copyright and Neighboring Rights Law</p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {complianceMeasures.map((measure, index) => (
+              <div 
+                key={index}
+                className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-2xl p-6 transform hover:scale-105 transition-all duration-300 hover:shadow-lg group"
+              >
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="text-2xl bg-white rounded-full p-3 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                    {measure.icon}
                   </div>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-purple-500 mr-3">🌍</span>
-                  <div>
-                    <strong>International Treaties</strong>
-                    <p className="text-sm text-gray-600">Berne Convention, WIPO Copyright Treaty</p>
-                  </div>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-purple-500 mr-3">🏛️</span>
-                  <div>
-                    <strong>UAE Trademark Law</strong>
-                    <p className="text-sm text-gray-600">Federal Law No. 37 of 1992</p>
-                  </div>
-                </li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="font-bold text-lg text-purple-800 mb-4">Enforcement Measures:</h4>
-              <ul className="space-y-3 text-gray-700">
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✅</span>
-                  <div>
-                    <strong>DMCA Takedowns</strong>
-                    <p className="text-sm text-gray-600">24-hour response to valid notices</p>
-                  </div>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✅</span>
-                  <div>
-                    <strong>Legal Action</strong>
-                    <p className="text-sm text-gray-600">Civil and criminal prosecution</p>
-                  </div>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✅</span>
-                  <div>
-                    <strong>International Cooperation</strong>
-                    <p className="text-sm text-gray-600">Cross-border enforcement</p>
-                  </div>
-                </li>
-              </ul>
-            </div>
+                  <h4 className="font-bold text-lg text-purple-800">{measure.title}</h4>
+                </div>
+                
+                <p className="text-purple-700 font-semibold text-sm mb-2">
+                  {measure.description}
+                </p>
+                
+                <p className="text-gray-600 text-sm leading-relaxed">
+                  {measure.details}
+                </p>
+              </div>
+            ))}
           </div>
+
+         
         </div>
 
         {/* Reporting Section */}
-        <div className="bg-purple-50 rounded-3xl border-2 border-purple-200 p-8">
-          <div className="text-center mb-6">
+        <div className="bg-purple-50 rounded-3xl border-2 border-purple-200 p-8 mb-12">
+          <div className="text-center mb-8">
             <h3 className="text-3xl font-bold text-purple-700 mb-2">📧 Report Copyright Infringement</h3>
             <p className="text-gray-600">Submit DMCA takedown notices and report violations</p>
+            <div className="w-24 h-1 bg-gradient-to-r from-purple-400 to-pink-400 mx-auto rounded-full mt-4"></div>
           </div>
           
-          <div className="grid md:grid-cols-2 gap-8">
-            <div>
-              <h4 className="font-bold text-lg text-purple-800 mb-3">Required Information:</h4>
-              <ul className="space-y-2 text-gray-700 text-sm">
-                <li className="flex items-center">
-                  <span className="text-purple-400 mr-2">•</span>
-                  Identification of copyrighted work
-                </li>
-                <li className="flex items-center">
-                  <span className="text-purple-400 mr-2">•</span>
-                  Location of infringing material
-                </li>
-                <li className="flex items-center">
-                  <span className="text-purple-400 mr-2">•</span>
-                  Contact information
-                </li>
-                <li className="flex items-center">
-                  <span className="text-purple-400 mr-2">•</span>
-                  Statement of good faith belief
-                </li>
-                <li className="flex items-center">
-                  <span className="text-purple-400 mr-2">•</span>
-                  Physical or electronic signature
-                </li>
-              </ul>
-            </div>
-            
-            <div className="bg-white rounded-2xl p-6 border border-purple-300">
-              <h4 className="font-bold text-lg text-purple-800 mb-3">Contact Legal Team:</h4>
-              <div className="space-y-2 text-gray-700">
-                <div className="flex items-center">
-                  <span className="text-purple-500 mr-3">📧</span>
-                  legal@eternalshares.com
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-purple-100">
+              <h4 className="font-bold text-xl text-purple-800 mb-6 text-center">Required Information for DMCA Takedown Notice</h4>
+              
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">1</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Identification of Work</h5>
+                      <p className="text-gray-600 text-sm">Detailed description of the copyrighted work claimed to be infringed</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">2</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Infringing Material Location</h5>
+                      <p className="text-gray-600 text-sm">URLs or specific locations of the allegedly infringing material</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">3</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Contact Information</h5>
+                      <span className="text-purple-500 mr-3">📧 legal@eternalshares.com</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <span className="text-purple-500 mr-3">📞</span>
-                  +971 4 123 4567
+                
+                <div className="space-y-4">
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">4</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Good Faith Statement</h5>
+                      <p className="text-gray-600 text-sm">Statement that you believe the use is not authorized</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">5</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Accuracy Statement</h5>
+                      <p className="text-gray-600 text-sm">Statement that the information provided is accurate</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start">
+                    <div className="bg-purple-100 rounded-lg p-3 mr-4">
+                      <span className="text-purple-600 font-bold">6</span>
+                    </div>
+                    <div>
+                      <h5 className="font-semibold text-purple-700 mb-1">Signature</h5>
+                      <p className="text-gray-600 text-sm">Physical or electronic signature of copyright owner</p>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <span className="text-purple-500 mr-3">🏢</span>
-                  Dubai International Financial Centre
-                </div>
+              </div>
+              
+              <div className="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-yellow-800 text-sm text-center">
+                  <strong>Note:</strong> Submitting false claims may result in legal liability. 
+                  Please ensure all information provided is accurate and complete.
+                </p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Final Notice */}
-        <div className="mt-8 text-center animate-pulse">
-          <div className="bg-purple-100 border-2 border-purple-300 rounded-2xl p-6 inline-block max-w-2xl">
+        <div className="text-center">
+          <div className="bg-purple-100 border-2 border-purple-300 rounded-2xl p-6 inline-block max-w-2xl animate-pulse">
             <p className="text-purple-800 font-bold text-lg">
               ⚠️ All rights reserved. Any unauthorized use of EternalShares intellectual property 
               will be met with swift legal action to the fullest extent of the law.
