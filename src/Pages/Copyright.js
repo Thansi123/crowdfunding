@@ -50,27 +50,6 @@ function Copyright() {
     }
   ];
 
-  const trademarkInfo = [
-    {
-      name: "EternalShares",
-      status: "Registered",
-      jurisdiction: "UAE Trademark Office",
-      number: "TM7854321"
-    },
-    {
-      name: "EternalShares Logo",
-      status: "Registered",
-      jurisdiction: "UAE & International",
-      number: "TM7854322"
-    },
-    {
-      name: "Platform Interface",
-      status: "Copyright Protected",
-      jurisdiction: "UAE Copyright Office",
-      number: "CR2024001"
-    }
-  ];
-
   const complianceMeasures = [
     {
       icon: "✅",
@@ -199,39 +178,6 @@ function Copyright() {
           ))}
         </div>
 
-        {/* Trademark Information */}
-        <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-3xl p-8 text-white mb-12">
-          <div className="text-center mb-8">
-            <h3 className="text-3xl font-bold mb-2">🏢 Registered Trademarks</h3>
-            <p className="text-purple-100">Official trademark registrations and protections</p>
-          </div>
-          
-          <div className="grid md:grid-cols-3 gap-6">
-            {trademarkInfo.map((trademark, index) => (
-              <div 
-                key={index}
-                className="bg-white bg-opacity-20 rounded-2xl p-6 backdrop-blur-sm transform hover:scale-105 transition-transform duration-300"
-              >
-                <h4 className="font-bold text-lg mb-2">{trademark.name}</h4>
-                <div className="space-y-2 text-purple-100 text-sm">
-                  <div className="flex justify-between">
-                    <span>Status:</span>
-                    <span className="font-semibold">{trademark.status}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Jurisdiction:</span>
-                    <span className="font-semibold">{trademark.jurisdiction}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Registration:</span>
-                    <span className="font-semibold">{trademark.number}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Legal Framework & Compliance */}
         <div className="bg-white rounded-3xl shadow-xl p-8 border border-purple-200 mb-12">
           <h3 className="text-3xl font-bold text-purple-700 text-center mb-8">⚖️ Legal Framework & Compliance</h3>
@@ -259,8 +205,6 @@ function Copyright() {
               </div>
             ))}
           </div>
-
-         
         </div>
 
         {/* Reporting Section */}
