@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
+import AuthApiService from "../api/AuthApiService";
 
 function Login() {
   const [formData, setFormData] = useState({
@@ -11,25 +12,68 @@ function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+    setError("");
     
     console.log("Login submitted:", formData);
     
-    // Simulate API call with delay
-    setTimeout(() => {
+    try {
+      // Call the actual login API with email and password
+      const response = await AuthApiService.login({
+        email: formData.email,
+        password: formData.password,
+         // Include role if needed by API
+      });
+
+      console.log("✅ Login successful:", response);
+
+      // Store user data in localStorage for authentication
+      const userData = {
+        name: formData.email.split('@')[0],
+        email: formData.email,
+       
+        // Include any user data returned from API
+        ...response.user
+      };
+      
+      localStorage.setItem("isLoggedIn", "true");
+      localStorage.setItem("user", JSON.stringify(userData));
+      
+      // If the API returns a token, store it
+      if (response.token) {
+        localStorage.setItem("token", response.token);
+      }
+
+      // Store API response data if available
+      if (response.data) {
+        localStorage.setItem("userData", JSON.stringify(response.data));
+      }
+      
       setIsLoading(false);
-      // Redirect to dashboard after successful login
-      navigate("/dashboard");
-    }, 1500);
+      
+      // Check if there's a redirect location from ProtectedRoute
+      const from = location.state?.from?.pathname || "/dashboard";
+      
+      // Redirect to dashboard or the intended page after successful login
+      navigate(from, { replace: true });
+      
+    } catch (error) {
+      console.error("❌ Login failed:", error);
+      setError(error.message || "Login failed. Please check your credentials and try again.");
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -56,6 +100,13 @@ function Login() {
               Sign in to your EternalShares account
             </p>
           </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-500 bg-opacity-20 border border-red-500 rounded-2xl">
+              <p className="text-red-400 text-center">{error}</p>
+            </div>
+          )}
 
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -123,7 +174,6 @@ function Login() {
               >
                 <option value="founder">Founder</option>
                 <option value="investor">Investor</option>
-                <option value="admin">Admin</option>
               </select>
             </div>
 

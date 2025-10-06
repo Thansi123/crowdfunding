@@ -1,5 +1,5 @@
 // src/App.js
-import React, { useEffect } from "react";
+import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -37,11 +37,8 @@ import StagePage from "./Pages/StagePage";
 // ProtectedRoute
 import ProtectedRoute from "./Pages/ProtectedRoute";
 
-// 🔒 Disable Shortcuts Component
-import DisableShortcuts from "./Pages/DisableShortcuts";
-
-// ✅ Firebase Import (default export from firebase.js)
-import app from "./firebase";
+// 🔒 REMOVED: Disable Shortcuts Component
+// import DisableShortcuts from "./Pages/DisableShortcuts";
 
 // 🔽 NEW PAGES - Direct imports from Pages folder
 import FAQ from "./Pages/Faq";
@@ -51,19 +48,10 @@ import ScamAlert from "./Pages/ScamAlert";
 import RiskPolicy from "./Pages/RiskPolicy";
 
 function App() {
-  // 🔹 Test Firebase Connection
-  useEffect(() => {
-    if (app) {
-      console.log("✅ Firebase is connected:", app.name); // should log "[DEFAULT]"
-    } else {
-      console.error("❌ Firebase not initialized!");
-    }
-  }, []);
-
   return (
     <Router>
-      {/* 🚫 Disable right-click + Ctrl shortcuts globally */}
-      <DisableShortcuts />
+      {/* 🚫 REMOVED: Disable right-click + Ctrl shortcuts globally */}
+      {/* <DisableShortcuts /> */}
 
       <div className="font-sans bg-white text-gray-800">
         <Header />

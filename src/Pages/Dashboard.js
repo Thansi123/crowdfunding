@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { getAuth, onAuthStateChanged, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
-import { auth } from "../firebase";
 import {
   User,
   DollarSign,
@@ -40,8 +38,8 @@ const InvestorDashboard = () => {
 
   // Enhanced investor data
   const [investor, setInvestor] = useState({
-    name: "Loading...",
-    email: "Loading...",
+    name: "John Doe",
+    email: "john.doe@example.com",
     phone: "+971 50 123 4567",
     location: "Dubai, UAE",
     totalInvested: 150000,
@@ -205,14 +203,36 @@ const InvestorDashboard = () => {
   });
 
   // KYC State
-  const [kycData, setKycData] = useState({
-    passportName: "",
-    passportNumber: "",
-    issueDate: "",
-    expiryDate: "",
-    issuedCountry: "",
-    passportDoc: null
-  });
+const [kycData, setKycData] = useState({
+  // Existing fields
+  passportName: "",
+  passportNumber: "",
+  issueDate: "",
+  expiryDate: "",
+  issuedCountry: "",
+  passportDoc: null,
+  
+  // New Bank Account fields
+  bankAccountName: "",
+  bankAccountNumber: "",
+  ibanNumber: "",
+  swiftCode: "",
+  ifscCode: "",
+  bankName: "",
+  
+  // New Nominee fields
+  nomineeName: "",
+  nomineeDob: "",
+  nomineeMobile: "",
+  nomineeEmail: "",
+  nomineeHouseNumber: "",
+  nomineeStreet: "",
+  nomineeCity: "",
+  nomineeCountry: "",
+  nomineeZipCode: "",
+  nomineeIdNumber: "",
+  nomineeIdDoc: null
+});
 
   // Contact State
   const [contactMessage, setContactMessage] = useState("");
@@ -262,28 +282,33 @@ const InvestorDashboard = () => {
   // Settings State
   const [profileStatus, setProfileStatus] = useState("");
 
-  // Fetch user data
+  // Fetch user data - Simulated authentication
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
+    const timer = setTimeout(() => {
+      // Check if user is logged in (simulated)
+      const isLoggedIn = localStorage.getItem("isLoggedIn");
+      const userData = localStorage.getItem("user");
+
+      if (isLoggedIn && userData) {
+        const user = JSON.parse(userData);
         setCurrentUser(user);
         setInvestor(prev => ({
           ...prev,
-          name: user.displayName || "Investor",
+          name: user.name || "Investor",
           email: user.email || "user@example.com"
         }));
-        setLoading(false);
       } else {
+        // Redirect to login if not authenticated
         window.location.href = '/login';
       }
-    });
+      setLoading(false);
+    }, 1000);
 
-    return () => unsubscribe();
+    return () => clearTimeout(timer);
   }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     try {
-      await signOut(auth);
       localStorage.removeItem("isLoggedIn");
       localStorage.removeItem("user");
       window.location.href = '/login';
@@ -310,19 +335,15 @@ const InvestorDashboard = () => {
     }
 
     try {
-      const user = auth.currentUser;
-      
-      // Re-authenticate user
-      const credential = EmailAuthProvider.credential(
-        user.email,
-        passwordData.currentPassword
-      );
-      
-      await reauthenticateWithCredential(user, credential);
-      
-      // Update password
-      await updatePassword(user, passwordData.newPassword);
-      
+      // Simulate password change - in a real app, this would call your backend API
+      console.log("Password change requested:", {
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword
+      });
+
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
       setPasswordStatus("Password updated successfully!");
       setPasswordData({
         currentPassword: "",
@@ -331,13 +352,7 @@ const InvestorDashboard = () => {
       });
     } catch (error) {
       console.error("Password update error:", error);
-      if (error.code === 'auth/wrong-password') {
-        setPasswordStatus("Current password is incorrect.");
-      } else if (error.code === 'auth/requires-recent-login') {
-        setPasswordStatus("Please log in again to change your password.");
-      } else {
-        setPasswordStatus("Failed to update password. Please try again.");
-      }
+      setPasswordStatus("Failed to update password. Please try again.");
     }
   };
 
@@ -394,15 +409,27 @@ const InvestorDashboard = () => {
   };
 
   // KYC Functions
-  const handleKycSubmit = () => {
-    const { passportName, passportNumber, issueDate, expiryDate, issuedCountry, passportDoc } = kycData;
-    if (passportName && passportNumber && issueDate && expiryDate && issuedCountry && passportDoc) {
-      setKycData(prev => ({ ...prev, status: 'KYC submitted for verification. Approval in 24-48 hours.' }));
-      alert('KYC submitted for verification. Approval in 24-48 hours.');
-    } else {
-      alert('Please fill all fields and upload passport.');
-    }
-  };
+const handleKycSubmit = () => {
+  const requiredFields = [
+    kycData.passportName,
+    kycData.passportNumber,
+    kycData.issueDate,
+    kycData.expiryDate,
+    kycData.issuedCountry,
+    kycData.passportDoc,
+    kycData.bankAccountName,
+    kycData.bankAccountNumber,
+    kycData.swiftCode,
+    kycData.bankName
+  ];
+
+  if (requiredFields.every(field => field)) {
+    setKycData(prev => ({ ...prev, status: 'KYC submitted for verification. Approval in 24-48 hours.' }));
+    alert('KYC submitted for verification. Approval in 24-48 hours.');
+  } else {
+    alert('Please fill all required fields and upload passport.');
+  }
+};
 
   // Contact Functions
   const handleSendContactMessage = () => {
@@ -427,7 +454,7 @@ const InvestorDashboard = () => {
     const platformFee = platformShare * 0.10;
     const netToInvestors = platformShare - platformFee;
     const yourNet = (yourShare / 100) * netToInvestors;
-    
+
     setProfitCalculator(prev => ({
       ...prev,
       calculatedProfit: `Net Profit: AED ${yourNet.toFixed(2)}`
@@ -494,7 +521,7 @@ const InvestorDashboard = () => {
             </div>
             <h1 className="text-lg font-semibold">Investor Dashboard</h1>
           </div>
-          <button 
+          <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
           >
@@ -506,9 +533,8 @@ const InvestorDashboard = () => {
       <div className="container mx-auto px-4 py-6">
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
-          <div className={`lg:w-64 space-y-6 transition-all duration-300 ${
-            mobileMenuOpen ? 'block' : 'hidden lg:block'
-          }`}>
+          <div className={`lg:w-64 space-y-6 transition-all duration-300 ${mobileMenuOpen ? 'block' : 'hidden lg:block'
+            }`}>
             {/* Profile Card */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 animate-fade-in">
               <div className="text-center mb-6">
@@ -545,11 +571,10 @@ const InvestorDashboard = () => {
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${
-                      activeTab === item.id 
-                        ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm" 
+                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${activeTab === item.id
+                        ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm"
                         : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
-                    }`}
+                      }`}
                   >
                     <item.icon size={18} />
                     <span className="font-medium">{item.label}</span>
@@ -601,7 +626,7 @@ const InvestorDashboard = () => {
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
                     Portfolio Overview
                   </h2>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                     <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
                       <div className="text-2xl font-bold text-gray-800">AED {totalCurrentValue.toLocaleString()}</div>
@@ -626,7 +651,7 @@ const InvestorDashboard = () => {
                             {investment.status}
                           </span>
                         </div>
-                        
+
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                           <div>
                             <div className="text-sm text-gray-600">Investment</div>
@@ -674,7 +699,7 @@ const InvestorDashboard = () => {
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
                     Investment Portfolio
                   </h2>
-                  
+
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
@@ -721,7 +746,7 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Documents</h2>
-                  
+
                   {/* Investment Agreements */}
                   <div className="mb-8">
                     <h3 className="text-xl font-semibold mb-4 text-gray-800">Investment Agreements</h3>
@@ -730,7 +755,7 @@ const InvestorDashboard = () => {
                         <div key={investment.id} className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                           <h4 className="text-lg font-semibold mb-4 text-gray-800">{investment.projectName}</h4>
                           <div className="space-y-2">
-                            <button 
+                            <button
                               onClick={() => downloadDoc(`${investment.projectName} Agreement.pdf`)}
                               className="w-full text-left px-4 py-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-gray-700 flex items-center justify-between"
                             >
@@ -751,7 +776,7 @@ const InvestorDashboard = () => {
                         <div key={project.id} className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                           <div className="flex justify-between items-center mb-4">
                             <h4 className="text-lg font-semibold text-gray-800">{project.projectName}</h4>
-                            <button 
+                            <button
                               onClick={() => exportFinancialDocs(project.projectName)}
                               className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors flex items-center space-x-1"
                             >
@@ -759,7 +784,7 @@ const InvestorDashboard = () => {
                               <span>Export All</span>
                             </button>
                           </div>
-                          
+
                           {/* Monthly Financials */}
                           <div className="mb-4">
                             <h5 className="font-semibold text-gray-700 mb-3 flex items-center">
@@ -775,7 +800,7 @@ const InvestorDashboard = () => {
                                       <div className="font-medium text-gray-800">{doc.period}</div>
                                       <div className="text-sm text-gray-500">{doc.format} • {doc.size}</div>
                                     </div>
-                                    <button 
+                                    <button
                                       onClick={() => downloadFinancialDoc(project.projectName, doc.type, doc.period)}
                                       className="px-3 py-1 bg-green-100 text-green-700 rounded text-sm hover:bg-green-200 transition-colors flex items-center space-x-1"
                                     >
@@ -802,7 +827,7 @@ const InvestorDashboard = () => {
                                       <div className="font-medium text-gray-800">{doc.period}</div>
                                       <div className="text-sm text-gray-500">{doc.format} • {doc.size}</div>
                                     </div>
-                                    <button 
+                                    <button
                                       onClick={() => downloadFinancialDoc(project.projectName, doc.type, doc.period)}
                                       className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200 transition-colors flex items-center space-x-1"
                                     >
@@ -829,7 +854,7 @@ const InvestorDashboard = () => {
                                       <div className="font-medium text-gray-800">{doc.period}</div>
                                       <div className="text-sm text-gray-500">{doc.format} • {doc.size}</div>
                                     </div>
-                                    <button 
+                                    <button
                                       onClick={() => downloadFinancialDoc(project.projectName, doc.type, doc.period)}
                                       className="px-3 py-1 bg-purple-100 text-purple-700 rounded text-sm hover:bg-purple-200 transition-colors flex items-center space-x-1"
                                     >
@@ -847,14 +872,14 @@ const InvestorDashboard = () => {
 
                   {/* Action Buttons */}
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <button 
+                    <button
                       onClick={exportAllDocs}
                       className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors shadow-sm flex items-center justify-center space-x-2"
                     >
                       <Download size={16} />
                       <span>Export All Documents</span>
                     </button>
-                    <button 
+                    <button
                       onClick={() => alert('Downloading chat history with founders and EternalShares as TXT...')}
                       className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors shadow-sm flex items-center justify-center space-x-2"
                     >
@@ -873,7 +898,7 @@ const InvestorDashboard = () => {
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
                     Profit Tracker
                   </h2>
-                  
+
                   {/* Profit Overview Table */}
                   <div className="overflow-x-auto mb-8">
                     <table className="w-full">
@@ -906,7 +931,7 @@ const InvestorDashboard = () => {
                               {investment.nextProfit}
                             </td>
                             <td className="p-4">
-                              <button 
+                              <button
                                 onClick={() => requestWithdrawal(investment.projectName, investment.netProfit)}
                                 className="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm hover:bg-green-200 transition-colors"
                               >
@@ -937,9 +962,8 @@ const InvestorDashboard = () => {
                             <tr key={transaction.id} className="border-b border-gray-100 hover:bg-white transition-colors">
                               <td className="p-4 text-gray-700">{transaction.date}</td>
                               <td className="p-4 text-gray-700">{transaction.type}</td>
-                              <td className={`p-4 font-semibold ${
-                                transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
-                              }`}>
+                              <td className={`p-4 font-semibold ${transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
+                                }`}>
                                 {transaction.amount >= 0 ? '+' : ''}{transaction.amount.toLocaleString()}
                               </td>
                               <td className="p-4 text-gray-700">{transaction.project}</td>
@@ -948,15 +972,15 @@ const InvestorDashboard = () => {
                         </tbody>
                       </table>
                     </div>
-                    
+
                     <div className="flex flex-col sm:flex-row gap-3 mt-4">
-                      <button 
+                      <button
                         onClick={loadMoreTransactions}
                         className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors shadow-sm"
                       >
                         Load More
                       </button>
-                      <button 
+                      <button
                         onClick={viewTransactionHistory}
                         className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors shadow-sm"
                       >
@@ -971,8 +995,8 @@ const InvestorDashboard = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div>
                         <label className="block text-sm text-gray-600 mb-2">Project Profit (AED)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={profitCalculator.projectProfit}
                           onChange={(e) => setProfitCalculator(prev => ({ ...prev, projectProfit: e.target.value }))}
                           className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
@@ -982,8 +1006,8 @@ const InvestorDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-sm text-gray-600 mb-2">Your Share %</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={profitCalculator.yourShare}
                           onChange={(e) => setProfitCalculator(prev => ({ ...prev, yourShare: e.target.value }))}
                           className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
@@ -993,13 +1017,13 @@ const InvestorDashboard = () => {
                         />
                       </div>
                     </div>
-                    <button 
+                    <button
                       onClick={calculateProfit}
                       className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm mb-4"
                     >
                       Calculate Profit
                     </button>
-                    
+
                     {profitCalculator.calculatedProfit && (
                       <p className="text-lg font-semibold text-green-600 bg-green-50 p-3 rounded-lg border border-green-200">
                         {profitCalculator.calculatedProfit}
@@ -1017,7 +1041,7 @@ const InvestorDashboard = () => {
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
                     Withdrawal Process
                   </h2>
-                  
+
                   <div className="space-y-6">
                     {/* Bank Details */}
                     <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
@@ -1025,38 +1049,38 @@ const InvestorDashboard = () => {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Bank Name</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                             placeholder="e.g., Emirates NBD"
                           />
                         </div>
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Account Number</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                             placeholder="123456789"
                           />
                         </div>
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">IBAN</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                             placeholder="AE07 0331 2345 6789 0123 456"
                           />
                         </div>
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Swift Code</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                             placeholder="EBILAEAD"
                           />
                         </div>
                       </div>
-                      <button 
+                      <button
                         onClick={saveBankDetails}
                         className="mt-4 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
                       >
@@ -1073,16 +1097,16 @@ const InvestorDashboard = () => {
                         <p className="text-gray-700">Status: <span className="text-yellow-600 font-semibold">{withdrawalData.status}</span></p>
                         <p className="text-gray-700">Time Remaining: <span className="text-green-600 font-semibold">{withdrawalData.timer}</span></p>
                       </div>
-                      
+
                       {withdrawalData.project && (
                         <div className="flex space-x-3 mt-4">
-                          <button 
+                          <button
                             onClick={confirmWithdrawal}
                             className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors shadow-sm"
                           >
                             Confirm & Process
                           </button>
-                          <button 
+                          <button
                             onClick={cancelWithdrawal}
                             className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm"
                           >
@@ -1090,7 +1114,7 @@ const InvestorDashboard = () => {
                           </button>
                         </div>
                       )}
-                      
+
                       <p className="text-sm text-gray-500 mt-4">
                         <em>Process: Save bank → Request → Confirm (24h hold) → Process (3-5 days) → Transfer. Min AED 100.</em>
                       </p>
@@ -1105,7 +1129,7 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Scheduled Meetings</h2>
-                  
+
                   <div className="space-y-4">
                     {investments.filter(inv => inv.meetingLink).map((investment) => (
                       <div key={investment.id} className="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-md transition-shadow">
@@ -1163,82 +1187,291 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">KYC Verification</h2>
-                  
+
                   <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                     <h3 className="text-lg font-semibold mb-4 text-gray-800">Status: Pending</h3>
-                    <p className="text-gray-600 mb-6">Upload passport and enter details.</p>
-                    
-                    <div className="space-y-4">
+                    <p className="text-gray-600 mb-6">Complete your KYC verification by providing the required details.</p>
+
+                    <div className="space-y-8">
+                      {/* Personal Information Section */}
                       <div>
-                        <label className="block text-sm text-gray-600 mb-2">Passport Upload:</label>
-                        <input 
-                          type="file" 
-                          className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                          required
-                          onChange={(e) => setKycData(prev => ({ ...prev, passportDoc: e.target.files[0] }))}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm text-gray-600 mb-2">Name:</label>
-                        <input 
-                          type="text" 
-                          className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                          placeholder="Full Name"
-                          required
-                          value={kycData.passportName}
-                          onChange={(e) => setKycData(prev => ({ ...prev, passportName: e.target.value }))}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm text-gray-600 mb-2">Passport Number:</label>
-                        <input 
-                          type="text" 
-                          className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                          placeholder="e.g., A12345678"
-                          required
-                          value={kycData.passportNumber}
-                          onChange={(e) => setKycData(prev => ({ ...prev, passportNumber: e.target.value }))}
-                        />
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">Issue Date:</label>
-                          <input 
-                            type="date" 
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            required
-                            value={kycData.issueDate}
-                            onChange={(e) => setKycData(prev => ({ ...prev, issueDate: e.target.value }))}
-                          />
+                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">Personal Information</h4>
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Passport Upload:</label>
+                            <input
+                              type="file"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              required
+                              onChange={(e) => setKycData(prev => ({ ...prev, passportDoc: e.target.files[0] }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Name:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="Full Name"
+                              required
+                              value={kycData.passportName}
+                              onChange={(e) => setKycData(prev => ({ ...prev, passportName: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Passport Number:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="e.g., A12345678"
+                              required
+                              value={kycData.passportNumber}
+                              onChange={(e) => setKycData(prev => ({ ...prev, passportNumber: e.target.value }))}
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Issue Date:</label>
+                              <input
+                                type="date"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                required
+                                value={kycData.issueDate}
+                                onChange={(e) => setKycData(prev => ({ ...prev, issueDate: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Expiry Date:</label>
+                              <input
+                                type="date"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                required
+                                value={kycData.expiryDate}
+                                onChange={(e) => setKycData(prev => ({ ...prev, expiryDate: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Issued Country:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="e.g., UAE"
+                              required
+                              value={kycData.issuedCountry}
+                              onChange={(e) => setKycData(prev => ({ ...prev, issuedCountry: e.target.value }))}
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">Expiry Date:</label>
-                          <input 
-                            type="date" 
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            required
-                            value={kycData.expiryDate}
-                            onChange={(e) => setKycData(prev => ({ ...prev, expiryDate: e.target.value }))}
-                          />
+                      </div>
+
+                      {/* Bank Account Details Section */}
+                      <div>
+                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">Bank Account Details</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Bank Account Name:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="Account Holder Name"
+                              required
+                              value={kycData.bankAccountName}
+                              onChange={(e) => setKycData(prev => ({ ...prev, bankAccountName: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Bank Account Number:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="123456789"
+                              required
+                              value={kycData.bankAccountNumber}
+                              onChange={(e) => setKycData(prev => ({ ...prev, bankAccountNumber: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">IBAN Number:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="AE07 0331 2345 6789 0123 456"
+                              value={kycData.ibanNumber}
+                              onChange={(e) => setKycData(prev => ({ ...prev, ibanNumber: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">SWIFT Code:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="EBILAEAD"
+                              required
+                              value={kycData.swiftCode}
+                              onChange={(e) => setKycData(prev => ({ ...prev, swiftCode: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">IFSC Code:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="SBIN0000123"
+                              value={kycData.ifscCode}
+                              onChange={(e) => setKycData(prev => ({ ...prev, ifscCode: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Bank Name:</label>
+                            <input
+                              type="text"
+                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                              placeholder="e.g., Emirates NBD"
+                              required
+                              value={kycData.bankName}
+                              onChange={(e) => setKycData(prev => ({ ...prev, bankName: e.target.value }))}
+                            />
+                          </div>
                         </div>
                       </div>
+
+                      {/* Nominee Details Section */}
                       <div>
-                        <label className="block text-sm text-gray-600 mb-2">Issued Country:</label>
-                        <input 
-                          type="text" 
-                          className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                          placeholder="e.g., UAE"
-                          required
-                          value={kycData.issuedCountry}
-                          onChange={(e) => setKycData(prev => ({ ...prev, issuedCountry: e.target.value }))}
-                        />
+                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">Nominee Details</h4>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee Name:</label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="Full Name of Nominee"
+                                value={kycData.nomineeName}
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeName: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee Date of Birth:</label>
+                              <input
+                                type="date"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                value={kycData.nomineeDob}
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeDob: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee Mobile Number:</label>
+                              <input
+                                type="tel"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="+971 50 123 4567"
+                                value={kycData.nomineeMobile}
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeMobile: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee Email ID:</label>
+                              <input
+                                type="email"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="nominee@example.com"
+                                value={kycData.nomineeEmail}
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeEmail: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Nominee Address */}
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-2">Nominee Address</label>
+                            <div className="space-y-3 bg-white p-4 rounded-lg border border-gray-200">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <label className="block text-xs text-gray-500 mb-1">House Name/Number:</label>
+                                  <input
+                                    type="text"
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                    placeholder="House No./Name"
+                                    value={kycData.nomineeHouseNumber}
+                                    onChange={(e) => setKycData(prev => ({ ...prev, nomineeHouseNumber: e.target.value }))}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs text-gray-500 mb-1">Street Name:</label>
+                                  <input
+                                    type="text"
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                    placeholder="Street Name"
+                                    value={kycData.nomineeStreet}
+                                    onChange={(e) => setKycData(prev => ({ ...prev, nomineeStreet: e.target.value }))}
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                  <label className="block text-xs text-gray-500 mb-1">City:</label>
+                                  <input
+                                    type="text"
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                    placeholder="City"
+                                    value={kycData.nomineeCity}
+                                    onChange={(e) => setKycData(prev => ({ ...prev, nomineeCity: e.target.value }))}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs text-gray-500 mb-1">Country:</label>
+                                  <input
+                                    type="text"
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                    placeholder="Country"
+                                    value={kycData.nomineeCountry}
+                                    onChange={(e) => setKycData(prev => ({ ...prev, nomineeCountry: e.target.value }))}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs text-gray-500 mb-1">Zip/Post Code:</label>
+                                  <input
+                                    type="text"
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                    placeholder="12345"
+                                    value={kycData.nomineeZipCode}
+                                    onChange={(e) => setKycData(prev => ({ ...prev, nomineeZipCode: e.target.value }))}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee ID Card Number:</label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="ID Card Number"
+                                value={kycData.nomineeIdNumber}
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeIdNumber: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">Nominee ID Card Upload:</label>
+                              <input
+                                type="file"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                onChange={(e) => setKycData(prev => ({ ...prev, nomineeIdDoc: e.target.files[0] }))}
+                              />
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      
-                      <button 
+
+                      <button
                         onClick={handleKycSubmit}
-                        className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
+                        className="w-full px-4 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm font-semibold"
                       >
-                        Submit KYC
+                        Submit KYC Verification
                       </button>
                     </div>
                   </div>
@@ -1251,23 +1484,23 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Contact EternalShares</h2>
-                  
+
                   <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
-                    <textarea 
+                    <textarea
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
                       rows={6}
                       className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 resize-none"
                       placeholder="Type your message to EternalShares..."
                     />
-                    
-                    <button 
+
+                    <button
                       onClick={handleSendContactMessage}
                       className="mt-4 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
                     >
                       Send Message
                     </button>
-                    
+
                     {contactStatus && (
                       <p className={`mt-3 text-sm ${contactStatus.includes('successfully') ? 'text-green-600' : 'text-red-600'}`}>
                         {contactStatus}
@@ -1283,7 +1516,7 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Messages from Founders</h2>
-                  
+
                   <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                     <div className="space-y-4 max-h-96 overflow-y-auto">
                       {founderMessages.map((message, index) => (
@@ -1302,7 +1535,7 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Messages from EternalShares</h2>
-                  
+
                   <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                     <div className="space-y-4 max-h-96 overflow-y-auto">
                       {eternalMessages.map((message, index) => (
@@ -1321,7 +1554,7 @@ const InvestorDashboard = () => {
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">Settings</h2>
-                  
+
                   <div className="space-y-6">
                     {/* Profile Settings */}
                     <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
@@ -1329,23 +1562,23 @@ const InvestorDashboard = () => {
                         <User size={20} className="mr-2" />
                         Profile Settings
                       </h3>
-                      
+
                       <div className="space-y-4">
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Profile Photo:</label>
-                          <input 
-                            type="file" 
+                          <input
+                            type="file"
                             className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                           />
                         </div>
-                        
-                        <button 
+
+                        <button
                           onClick={handleUpdateProfile}
                           className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
                         >
                           Update Profile
                         </button>
-                        
+
                         {profileStatus && (
                           <p className="text-green-600 text-sm mt-2">{profileStatus}</p>
                         )}
@@ -1358,12 +1591,12 @@ const InvestorDashboard = () => {
                         <Key size={20} className="mr-2" />
                         Change Password
                       </h3>
-                      
+
                       <form onSubmit={handlePasswordChange} className="space-y-4">
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Current Password</label>
                           <div className="relative">
-                            <input 
+                            <input
                               type={showPassword.current ? "text" : "password"}
                               value={passwordData.currentPassword}
                               onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
@@ -1384,7 +1617,7 @@ const InvestorDashboard = () => {
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">New Password</label>
                           <div className="relative">
-                            <input 
+                            <input
                               type={showPassword.new ? "text" : "password"}
                               value={passwordData.newPassword}
                               onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
@@ -1406,7 +1639,7 @@ const InvestorDashboard = () => {
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">Confirm New Password</label>
                           <div className="relative">
-                            <input 
+                            <input
                               type={showPassword.confirm ? "text" : "password"}
                               value={passwordData.confirmPassword}
                               onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
@@ -1424,18 +1657,17 @@ const InvestorDashboard = () => {
                             </button>
                           </div>
                         </div>
-                        
-                        <button 
+
+                        <button
                           type="submit"
                           className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
                         >
                           Change Password
                         </button>
-                        
+
                         {passwordStatus && (
-                          <p className={`text-sm mt-2 ${
-                            passwordStatus.includes('successfully') ? 'text-green-600' : 'text-red-600'
-                          }`}>
+                          <p className={`text-sm mt-2 ${passwordStatus.includes('successfully') ? 'text-green-600' : 'text-red-600'
+                            }`}>
                             {passwordStatus}
                           </p>
                         )}
@@ -1445,12 +1677,12 @@ const InvestorDashboard = () => {
                     {/* Logout */}
                     <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                       <h3 className="text-lg font-semibold mb-4 text-gray-800">Account</h3>
-                      <button 
+                      <button
                         onClick={handleLogout}
                         className="w-full px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm flex items-center justify-center space-x-2"
                       >
                         <LogOut size={16} />
-                        <span>Logout</span>
+                        <span>Delete Account</span>
                       </button>
                     </div>
                   </div>
