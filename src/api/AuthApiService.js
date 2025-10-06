@@ -5,7 +5,8 @@ const API_KEY = 'Zc1DQG8j2U8oJN0QaNSkjvl8z9iFaCgchL9plWjcL7sFkr4FP1tGVYFVud8H0Pe
 class AuthApiService {
   constructor() {
     this.baseURL = process.env.NODE_ENV === 'development' 
-      ? 'http://localhost:3002/api'
+       ?'http://localhost:3000/api'
+      
       : API_BASE_URL;
   }
 
@@ -35,6 +36,8 @@ class AuthApiService {
         method: 'POST',
         headers: headers,
         body: JSON.stringify(data),
+        // mode: 'cors',  // Explicitly enable CORS
+        // credentials: 'omit' 
       });
 
       console.log('📡 Response Status:', response.status, response.statusText);

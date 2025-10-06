@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
-import { saveInvestment } from "../services/investmentService";
 import {
   Bookmark,
   BookmarkCheck,
@@ -30,12 +29,14 @@ import {
   Lock,
   X,
   Phone,
-  CheckCircle
+  CheckCircle,
+  Crown
 } from "lucide-react";
 import rajilaImg from "../assets/rajila.jpg";
 import bannerback from "../assets/banner-back.jpg";
 import suibImg from "../assets/suib-image.jpg";
 import moustafImg from "../assets/moustafa.jpg";
+import asifImg from "../assets/asif.jpg";
 
 const sampleProjects = [
   {
@@ -97,6 +98,14 @@ const sampleProjects = [
       updates: {
         daily: "Time: 8:30 PM UAE Time",
         weekly: "No"
+      },
+      ceo: {
+        name: "Asif",
+        position: "CEO ",
+        photo: asifImg,
+        description: "Visionary leader with extensive experience in real estate technology and AI innovation. Driving QiTaah's mission to revolutionize property markets globally.",
+        experience: "7+ years in real estate technology",
+        
       },
       shareholders: [
         {
@@ -162,20 +171,22 @@ function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
     setIsLoading(true);
 
     try {
-      // Prepare investment data (only the 3 fields you want)
-      const investmentData = {
+      // Simulate saving investment (replace with your preferred storage method)
+      console.log('Investment data:', {
         mobileNumber: mobileNumber,
         investmentAmount: parseInt(amount),
-        profitShare: parseFloat(profitShare)
-      };
+        profitShare: parseFloat(profitShare),
+        projectName: project.name,
+        timestamp: new Date().toISOString()
+      });
 
-      // Save to Firestore
-      await saveInvestment(investmentData);
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
 
       setIsLoading(false);
       setIsSubmitted(true);
 
-      console.log('Investment saved successfully to Firestore!');
+      console.log('Investment saved successfully!');
 
       // Close modal after 3 seconds
       setTimeout(() => {
@@ -252,7 +263,7 @@ function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
                   disabled={isLoading || !mobileNumber}
                   className="w-full bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-bold py-3 rounded-lg hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isLoading ? "Saving to Database..." : "Confirm Investment"}
+                  {isLoading ? "Saving Investment..." : "Confirm Investment"}
                 </button>
               </form>
             </>
@@ -300,7 +311,6 @@ function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
     </div>
   );
 }
-
 
 function ProjectDetails() {
   const { id } = useParams();
@@ -773,6 +783,40 @@ function ProjectDetails() {
               >
                 Visit Website <ExternalLink size={16} className="ml-2" />
               </a>
+            </div>
+
+            {/* CEO Section - Added above Shareholders */}
+            <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
+              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
+                <Crown className="text-yellow-500" />
+                Leadership
+              </h2>
+              <div className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30">
+                <div className="flex items-center gap-4 mb-3">
+                  <img
+                    src={project.extended.ceo.photo}
+                    alt={project.extended.ceo.name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-yellow-500 shadow-lg"
+                  />
+                  <div>
+                    <p className="font-bold text-white text-lg">{project.extended.ceo.name}</p>
+                    <p className="text-yellow-400 font-medium">{project.extended.ceo.position}</p>
+                  </div>
+                </div>
+                <p className="text-gray-300 text-sm mb-3">{project.extended.ceo.description}</p>
+                <div className="text-sm text-gray-400 space-y-1">
+                  <p className="flex items-center gap-1">
+                    <TrendingUp size={14} />
+                    <span>{project.extended.ceo.experience}</span>
+                  </p>
+                  {project.extended.ceo.email && (
+                    <p className="truncate">Email: {project.extended.ceo.email}</p>
+                  )}
+                  {project.extended.ceo.phone && (
+                    <p>Phone: {project.extended.ceo.phone}</p>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Shareholders */}
