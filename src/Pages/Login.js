@@ -27,47 +27,45 @@ function Login() {
     setIsLoading(true);
     setError("");
     
-    console.log("Login submitted:", formData);
+    console.log("🆕 LOGIN ATTEMPT STARTED");
+    console.log("🔍 Cookies before login:", document.cookie);
     
     try {
-      // Call the actual login API with email and password
       const response = await AuthApiService.login({
         email: formData.email,
         password: formData.password,
-         // Include role if needed by API
       });
-
-      console.log("✅ Login successful:", response);
-
-      // Store user data in localStorage for authentication
-      const userData = {
+  
+      console.log("✅ Login API response:", response);
+      console.log("🔍 Cookies after login:", document.cookie);
+  
+      // Store authentication data
+      localStorage.setItem("isLoggedIn", "true");
+      localStorage.setItem("user", JSON.stringify({
         name: formData.email.split('@')[0],
         email: formData.email,
-       
-        // Include any user data returned from API
-        ...response.user
-      };
-      
-      localStorage.setItem("isLoggedIn", "true");
-      localStorage.setItem("user", JSON.stringify(userData));
-      
-      // If the API returns a token, store it
-      if (response.token) {
-        localStorage.setItem("token", response.token);
-      }
-
-      // Store API response data if available
-      if (response.data) {
-        localStorage.setItem("userData", JSON.stringify(response.data));
-      }
+        role: formData.role
+      }));
+  
+      // Store the complete API response for debugging
+      localStorage.setItem("loginResponse", JSON.stringify(response));
+  
+      console.log('🔍 DEBUG - Checking localStorage after login:');
+      console.log('isLoggedIn:', localStorage.getItem('isLoggedIn'));
+      console.log('user:', localStorage.getItem('user'));
+      console.log('loginResponse:', localStorage.getItem('loginResponse'));
+      console.log("🔍 Final cookies:", document.cookie);
       
       setIsLoading(false);
       
-      // Check if there's a redirect location from ProtectedRoute
-      const from = location.state?.from?.pathname || "/dashboard";
-      
-      // Redirect to dashboard or the intended page after successful login
-      navigate(from, { replace: true });
+      // 🔽 UPDATED REDIRECTION LOGIC - Redirect founders to founder dashboard
+      if (formData.role === "founder") {
+        navigate("/founderDashboard", { replace: true });
+      } else {
+        // For investors, use the original redirect logic
+        const from = location.state?.from?.pathname || "/dashboard";
+        navigate(from, { replace: true });
+      }
       
     } catch (error) {
       console.error("❌ Login failed:", error);

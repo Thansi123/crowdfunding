@@ -37,6 +37,8 @@ import StagePage from "./Pages/StagePage";
 // ProtectedRoute
 import ProtectedRoute from "./Pages/ProtectedRoute";
 
+import FounderDashboard from "./Pages/FounderDashboard"; // Make sure this path is correct
+
 // 🔒 REMOVED: Disable Shortcuts Component
 // import DisableShortcuts from "./Pages/DisableShortcuts";
 
@@ -92,6 +94,16 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          
+          {/* 🔽 ADD THIS ROUTE for Founder Dashboard */}
+          <Route
+            path="/founderDashboard"
+            element={
+              <ProtectedRoute>
+                <FounderDashboard />
               </ProtectedRoute>
             }
           />

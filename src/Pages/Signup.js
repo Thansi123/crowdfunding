@@ -1090,7 +1090,7 @@ function Signup() {
               onChange={handleChange}
               className="w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300"
             >
-              <option value="Founder" disabled>Founder (Contact Support)</option>
+              <option value="Founder">Founder</option>
               <option value="Investor">Investor</option>
             </select>
             <p className="text-yellow-400 text-sm mt-2">
@@ -1427,7 +1427,7 @@ function Signup() {
                 Creating Account...
               </div>
             ) : (
-              formData.userType === "Founder" ? "Contact Support for Founder Access" : "Create Investor Account"
+              formData.userType === "Founder" ? "Create Founder Account" : "Create Investor Account"
             )}
           </button>
         </div>
