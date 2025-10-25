@@ -1,13 +1,12 @@
 // src/api/AuthApiService.js
-const API_BASE_URL = 'https://eternalshares.7x7ae.com/api';
+const API_BASE_URL = (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== '')
+  ? process.env.REACT_APP_API_URL
+  : 'https://eternalshares.7x7ae.com/api';
 const API_KEY = 'Zc1DQG8j2U8oJN0QaNSkjvl8z9iFaCgchL9plWjcL7sFkr4FP1tGVYFVud8H0PeH';
 
 class AuthApiService {
   constructor() {
-    this.baseURL = process.env.NODE_ENV === 'development' 
-       ?'http://localhost:3001/api'
-      
-      : API_BASE_URL;
+    this.baseURL = API_BASE_URL;
   }
 
   getAuthHeaders() {
@@ -56,13 +55,19 @@ class AuthApiService {
         ...customHeaders
       };
 
+      // Internal flag to control credentials; remove it from actual headers
+      const omitCreds = !!headers.__omitCredentials;
+      if ('__omitCredentials' in headers) {
+        delete headers.__omitCredentials;
+      }
+
       console.log('📋 Request Headers:', headers);
 
       const response = await fetch(fullUrl, {
         method: 'POST',
         headers: headers,
         body: JSON.stringify(data),
-        credentials: 'include', // ✅ ADD THIS LINE
+        credentials: omitCreds ? 'omit' : 'include',
       });
 
       console.log('📡 Response Status:', response.status, response.statusText);
@@ -264,7 +269,7 @@ async makePutRequest(endpoint, data = {}) {
       
       const response = await this.makeRequest('/otp/a-email/send', { 
         email: email 
-      });
+      }, { __omitCredentials: true });
       
       console.log('✅ Signup OTP sent successfully');
       return response;
@@ -293,7 +298,7 @@ async makePutRequest(endpoint, data = {}) {
       
       const response = await this.makeRequest('/otp/b-email/resend', { 
         email: email 
-      });
+      }, { __omitCredentials: true });
       
       console.log('✅ Signup OTP resent successfully');
       return response;
@@ -322,7 +327,7 @@ async makePutRequest(endpoint, data = {}) {
       const response = await this.makeRequest('/otp/c-email/verify', {
         email: email,
         otp: otp
-      });
+      }, { __omitCredentials: true });
       
       console.log('✅ Signup OTP verified successfully');
       return response;
@@ -510,12 +515,12 @@ async blobUrlToFile(blobUrl, fileName = 'profile-photo.jpg') {
 
   // a) Validate Date of Birth (must be 18+)
   async validateDOB(dob) {
-    return this.makeRequest('/auth/a-dob-validate', { dob });
+    return this.makeRequest('/auth/a-dob-validate', { dob }, { __omitCredentials: true });
   }
 
   // b) Check if an email exists in the system
   async checkEmail(email) {
-    return this.makeRequest('/auth/b-email-check', { email });
+    return this.makeRequest('/auth/b-email-check', { email }, { __omitCredentials: true });
   }
 
   // c) Check if a phone number exists in the system
@@ -527,7 +532,7 @@ async checkPhone(phone) {
   
   return this.makeRequest('/auth/c-phone-check', { 
     mobile: mobileWithCountryCode 
-  });
+  }, { __omitCredentials: true });
 }
   // Add this method to your AuthApiService for testing
 // Update this method in AuthApiService if you're using it
@@ -1284,7 +1289,8 @@ async getProjects(email = null) {
     }
 
     if (!userEmail) {
-      throw new Error('Email is required to fetch projects');
+      console.warn('⚠️ No user email available for getProjects - returning empty list for public view');
+      return { projects: [] };
     }
 
     const normalizedEndpoint = '/projects';
@@ -1319,7 +1325,7 @@ async getProjects(email = null) {
 
     // Handle specific response codes
     if (response.status === 400) {
-      throw new Error(responseData.message || 'Missing email parameter');
+      return { projects: [] };
     }
 
     if (response.status === 404) {
@@ -1345,7 +1351,7 @@ async getProjects(email = null) {
     
     // Provide user-friendly error messages
     if (error.message.includes('Missing email') || error.message.includes('400')) {
-      throw new Error('Email address is required to fetch projects.');
+      return { projects: [] };
     } else if (error.message.includes('No projects found') || error.message.includes('404')) {
       throw new Error('No projects found for this user.');
     } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
@@ -2328,13 +2334,23 @@ async confirmPayment(paymentData, isAdditionalInvestment = false) {
     console.log('🔧 Request method:', isAdditionalInvestment ? 'PUT' : 'POST');
 
     let response;
-    
+
     if (isAdditionalInvestment) {
-      // Use PUT for additional investments
-      response = await this.makePutRequest('/investor/confirm-payment', payload);
+      // Use PUT for additional investments; if backend says no initial investment, fallback to POST
+      try {
+        response = await this.makePutRequest('/investor/confirm-payment', payload);
+      } catch (err) {
+        const msg = err?.message || '';
+        if (msg.includes('No initial investment found') || msg.includes('use POST first') || msg.includes('Use POST')) {
+          console.warn('ℹ️ PUT rejected due to no initial investment. Retrying with POST...');
+          response = await this.makeRequest('/investor/confirm-payment', payload);
+        } else {
+          throw err;
+        }
+      }
     } else {
       // Use POST for initial investments - WITH ACTUAL PAYLOAD
-      response = await this.makeRequest('/investor/confirm-payment', payload); // ← FIXED: Use actual payload
+      response = await this.makeRequest('/investor/confirm-payment', payload);
     }
     
     console.log('✅ Payment confirmed successfully:', response);

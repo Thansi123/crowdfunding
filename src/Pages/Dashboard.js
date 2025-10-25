@@ -600,7 +600,6 @@ const InvestorDashboard = () => {
             name: response.data.full_name || prev.name,
             email: response.data.email || userEmail,
             phone: response.data.mobile ? `+${response.data.country_phone_code} ${response.data.mobile}` : prev.phone,
-            location: response.data.country || prev.location,
             profilePicture: fullProfilePicture || prev.profilePicture
           }));
         }
@@ -644,13 +643,19 @@ const InvestorDashboard = () => {
       // Update your investments state with real data
       if (response.investments && response.investments.length > 0) {
         const formattedInvestments = response.investments.map((investment, index) => {
+          const baseAmount = parseFloat(investment.amount) || 0;
+          const additionalList = investment.additional_investments || [];
+          const additionalTotal = Array.isArray(additionalList)
+            ? additionalList.reduce((sum, ai) => sum + (parseFloat(ai.amount) || 0), 0)
+            : 0;
+          const totalAmount = baseAmount + additionalTotal;
           return {
             id: investment.id || index + 1,
             projectName: investment.project_name || `Project ${index + 1}`,
-            amount: parseFloat(investment.amount) || 0,
+            amount: totalAmount,
             date: investment.date || new Date().toISOString().split('T')[0],
             sharePercentage: investment.share_percentage || 0,
-            currentValue: investment.current_value || parseFloat(investment.amount) || 0,
+            currentValue: investment.current_value || totalAmount,
             return: investment.return_percentage || 0,
             status: investment.status || 'Active',
             category: investment.category || 'General',
@@ -791,11 +796,12 @@ const InvestorDashboard = () => {
     setProfileStatus('updating');
 
     try {
-      // Here you would typically call an API to update the profile information
-      console.log('Updating profile information:', investor);
-
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Call API to update profile information, including location
+      console.log('Updating profile information via API:', investor);
+      await AuthApiService.updateProfile({
+        full_name: investor.name,
+        country: investor.location,
+      });
 
       setProfileStatus('Profile updated successfully!');
 
@@ -1043,9 +1049,8 @@ const InvestorDashboard = () => {
           totalProjects: totalProjects
         }));
       } else {
-        // If no projects, set empty array
-        console.log('📭 No projects found in API response');
-        setInvestments([]);
+        // If no projects, do not clear investments
+        console.log(' No projects found in API response (preserving existing investments list)');
       }
 
     } catch (error) {
@@ -1055,7 +1060,7 @@ const InvestorDashboard = () => {
         data: null,
         error: error.message
       });
-      setInvestments([]); // Set empty array on error
+      // Do not clear investments on dashboard fetch error
     }
   };
 
@@ -3188,6 +3193,7 @@ const InvestorDashboard = () => {
                         projectId={paymentModal.projectId}
                         amount={paymentModal.amount}
                         userEmail={investor.email}
+                        isAdditionalInvestment={investmentType === 'additional'}
                         onSuccess={async (result) => {
                           console.log('✅ Payment Successful!', result);
                           
@@ -3201,6 +3207,15 @@ const InvestorDashboard = () => {
                           try {
                             // Wait 2 seconds for backend to process
                             await new Promise(resolve => setTimeout(resolve, 2000));
+
+                            // Ensure the project appears in investor dashboard
+                            try {
+                              console.log('📥 Adding project to dashboard after payment...', paymentModal.projectId);
+                              await AuthApiService.addProjectToInvestorDashboard(paymentModal.projectId);
+                              console.log('✅ Project added to dashboard');
+                            } catch (addErr) {
+                              console.warn('⚠️ Could not add project to dashboard (may already exist):', addErr?.message || addErr);
+                            }
                             
                             // Refresh ALL data
                             console.log('🔄 Refreshing dashboard data after payment...');
@@ -3769,7 +3784,7 @@ const InvestorDashboard = () => {
       )}
 
       {/* Add custom styles for animations */}
-      <style jsx>{`
+      <style>{`
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
@@ -3778,6 +3793,7 @@ const InvestorDashboard = () => {
           animation: fade-in 0.5s ease-out;
         }
       `}</style>
+
     </div>
   );
 };

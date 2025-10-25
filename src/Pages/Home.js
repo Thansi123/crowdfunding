@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion"; // for animations
 
 function Home() {
@@ -66,14 +66,12 @@ function Home() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-auto">
-            <a
-              href="https://chat.whatsapp.com/BwkEsUmbRERGsnriJuHR2R?mode=ems_share_t"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
+            <Link
+              to="/why-founders"
+              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition text-center"
             >
-              Join Group
-            </a>
+              Why Founders
+            </Link>
             <button
               onClick={() => navigate("/login")}
               className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
@@ -100,12 +98,20 @@ function Home() {
               <span className="font-semibold">upto90% profit share</span> annually.
             </p>
           </div>
-          <button
-            onClick={() => navigate("/projects")}
-            className="mt-auto bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
-          >
-            Invest Now
-          </button>
+          <div className="mt-auto flex flex-col sm:flex-row gap-4">
+            <Link
+              to="/why-invest"
+              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition text-center"
+            >
+              Why Investors
+            </Link>
+            <button
+              onClick={() => navigate("/projects")}
+              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
+            >
+              Invest Now
+            </button>
+          </div>
         </div>
       </motion.div>
     </section>

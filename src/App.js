@@ -3,6 +3,7 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import AlertProvider from "./components/AlertProvider";
 
 // Sections (Landing Page)
 import Home from "./Pages/Home";
@@ -48,92 +49,98 @@ import Compliance from "./Pages/Compliance";
 import Copyright from "./Pages/Copyright";
 import ScamAlert from "./Pages/ScamAlert";
 import RiskPolicy from "./Pages/RiskPolicy";
+import WhyInvest from "./Pages/WhyInvest";
+import WhyFounders from "./Pages/WhyFounders";
 
 function App() {
   return (
-    <Router>
-      {/* 🚫 REMOVED: Disable right-click + Ctrl shortcuts globally */}
-      {/* <DisableShortcuts /> */}
+    <AlertProvider>
+      <Router>
+        {/* 🚫 REMOVED: Disable right-click + Ctrl shortcuts globally */}
+        {/* <DisableShortcuts /> */}
 
-      <div className="font-sans bg-white text-gray-800">
-        <Header />
+        <div className="font-sans bg-white text-gray-800">
+          <Header />
 
-        <Routes>
-          {/* Landing Page (all sections together) */}
-          <Route
-            path="/"
-            element={
-              <>
-                <Home />
-                <Vision />
-                <FundingStages />
-                <PlatformStats />
-                <JoinMovement />
-                <AdditionalSections />
-                <Leadership />
-              </>
-            }
-          />
+          <Routes>
+            {/* Landing Page (all sections together) */}
+            <Route
+              path="/"
+              element={
+                <>
+                  <Home />
+                  <Vision />
+                  <FundingStages />
+                  <PlatformStats />
+                  <JoinMovement />
+                  <AdditionalSections />
+                  <Leadership />
+                </>
+              }
+            />
 
-          {/* Other Pages */}
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/project-details/:id" element={<ProjectDetails />} />
-          <Route path="/invest" element={<Invest />} />
+            {/* Other Pages */}
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/project-details/:id" element={<ProjectDetails />} />
+            <Route path="/invest" element={<Invest />} />
+            <Route path="/why-invest" element={<WhyInvest />} />
+            <Route path="/why-founders" element={<WhyFounders />} />
 
-          {/* ✅ Protected Routes */}
-          <Route
-            path="/start-project"
-            element={
-              <ProtectedRoute>
-                <StartProject />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* 🔽 ADD THIS ROUTE for Founder Dashboard */}
-          <Route
-            path="/founderDashboard"
-            element={
-              <ProtectedRoute>
-                <FounderDashboard />
-              </ProtectedRoute>
-            }
-          />
+            {/* ✅ Protected Routes */}
+            <Route
+              path="/start-project"
+              element={
+                <ProtectedRoute>
+                  <StartProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* 🔽 ADD THIS ROUTE for Founder Dashboard */}
+            <Route
+              path="/founderDashboard"
+              element={
+                <ProtectedRoute requiredRole="founder">
+                  <FounderDashboard />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route path="/admin-panel" element={<AdminPanel />} />
-          <Route path="/feedback" element={<Feedback />} />
-          <Route path="/behavior-report" element={<BehaviorReport />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/admin-login" element={<AdminLogin />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/accessibility" element={<Accessibility />} />
+            <Route path="/admin-panel" element={<AdminPanel />} />
+            <Route path="/feedback" element={<Feedback />} />
+            <Route path="/behavior-report" element={<BehaviorReport />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/accessibility" element={<Accessibility />} />
 
-          {/* 🔽 NEW ROUTES - Add these routes */}
-          <Route path="/faq" element={<FAQ />} />
-          <Route path="/compliance" element={<Compliance />} />
-          <Route path="/copyright" element={<Copyright />} />
-          <Route path="/scam-alert" element={<ScamAlert />} />
-          <Route path="/risk-policy" element={<RiskPolicy />} />
+            {/* 🔽 NEW ROUTES - Add these routes */}
+            <Route path="/faq" element={<FAQ />} />
+            <Route path="/compliance" element={<Compliance />} />
+            <Route path="/copyright" element={<Copyright />} />
+            <Route path="/scam-alert" element={<ScamAlert />} />
+            <Route path="/risk-policy" element={<RiskPolicy />} />
 
-          {/* Stage Routes (dynamic) */}
-          <Route path="/stage/:stageId" element={<StagePage />} />
-        </Routes>
+            {/* Stage Routes (dynamic) */}
+            <Route path="/stage/:stageId" element={<StagePage />} />
+          </Routes>
 
-        <Footer />
-      </div>
-    </Router>
+          <Footer />
+        </div>
+      </Router>
+    </AlertProvider>
   );
 }
 

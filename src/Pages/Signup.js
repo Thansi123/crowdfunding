@@ -452,12 +452,17 @@ function Signup() {
 
     setIsSubmitting(true);
     try {
-      // Check if email already exists
-      const emailCheck = await AuthApiService.checkEmail(formData.email);
-      if (emailCheck.exists) {
-        setErrors(prev => ({ ...prev, email: 'Email already registered' }));
-        setIsSubmitting(false);
-        return;
+      // Check if email already exists (non-blocking on API failure)
+      try {
+        const emailCheck = await AuthApiService.checkEmail(formData.email);
+        if (emailCheck?.exists) {
+          setErrors(prev => ({ ...prev, email: 'Email already registered' }));
+          setIsSubmitting(false);
+          return;
+        }
+      } catch (checkErr) {
+        console.warn('⚠️ Email availability check failed, proceeding to send OTP:', checkErr);
+        // Proceed to send OTP even if availability check fails
       }
 
       // Send OTP - You'll need to implement this in your AuthApiService
@@ -683,6 +688,7 @@ function Signup() {
     if (!formData.password) newErrors.password = 'Password is required';
     if (!formData.nationality?.trim()) newErrors.nationality = 'Nationality is required';
     if (!formData.country?.trim()) newErrors.country = 'Country is required';
+    if (!formData.profilePhoto) newErrors.profilePhoto = 'Profile photo is required';
 
     if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
@@ -767,7 +773,7 @@ function Signup() {
           mobile: formData.mobile.replace(/\D/g, '').replace(/^0+/, ''), // Clean mobile: no spaces, no leading 0
           email: formData.email.trim(),
           password: formData.password,
-          residency_type: formData.residency_type || "Resident",
+          residency_type: formData.residencyType || "Resident",
           profilePhoto: formData.profilePhoto // This will be converted to 'photo' field
         };
 
@@ -1535,7 +1541,7 @@ function Signup() {
       </div>
 
       {/* Custom Animations */}
-      <style jsx>{`
+      <style>{`
         @keyframes fadeInUp {
           from {
             opacity: 0;
@@ -1574,6 +1580,7 @@ function Signup() {
           animation: bounceSlow 2s ease-in-out infinite;
         }
       `}</style>
+
     </section>
   );
 }

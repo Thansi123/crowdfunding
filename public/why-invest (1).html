@@ -1,0 +1,271 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Why Invest with Eternal Shares</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Arial', sans-serif; color: black; }
+        .hero-section { 
+            background-image: url('https://source.unsplash.com/random/1920x1080/?freedom,wealth'); 
+            background-size: cover; 
+            background-position: center; 
+            color: black; 
+        }
+        .flowchart { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            margin: 20px 0; 
+        }
+        .year-node { 
+            background: linear-gradient(135deg, #4fd1c5 0%, #2d3748 100%); 
+            color: black; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin: 10px 0; 
+            width: 90%; 
+            max-width: 450px; 
+            text-align: center; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2); 
+            transition: transform 0.3s ease; 
+        }
+        .year-node:hover { 
+            transform: scale(1.05); 
+        }
+        .arrow { 
+            font-size: 20px; 
+            color: #e53e3e; 
+            margin: 5px 0; 
+        }
+        .product-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+            margin: 20px 0; 
+        }
+        .product-card { 
+            background: white; 
+            border-radius: 8px; 
+            padding: 10px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            text-align: center; 
+            color: black; 
+        }
+        .cta-button { 
+            transition: all 0.3s ease; 
+        }
+        .cta-button:hover { 
+            transform: scale(1.05); 
+        }
+        .price-2000 { color: #2f855a; font-weight: bold; }
+        .price-2025 { color: #c05621; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-teal-800 text-black py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Eternal Shares</h1>
+            <nav>
+                <ul class="flex space-x-4">
+                    <li><a href="index.html" class="hover:underline">Home</a></li>
+                    <li><a href="projects.html" class="hover:underline">Projects</a></li>
+                    <li><a href="why-invest.html" class="hover:underline font-bold">Why Invest</a></li>
+                    <li><a href="login.html" class="hover:underline">Login</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section py-16 text-center">
+        <div class="container mx-auto px-4 bg-white bg-opacity-80 py-6 rounded-lg">
+            <h2 class="text-3xl md:text-5xl font-bold mb-4">Don’t Lose Your Money—Gain Freedom!</h2>
+            <p class="text-lg md:text-xl mb-6 max-w-2xl mx-auto">
+                In the UAE, prices for food, rent, and fuel have risen ~30% since 2000 (CPI data from IMF/World Bank). Savings and low interest rates (2-4%) can’t keep up. 
+                With Eternal Shares, invest in trusted projects, earn real profits, and live a life of financial freedom!
+            </p>
+            <a href="projects.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">Explore Profitable Projects</a>
+        </div>
+    </section>
+
+    <!-- Inflation Flowchart Section -->
+    <section class="py-12 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">How UAE Expenses & the World Changed (2000–2025+)</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                UAE CPI has risen ~30% since 2000 (avg. annual inflation 1.6% last decade, peaking at 5.29% in 2022 per Macrotrends/IMF). Savings and deposits lose value—invest for profits instead.
+            </p>
+            <div class="flowchart bg-gray-100 p-6 rounded-lg shadow-md">
+                <div class="year-node">
+                    <h3 class="font-bold">2000: Your Money Was Strong</h3>
+                    <p>100 AED buys a full grocery cart or family dinner. CPI baseline; inflation ~2.8%. Affordable rent & fuel in booming UAE.</p>
+                </div>
+                <div class="arrow">↓ Prices Rise, Oil Boom</div>
+                <div class="year-node">
+                    <h3 class="font-bold">2005: Early Losses</h3>
+                    <p>Food costs up 10-15%; CPI +~11% cumulative. Rent rises 20% in Dubai/Abu Dhabi. Inflation ~3.5% amid global growth.</p>
+                </div>
+                <div class="arrow">↓ Costs Climb Higher</div>
+                <div class="year-node">
+                    <h3 class="font-bold">2010: Money Weakens</h3>
+                    <p>100 AED buys half groceries; CPI +~17% cumulative. Rent up 40%; fuel ~1.80 AED/liter. Inflation ~0.9% post-global crisis.</p>
+                </div>
+                <div class="arrow">↓ Fuel Deregulation Looms</div>
+                <div class="year-node">
+                    <h3 class="font-bold">2015: Savings Struggle</h3>
+                    <p>Housing costs +50% (CPI weight 34%); fuel deregulated, up 20%. Inflation ~1.6%; subscriptions & dining add expenses.</p>
+                </div>
+                <div class="arrow">↓ Crises & Price Spikes</div>
+                <div class="year-node">
+                    <h3 class="font-bold">2020: Inflation Surges</h3>
+                    <p>Food +10% yearly (CPI weight 14%); transport +18% YoY. Deflation -2.08%, but CPI +~22% cumulative since 2000.</p>
+                </div>
+                <div class="arrow">↓ Post-Pandemic Pressures</div>
+                <div class="year-node">
+                    <h3 class="font-bold">2025+: No Value Left</h3>
+                    <p>100 AED buys a snack; CPI +~30% cumulative, inflation ~2.9% (July 2025). Rent triples; fuel 2.77 AED/liter. 130+ AED needed for 2000’s 100 AED.</p>
+                </div>
+            </div>
+            <div class="product-grid">
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Loaf of Bread</h3>
+                    <p class="price-2000">2000: ~2 AED</p>
+                    <p class="price-2025">2025: ~5 AED</p>
+                    <p class="text-sm">+150% (food inflation avg. 2-3% yearly)</p>
+                </div>
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Rent (1-Bedroom, Dubai)</h3>
+                    <p class="price-2000">2000: ~3,000 AED/mo</p>
+                    <p class="price-2025">2025: ~9,000 AED/mo</p>
+                    <p class="text-sm">+200% (housing boom)</p>
+                </div>
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Petrol (Super 98, per liter)</h3>
+                    <p class="price-2000">2000: ~1.80 AED</p>
+                    <p class="price-2025">2025: 2.77 AED</p>
+                    <p class="text-sm">+54% (post-2015 deregulation)</p>
+                </div>
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Family Dinner Out</h3>
+                    <p class="price-2000">2000: ~100 AED</p>
+                    <p class="price-2025">2025: ~280 AED</p>
+                    <p class="text-sm">+180% (restaurants +10% YoY peaks)</p>
+                </div>
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Smartphone (Mid-Range)</h3>
+                    <p class="price-2000">2000: ~1,200 AED</p>
+                    <p class="price-2025">2025: ~2,200 AED</p>
+                    <p class="text-sm">+83% (tech imports up with inflation)</p>
+                </div>
+                <div class="product-card">
+                    <h3 class="font-bold mb-2">Grocery Bill (Family of 4)</h3>
+                    <p class="price-2000">2000: ~700 AED/mo</p>
+                    <p class="price-2025">2025: ~1,900 AED/mo</p>
+                    <p class="text-sm">+171% (food CPI +6-8% in peaks)</p>
+                </div>
+            </div>
+            <p class="text-center mt-4 max-w-2xl mx-auto">
+                UAE savings & deposits with 2-4% interest rates can’t match 1.6% avg. inflation (rising to 3-5% peaks). Your money loses ~30% value since 2000!
+            </p>
+        </div>
+    </section>
+
+    <!-- Why Eternal Shares Section -->
+    <section class="py-12 bg-teal-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">Invest for Profits, Live with Freedom</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                UAE inflation erodes savings—don't let it limit you. With Eternal Shares, invest in trusted projects, earn real profits (10-20%+), and gain the freedom to live life your way.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <h3 class="text-xl font-semibold mb-2">Pick Trusted Projects</h3>
+                    <p>We offer a curated list of growing UAE-aligned companies. You choose where your money works.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <h3 class="text-xl font-semibold mb-2">Earn Real Profits</h3>
+                    <p>Get 10-20%+ returns as projects succeed, far outpacing low interest rates and UAE's 1.6% avg. inflation.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <h3 class="text-xl font-semibold mb-2">We Guide You</h3>
+                    <p>Our experts help you select projects for maximum profits and peace of mind in the UAE market.</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="bg-red-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-red-800 mb-2">Savings & Deposits Fail</h3>
+                    <p>Low interest rates (2-4%) lose to UAE inflation’s 1.6-5% yearly rises. Your savings shrink, limiting your life.</p>
+                </div>
+                <div class="bg-green-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-green-800 mb-2">Eternal Shares Brings Freedom</h3>
+                    <p>Invest in projects, earn profits, and build wealth that beats UAE CPI rises for true financial freedom.</p>
+                </div>
+            </div>
+            <div class="text-center">
+                <a href="projects.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">See Profitable Projects</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call to Action Section -->
+    <section class="py-12 bg-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-2xl font-bold mb-4">Choose Freedom with Eternal Shares</h2>
+            <p class="text-lg mb-6 max-w-2xl mx-auto">
+                UAE inflation (CPI +30% since 2000) is eating your savings & deposits. Invest in our trusted projects, earn profits, and live a life free from financial worry.
+            </p>
+            <a href="login.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">Sign Up & Start Earning</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-teal-800 text-black py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 Eternal Shares. All rights reserved.</p>
+            <p class="mt-2"><a href="mailto:info@eternalshares.com" class="underline">Contact Us</a></p>
+        </div>
+    </footer>
+</body>
+</html>

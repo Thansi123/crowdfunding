@@ -1,0 +1,258 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Why Founders Choose Eternal Shares</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Arial', sans-serif; color: black; }
+        .hero-section { 
+            background-image: url('https://source.unsplash.com/random/1920x1080/?startup,vision'); 
+            background-size: cover; 
+            background-position: center; 
+            color: black; 
+        }
+        .quote-box { 
+            background: white; 
+            border-left: 4px solid #2f855a; 
+            padding: 15px; 
+            border-radius: 8px; 
+            max-width: 600px; 
+            margin: 0 auto 20px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        .benefit-grid, .vetting-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 15px; 
+            margin: 20px 0; 
+        }
+        .benefit-card, .vetting-card { 
+            background: white; 
+            border-radius: 8px; 
+            padding: 15px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            text-align: center; 
+            color: black; 
+        }
+        .comparison-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 15px; 
+            margin: 20px 0; 
+        }
+        .cta-button { 
+            transition: all 0.3s ease; 
+        }
+        .cta-button:hover { 
+            transform: scale(1.05); 
+        }
+        .stat-highlight { color: #2f855a; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-teal-800 text-black py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Eternal Shares</h1>
+            <nav>
+                <ul class="flex space-x-4">
+                    <li><a href="index.html" class="hover:underline">Home</a></li>
+                    <li><a href="projects.html" class="hover:underline">Projects</a></li>
+                    <li><a href="why-invest.html" class="hover:underline">Why Invest</a></li>
+                    <li><a href="why-founders.html" class="hover:underline font-bold">Why Founders</a></li>
+                    <li><a href="login.html" class="hover:underline">Login</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section with Quote -->
+    <section class="hero-section py-16 text-center">
+        <div class="container mx-auto px-4 bg-white bg-opacity-80 py-6 rounded-lg">
+            <div class="quote-box">
+                <p class="text-lg italic">
+                    “Trust is the most important thing in the world. Cheap people cannot afford it, so don’t come to us to make money from the crowds. Prove you’re real with your vision and mission. We never consider your personal life—only your innovation.”
+                </p>
+            </div>
+            <h2 class="text-3xl md:text-5xl font-bold mb-4">Founders, Ignite Your Revolution with Eternal Shares</h2>
+            <p class="text-lg md:text-xl mb-6 max-w-2xl mx-auto">
+                Funding is the biggest barrier for founders. Chasing investors wastes time, health, and peace of mind. With Eternal Shares, list your project, pass our vetting, and focus on your dream. We provide the environment to succeed by connecting you to global investors seeking <span class="stat-highlight">10-20%+ returns</span>.
+            </p>
+            <a href="login.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">List Your Project Now</a>
+        </div>
+    </section>
+
+    <!-- Why List with Eternal Shares Section -->
+    <section class="py-12 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">Why Eternal Shares Fuels Your Success</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                Eternal Shares is revolutionizing crowdfunding by removing funding blockages. List your project, prove your vision, and let us handle investors while you build. With global inflation (~<span class="stat-highlight">30% CPI rise since 2000</span>), investors crave your high-return projects.
+            </p>
+            <div class="benefit-grid">
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">List & Succeed</h3>
+                    <p>One step: list your project. We manage investors, so you focus on innovation without stress.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Global Investor Access</h3>
+                    <p>Connect with <span class="stat-highlight">thousands of investors</span> worldwide, ready to fund your vision.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Low Entry Point</h3>
+                    <p>Our <span class="stat-highlight">100 AED minimum</span> opens your project to small and large investors.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Profit-Sharing Freedom</h3>
+                    <p>Share all profits with investors, not interest rates or equity, keeping you in control.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Trusted Vetting Process</h3>
+                    <p>Pass our interview with a clear vision and mission. We focus on your innovation for success.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Vetting Process Section -->
+    <section class="py-12 bg-teal-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">Our Vetting Process: Prove Your Vision</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                We only list projects that inspire trust and deliver value. Our rigorous vetting ensures your innovation stands out to investors. Here’s how it works:
+            </p>
+            <div class="vetting-grid">
+                <div class="vetting-card">
+                    <h3 class="text-xl font-semibold mb-2">1. Initial Submission</h3>
+                    <p>Submit your project details, including your vision, mission, and business plan. We review your innovation’s potential.</p>
+                </div>
+                <div class="vetting-card">
+                    <h3 class="text-xl font-semibold mb-2">2. Interview</h3>
+                    <p>Meet with our team to discuss your vision and mission. Prove your project’s authenticity and impact.</p>
+                </div>
+                <div class="vetting-card">
+                    <h3 class="text-xl font-semibold mb-2">3. Due Diligence</h3>
+                    <p>We verify your project’s feasibility, market fit, and financial projections to ensure investor confidence.</p>
+                </div>
+                <div class="vetting-card">
+                    <h3 class="text-xl font-semibold mb-2">4. Approval & Listing</h3>
+                    <p>Once approved, we craft your project pitch and list it for global investors, handling all investor relations.</p>
+                </div>
+            </div>
+            <p class="text-center mt-4 max-w-2xl mx-auto">
+                Our process ensures only real, high-impact projects make it to our platform, giving you the environment to succeed.
+            </p>
+        </div>
+    </section>
+
+    <!-- Comparison Section -->
+    <section class="py-12 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">Chasing Investors vs. Eternal Shares</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                Chasing investors or dealing with loans and equity deals drains your time, health, and mind. Eternal Shares removes funding barriers, letting you focus on your dream.
+            </p>
+            <div class="comparison-grid">
+                <div class="bg-red-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-red-800 mb-2">Chasing Investors</h3>
+                    <p>Endless pitches exhaust you, harm your health, and distract from your innovation.</p>
+                </div>
+                <div class="bg-red-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-red-800 mb-2">Loans & Interest Rates</h3>
+                    <p>High interest rates (5-10%) create debt, draining cash flow and growth potential.</p>
+                </div>
+                <div class="bg-red-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-red-800 mb-2">Equity Deals</h3>
+                    <p>Losing 20-50% equity reduces control and misaligns your project’s future.</p>
+                </div>
+                <div class="bg-green-100 p-4 rounded-lg">
+                    <h3 class="font-bold text-green-800 mb-2">Eternal Shares</h3>
+                    <p>List once, pass vetting, share profits. Build your dream in an environment designed for success.</p>
+                </div>
+            </div>
+            <div class="text-center mt-6">
+                <a href="projects.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">See Successful Projects</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Global Crowdfunding Opportunity Section -->
+    <section class="py-12 bg-teal-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-2xl font-bold text-center mb-6">Join the Crowdfunding Revolution</h2>
+            <p class="text-center mb-6 max-w-2xl mx-auto">
+                Investors worldwide seek projects with <span class="stat-highlight">10-20%+ returns</span> to beat rising inflation (~<span class="stat-highlight">30% CPI rise since 2000</span>). Eternal Shares gives you the environment to succeed by connecting you to this demand.
+            </p>
+            <div class="benefit-grid">
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">High Investor Demand</h3>
+                    <p>Investors want projects that outpace inflation. Your innovation attracts global capital.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Simple Listing Process</h3>
+                    <p>Submit your project, pass our vetting, and start. We handle investors; you build.</p>
+                </div>
+                <div class="benefit-card">
+                    <h3 class="text-xl font-semibold mb-2">Global Exposure</h3>
+                    <p>Reach investors across continents, scaling your project beyond local markets.</p>
+                </div>
+            </div>
+            <p class="text-center mt-4 max-w-2xl mx-auto">
+                Funds shouldn’t block your dreams. List with Eternal Shares, prove your vision, and join the revolution to make your innovation reality.
+            </p>
+        </div>
+    </section>
+
+    <!-- Call to Action Section -->
+    <section class="py-12 bg-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-2xl font-bold mb-4">Start Your Revolution with Eternal Shares</h2>
+            <p class="text-lg mb-6 max-w-2xl mx-auto">
+                Don’t let funding barriers stop you. List your project, pass our vetting, and let Eternal Shares connect you to global investors. Share profits and build a future of financial freedom.
+            </p>
+            <a href="login.html" class="cta-button bg-teal-600 text-black px-6 py-3 rounded-lg text-lg font-semibold">Start Listing Now</a>
+        </div>
+    </section>
+</body>
+</html>

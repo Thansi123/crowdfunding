@@ -11,7 +11,7 @@ import AuthApiService from '../api/AuthApiService';
 // Replace this with your actual Stripe key from stripe.com
 const stripePromise = loadStripe('pk_test_51SLeQ6AldW6bSWgVV8VSnljs7UimyU0xXLUy3ePsnafY90zuq0CEPBNzCQEdfaszrIBz7MA5QUir0cGEF69ZOUvP00xEXoBxuD');
 
-function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
+function PaymentForm({ projectId, amount, onSuccess, userEmail, isAdditionalInvestment }) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
@@ -48,7 +48,7 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
         projectId: projectId,
         amount: amount,
         sharePercentage: 0.2
-      }, true);
+      }, Boolean(isAdditionalInvestment));
 
       console.log('✅ Investment confirmed:', response);
       
@@ -125,7 +125,7 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
   );
 }
 
-export default function StripePaymentWrapper({ projectId, amount, onSuccess, userEmail }) {
+export default function StripePaymentWrapper({ projectId, amount, onSuccess, userEmail, isAdditionalInvestment }) {
   return (
     <Elements stripe={stripePromise}>
       <PaymentForm 
@@ -133,6 +133,7 @@ export default function StripePaymentWrapper({ projectId, amount, onSuccess, use
         amount={amount}
         onSuccess={onSuccess}
         userEmail={userEmail}
+        isAdditionalInvestment={isAdditionalInvestment}
       />
     </Elements>
   );

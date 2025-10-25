@@ -35,38 +35,49 @@ function Login() {
         email: formData.email,
         password: formData.password,
       });
-  
+
       console.log("✅ Login API response:", response);
       console.log("🔍 Cookies after login:", document.cookie);
-  
+
+      // Attempt to fetch profile to resolve authoritative role
+      let resolvedRole = formData.role;
+      try {
+        const profile = await AuthApiService.getProfileByEmail(formData.email);
+        const backendRole = profile?.data?.user_type || profile?.user_type || response?.data?.user_type || response?.user_type;
+        if (backendRole && typeof backendRole === 'string') {
+          resolvedRole = backendRole.toLowerCase();
+        }
+      } catch (roleErr) {
+        console.warn('⚠️ Could not fetch profile for role, using selected role:', roleErr?.message);
+      }
+
       // Store authentication data
       localStorage.setItem("isLoggedIn", "true");
       localStorage.setItem("user", JSON.stringify({
         name: formData.email.split('@')[0],
         email: formData.email,
-        role: formData.role
+        role: resolvedRole
       }));
-  
+
       // Store the complete API response for debugging
       localStorage.setItem("loginResponse", JSON.stringify(response));
-  
+
       console.log('🔍 DEBUG - Checking localStorage after login:');
       console.log('isLoggedIn:', localStorage.getItem('isLoggedIn'));
       console.log('user:', localStorage.getItem('user'));
       console.log('loginResponse:', localStorage.getItem('loginResponse'));
       console.log("🔍 Final cookies:", document.cookie);
-      
+
       setIsLoading(false);
-      
-      // 🔽 UPDATED REDIRECTION LOGIC - Redirect founders to founder dashboard
-      if (formData.role === "founder") {
+
+      // Redirect based on resolved role
+      if (resolvedRole === "founder") {
         navigate("/founderDashboard", { replace: true });
       } else {
-        // For investors, use the original redirect logic
         const from = location.state?.from?.pathname || "/dashboard";
         navigate(from, { replace: true });
       }
-      
+
     } catch (error) {
       console.error("❌ Login failed:", error);
       setError(error.message || "Login failed. Please check your credentials and try again.");
