@@ -20,8 +20,8 @@ function Header() {
           <Link to="/projects" className="hover:text-yellow-600 transition">
             Projects
           </Link>
-          <Link to="/login" className="hover:text-yellow-600 transition">
-            Login
+          <Link to="/dashboard" className="hover:text-yellow-600 transition">
+            Dashboard
           </Link>
         </nav>
 
@@ -43,8 +43,8 @@ function Header() {
           <Link to="/projects" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
             Projects
           </Link>
-          <Link to="/login" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
-            Login
+          <Link to="/dashboard" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
+            Dashboard
           </Link>
         </div>
       )}

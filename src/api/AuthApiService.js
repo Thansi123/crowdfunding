@@ -2369,6 +2369,85 @@ async confirmPayment(paymentData, isAdditionalInvestment = false) {
 }
 
 /**
+ * Unified payment confirmation that handles both POST and PUT properly
+ */
+async confirmPaymentUnified(paymentData, isAdditionalInvestment = false) {
+  try {
+    console.log('💰 Unified payment confirmation...', paymentData);
+    
+    // Get user email from localStorage
+    const userData = localStorage.getItem('user');
+    const userEmail = userData ? JSON.parse(userData).email : '';
+    
+    if (!userEmail) {
+      throw new Error('User email not found. Please log in again.');
+    }
+
+    // Prepare the payload
+    const payload = {
+      amount: parseFloat(paymentData.amount) || 0,
+      email: userEmail,
+      project_id: paymentData.projectId,
+      share_percentage: paymentData.sharePercentage || this.calculateSharePercentage(paymentData.amount),
+      status: "completed",
+    };
+
+    const endpoint = '/investor/confirm-payment';
+    const method = isAdditionalInvestment ? 'PUT' : 'POST';
+    
+    console.log('🔧 Making unified request:', { method, endpoint, payload });
+
+    // Use the existing makeRequest infrastructure but with different method
+    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+    
+    console.log('🔗 Full URL:', fullUrl);
+
+    // Get proper auth headers
+    const headers = this.getAuthHeaders();
+    headers['Content-Type'] = 'application/json';
+
+    console.log('📋 Request Headers:', headers);
+
+    const response = await fetch(fullUrl, {
+      method: method,
+      headers: headers,
+      body: JSON.stringify(payload),
+      credentials: 'include',
+    });
+
+    console.log('📡 Response Status:', response.status, response.statusText);
+    
+    const responseText = await response.text();
+    console.log('📦 Raw Response:', responseText);
+    
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Response is not JSON, using raw text');
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log('📊 Parsed Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(responseData.message || responseData.error || `Request failed with status ${response.status}`);
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || "Payment failed");
+    }
+
+    console.log('✅ Unified payment confirmed successfully');
+    return responseData;
+    
+  } catch (error) {
+    console.error('❌ Unified payment confirmation failed:', error);
+    throw error;
+  }
+}
+/**
  * Calculate share percentage based on amount (you can customize this logic)
  */
 calculateSharePercentage(amount) {

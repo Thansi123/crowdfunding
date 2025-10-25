@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion"; // for animations
+import { motion } from "framer-motion";
 
 function Home() {
   const navigate = useNavigate();
@@ -38,7 +38,6 @@ function Home() {
       >
         Empower founders with a vision, supporting startups from Ideation to IPO
         with verified projects 
-        
       </motion.p>
 
       {/* Founder / Investor Cards */}
@@ -65,22 +64,12 @@ function Home() {
               no personal funding loss.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-auto">
-            <a
-              href="https://chat.whatsapp.com/BwkEsUmbRERGsnriJuHR2R?mode=ems_share_t"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
-            >
-              Join Group
-            </a>
-            <button
-              onClick={() => navigate("/login")}
-              className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
-            >
-              Start Project
-            </button>
-          </div>
+          <button
+            onClick={() => navigate("/login")}
+            className="mt-auto bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
+          >
+            Start Project
+          </button>
         </div>
 
         {/* For Investors Card */}

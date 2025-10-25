@@ -1,22 +1,21 @@
 import React, { useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
-  CardElement, // ← Use CardElement instead of PaymentElement
+  CardElement,
   useStripe,
   useElements,
   Elements,
 } from '@stripe/react-stripe-js';
 import AuthApiService from '../api/AuthApiService';
 
-// Replace this with your actual Stripe key from stripe.com
 const stripePromise = loadStripe('pk_test_51SLeQ6AldW6bSWgVV8VSnljs7UimyU0xXLUy3ePsnafY90zuq0CEPBNzCQEdfaszrIBz7MA5QUir0cGEF69ZOUvP00xEXoBxuD');
 
-function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
+function PaymentForm({ projectId, amount, onSuccess, userEmail, investmentType = 'initial' }) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
+  
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
@@ -27,7 +26,6 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
     }
 
     try {
-      // Step 1: Get card details from CardElement
       const cardElement = elements.getElement(CardElement);
       
       const { error: stripeError, paymentMethod } = await stripe.createPaymentMethod({
@@ -43,21 +41,59 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
 
       console.log('✅ Payment method created:', paymentMethod.id);
 
-      // Step 2: Call your investment API using AuthApiService
-      const response = await AuthApiService.confirmPayment({
-        projectId: projectId,
-        amount: amount,
-        sharePercentage: 0.2
-      }, true);
-
-      console.log('✅ Investment confirmed:', response);
+      // 🔥 IMPROVED: Check investment type and handle accordingly
+      let response;
       
-      // Success!
+      if (investmentType === 'additional') {
+        // Directly use PUT for additional investments
+        console.log('🔄 Using PUT (additional investment)...');
+        response = await AuthApiService.confirmPayment({
+          projectId: projectId,
+          amount: amount,
+          sharePercentage: 0.2
+        }, true);
+      } else {
+        // For initial investments, try POST first, then fallback to PUT
+        try {
+            console.log('🔄 Trying POST (initial investment) first...');
+            response = await AuthApiService.confirmPaymentUnified({
+              projectId: projectId,
+              amount: amount,
+              sharePercentage: 0.2
+            }, false); // POST for initial investment
+            
+          } catch (postError) {
+            console.log('🔄 POST failed, checking if we should try PUT...');
+            
+            if (postError.message.includes('already exists') || postError.message.includes('Use PUT')) {
+              console.log('🔄 Switching to PUT (additional investment)...');
+              response = await AuthApiService.confirmPaymentUnified({
+                projectId: projectId,
+                amount: amount,
+                sharePercentage: 0.2
+              }, true); // PUT for additional investment
+            } else {
+              throw postError;
+            }
+          }
+      }
+
+      console.log('✅ Investment confirmed successfully:', response);
       onSuccess(response);
 
     } catch (err) {
       console.error('❌ Payment error:', err);
-      setError(err.message || 'Payment failed. Please try again.');
+      
+      // Better error messages for the user
+      let userFriendlyError = err.message || 'Payment failed. Please try again.';
+      
+      if (err.message.includes('already have an investment')) {
+        userFriendlyError = 'You already have an investment in this project. Please use "Add to Existing Investment" instead.';
+      } else if (err.message.includes('Initial investment already exists')) {
+        userFriendlyError = 'Initial investment already exists. Please use the "Add to Existing Investment" option.';
+      }
+      
+      setError(userFriendlyError);
     }
 
     setLoading(false);
@@ -68,11 +104,23 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
       <h3 className="text-lg font-semibold mb-4">Secure Payment</h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         
-        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-          <h4 className="font-semibold text-yellow-800 mb-2">Investment Details</h4>
-          <p className="text-sm text-yellow-700">Project: {projectId}</p>
-          <p className="text-sm text-yellow-700">Amount: ${amount}</p>
-          <p className="text-sm text-yellow-700">Email: {userEmail}</p>
+        <div className={`p-4 rounded-lg border ${
+          investmentType === 'additional' 
+            ? 'bg-blue-50 border-blue-200 text-blue-800' 
+            : 'bg-yellow-50 border-yellow-200 text-yellow-800'
+        }`}>
+          <h4 className="font-semibold mb-2">Investment Details</h4>
+          <p className="text-sm">Project: {projectId}</p>
+          <p className="text-sm">Amount: ${amount}</p>
+          <p className="text-sm">Email: {userEmail}</p>
+          <p className="text-sm font-medium">
+            Type: {investmentType === 'additional' ? 'Add to Existing Investment' : 'Initial Investment'}
+          </p>
+          <p className="text-xs mt-2">
+            {investmentType === 'additional' 
+              ? '💡 Adding to your existing investment' 
+              : '💡 The system will automatically detect the correct method'}
+          </p>
         </div>
 
         <div className="payment-section">
@@ -89,7 +137,7 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
                     },
                   },
                 },
-                hidePostalCode: true, // This hides ZIP code
+                hidePostalCode: true,
               }}
             />
           </div>
@@ -97,7 +145,12 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
 
         {error && (
           <div className="bg-red-50 text-red-700 p-3 rounded-lg border border-red-200">
-            {error}
+            <strong>Payment Error:</strong> {error}
+            {error.includes('already have an investment') && (
+              <div className="mt-2 text-sm">
+                Please navigate to your existing investment and use the "Add Funds" option.
+              </div>
+            )}
           </div>
         )}
 
@@ -112,7 +165,7 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
               Processing Payment...
             </>
           ) : (
-            `Pay $${amount}`
+            investmentType === 'additional' ? `Add $${amount} to Investment` : `Pay $${amount}`
           )}
         </button>
 
@@ -125,7 +178,7 @@ function PaymentForm({ projectId, amount, onSuccess, userEmail }) {
   );
 }
 
-export default function StripePaymentWrapper({ projectId, amount, onSuccess, userEmail }) {
+export default function StripePaymentWrapper({ projectId, amount, onSuccess, userEmail, investmentType = 'initial' }) {
   return (
     <Elements stripe={stripePromise}>
       <PaymentForm 
@@ -133,6 +186,7 @@ export default function StripePaymentWrapper({ projectId, amount, onSuccess, use
         amount={amount}
         onSuccess={onSuccess}
         userEmail={userEmail}
+        investmentType={investmentType}
       />
     </Elements>
   );
