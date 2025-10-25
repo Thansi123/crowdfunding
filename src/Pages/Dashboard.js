@@ -440,6 +440,31 @@ const InvestorDashboard = () => {
     return () => clearInterval(interval);
   }, [currentUser]);
 
+  // Add this with your other useEffect hooks - around line 200-250
+useEffect(() => {
+  // Refresh data when user switches to portfolio-related tabs
+  if (activeTab === 'overview' || activeTab === 'portfolio') {
+    const lastUpdate = investmentsData.lastUpdated;
+    const now = new Date();
+    
+    // Only refresh if data is older than 30 seconds
+    if (!lastUpdate || (now - lastUpdate) > 30000) {
+      console.log('🔄 Auto-refreshing data on tab switch...');
+      fetchInvestorInvestments();
+      fetchInvestorDashboard();
+    }
+  }
+}, [activeTab]);
+
+// Add this with your other useEffect hooks
+useEffect(() => {
+  console.log('🔍 DEBUG - Current investments state:', {
+    investments: investments,
+    investmentsCount: investments.length,
+    investmentsData: investmentsData
+  });
+}, [investments, investmentsData]);
+
   // Add this temporary function to check storage
   const checkStorage = () => {
     console.log('=== CHECKING STORAGE ===');
@@ -627,62 +652,68 @@ const InvestorDashboard = () => {
   // Add this with your other handler methods like handleLogout, handleUpdateProfile, etc.
   const fetchInvestorInvestments = async () => {
     setInvestmentsData(prev => ({ ...prev, loading: true, error: '' }));
-
+  
     try {
-      console.log('🔄 Auto-fetching investments data...');
+      console.log('🔄 Fetching investments data...');
       const response = await AuthApiService.getInvestorInvestments();
       console.log('✅ Investments API response:', response);
-
+  
       setInvestmentsData({
         loading: false,
         data: response,
         error: '',
         lastUpdated: new Date()
       });
-
-      // Update your investments state with real data
+  
+      // 🔥 FIX: Properly handle the API response structure
+      let newInvestments = [];
+      
       if (response.investments && response.investments.length > 0) {
-        const formattedInvestments = response.investments.map((investment, index) => {
-          const baseAmount = parseFloat(investment.amount) || 0;
-          const additionalList = investment.additional_investments || [];
-          const additionalTotal = Array.isArray(additionalList)
-            ? additionalList.reduce((sum, ai) => sum + (parseFloat(ai.amount) || 0), 0)
-            : 0;
-          const totalAmount = baseAmount + additionalTotal;
+        newInvestments = response.investments.map((investment, index) => {
+          // Calculate total amount (initial + additional investments)
+          const additionalTotal = investment.additional_investments?.reduce((sum, add) => sum + add.amount, 0) || 0;
+          const totalAmount = investment.initial_amount + additionalTotal;
+          
           return {
-            id: investment.id || index + 1,
-            projectName: investment.project_name || `Project ${index + 1}`,
-            amount: totalAmount,
-            date: investment.date || new Date().toISOString().split('T')[0],
-            sharePercentage: investment.share_percentage || 0,
-            currentValue: investment.current_value || totalAmount,
-            return: investment.return_percentage || 0,
-            status: investment.status || 'Active',
-            category: investment.category || 'General',
-            stage: investment.stage || 'Seed',
-            meetingLink: investment.meeting_link || '',
-            description: investment.description || 'Investment project',
-            progress: investment.progress || 0,
-            nextProfit: investment.next_profit_date || '',
-            monthlyProfit: investment.monthly_profit || 0,
-            netProfit: investment.net_profit || 0,
-            additionalInvestments: investment.additional_investments || []
+            id: investment.project_id || `project-${index}`,
+            projectName: `Project ${investment.project_id?.substring(0, 8) || 'Unknown'}`,
+            amount: totalAmount, // Total invested amount
+            date: investment.initial_date || new Date().toISOString().split('T')[0],
+            sharePercentage: investment.total_share || 0,
+            currentValue: totalAmount, // Same as amount for now
+            return: 0, // You might need to calculate this
+            status: 'Active',
+            category: 'General',
+            stage: 'Seed',
+            meetingLink: '',
+            description: `Investment in project ${investment.project_id}`,
+            progress: 100, // Assuming completed investment
+            nextProfit: 'To be determined',
+            monthlyProfit: 0,
+            netProfit: 0,
+            additionalInvestments: investment.additional_investments || [],
+            projectId: investment.project_id,
+            initialAmount: investment.initial_amount,
+            totalAmount: totalAmount
           };
         });
-
-        setInvestments(formattedInvestments);
-
-        // Update investor stats with real data
-        const totalInvested = formattedInvestments.reduce((sum, inv) => sum + inv.amount, 0);
-        const totalProjects = formattedInvestments.length;
-
-        setInvestor(prev => ({
-          ...prev,
-          totalInvested: totalInvested,
-          totalProjects: totalProjects
-        }));
+  
+        console.log('📊 Processed investments:', newInvestments);
       }
-
+  
+      // Update investments array
+      setInvestments(newInvestments);
+  
+      // Update investor stats
+      const totalInvested = newInvestments.reduce((sum, inv) => sum + inv.amount, 0);
+      const totalProjects = newInvestments.length;
+  
+      setInvestor(prev => ({
+        ...prev,
+        totalInvested: totalInvested,
+        totalProjects: totalProjects
+      }));
+  
     } catch (error) {
       console.error('❌ Failed to fetch investments:', error);
       setInvestmentsData({
@@ -691,6 +722,7 @@ const InvestorDashboard = () => {
         error: error.message,
         lastUpdated: null
       });
+      setInvestments([]);
     }
   };
 
@@ -930,6 +962,34 @@ const InvestorDashboard = () => {
           success: false
         }));
       }
+    }
+  };
+
+  const handlePaymentSuccess = async (result) => {
+    console.log('✅ Payment Successful!', result);
+
+    // Close modal immediately
+    setPaymentModal({ show: false, projectId: "", amount: "", projectName: "" });
+
+    // Show success message
+    alert(`Payment of AED ${paymentModal.amount} successful! Your portfolio will update automatically.`);
+
+    try {
+      // Wait 3 seconds for backend to process the payment
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      console.log('🔄 Auto-refreshing portfolio data...');
+
+      // Refresh both data sources
+      await Promise.all([
+        fetchInvestorInvestments(),
+        fetchInvestorDashboard()
+      ]);
+
+      console.log('✅ Portfolio auto-refreshed successfully');
+
+    } catch (error) {
+      console.error('❌ Error refreshing portfolio:', error);
     }
   };
 
@@ -1562,9 +1622,29 @@ const InvestorDashboard = () => {
             {activeTab === "overview" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
-                    Portfolio Overview
-                  </h2>
+                  {/* Clean Page Header - No Refresh Button */}
+                  <div className="mb-6">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h2 className="text-2xl font-bold mb-2 text-gray-800">Portfolio Overview</h2>
+                        <p className="text-gray-600">Welcome back, {investor.name}</p>
+                      </div>
+
+                      {/* Subtle loading indicator */}
+                      {(investmentsData.loading || dashboardData.loading) && (
+                        <div className="flex items-center space-x-2 text-sm text-blue-600">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                          <span>Updating...</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {investmentsData.lastUpdated && (
+                      <p className="text-sm text-gray-500 mt-2">
+                        Last updated: {investmentsData.lastUpdated.toLocaleString()}
+                      </p>
+                    )}
+                  </div>
 
                   {/* Portfolio Stats */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -3196,34 +3276,25 @@ const InvestorDashboard = () => {
                         isAdditionalInvestment={investmentType === 'additional'}
                         onSuccess={async (result) => {
                           console.log('✅ Payment Successful!', result);
-                          
+
                           // Close modal immediately
                           setPaymentModal({ show: false, projectId: "", amount: "", projectName: "" });
-                          
+
                           // Show better success message
                           alert(`Payment of AED ${paymentModal.amount} successful! Your investment will appear shortly.`);
-                          
+
                           // 🔥 CRITICAL FIX: Add delay and refresh ALL data
                           try {
                             // Wait 2 seconds for backend to process
                             await new Promise(resolve => setTimeout(resolve, 2000));
 
-                            // Ensure the project appears in investor dashboard
-                            try {
-                              console.log('📥 Adding project to dashboard after payment...', paymentModal.projectId);
-                              await AuthApiService.addProjectToInvestorDashboard(paymentModal.projectId);
-                              console.log('✅ Project added to dashboard');
-                            } catch (addErr) {
-                              console.warn('⚠️ Could not add project to dashboard (may already exist):', addErr?.message || addErr);
-                            }
-                            
                             // Refresh ALL data
                             console.log('🔄 Refreshing dashboard data after payment...');
                             await fetchInvestorInvestments();
                             await fetchInvestorDashboard();
-                            
+
                             console.log('✅ Data refreshed after payment');
-                            
+
                           } catch (error) {
                             console.error('❌ Error refreshing after payment:', error);
                           }

@@ -114,15 +114,10 @@ const sampleProjects = [
           amount: "387,000 AED",
           photo: rajilaImg,
         },
-        {
-          name: "Dr. Sabeel Basheer",
-          share: "2%",
-          amount: "70,000 AED",
-          photo: "https://img.freepik.com/free-vector/doctor-character-background_1270-84.jpg?w=200&t=st=1712658111~exp=1712658711~hmac=6c6b4e5c7c8e8c6d8e8c6d8e8c6d8e8c6d8e8c6d8e8c6d8e8c6d8e8c6d8e8c6d8",
-        },
+        
         {
           name: "Suaib kannithodiyil",
-          share: "2%",
+          share: "4%",
           amount: "NA",
           photo: suibImg,
         },
@@ -155,7 +150,7 @@ const sampleProjects = [
 ];
 
 // Investment Confirmation Modal Component
-function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
+function InvestmentModal({ isOpen, onClose, project, amount, profitShare, monthlyProfit}) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -236,6 +231,12 @@ function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
                   <p className="text-2xl font-bold text-yellow-400">{parseInt(amount).toLocaleString()} AED</p>
                   <p className="text-gray-300 text-sm">Investment Amount</p>
                 </div>
+                {monthlyProfit > 0 && (
+    <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mb-3">
+      <p className="text-lg font-bold text-green-400">{monthlyProfit.toFixed(1)} AED</p>
+      <p className="text-gray-300 text-sm">Estimated Monthly Profit</p>
+    </div>
+  )}
                 <p className="text-gray-300">
                   You'll receive <span className="text-yellow-400 font-semibold">{profitShare}%</span> profit share in {project.name}
                 </p>
@@ -283,6 +284,9 @@ function InvestmentModal({ isOpen, onClose, project, amount, profitShare }) {
                 <div className="text-sm text-gray-400 space-y-1">
                   <p>Amount: <span className="text-yellow-400">{parseInt(amount).toLocaleString()} AED</span></p>
                   <p>Profit Share: <span className="text-yellow-400">{profitShare}%</span></p>
+                  {monthlyProfit > 0 && (
+      <p>Monthly Profit: <span className="text-green-400">{monthlyProfit.toFixed(1)} AED</span></p>
+    )}
                   <p>Project: <span className="text-yellow-400">{project.name}</span></p>
                 </div>
               </div>
@@ -317,6 +321,7 @@ function ProjectDetails() {
   const project = sampleProjects.find((p) => p.id === parseInt(id));
 
   const [amount, setAmount] = useState("");
+  const [downloads, setDownloads] = useState("");
   const [saved, setSaved] = useState(false);
   const [showShareOptions, setShowShareOptions] = useState(false);
   const [expandedSections, setExpandedSections] = useState({
@@ -361,6 +366,36 @@ function ProjectDetails() {
     setShowShareOptions(false);
   };
 
+  const handleDownloadsChange = (e) => {
+    const value = e.target.value;
+    if (value === '' || /^\d+$/.test(value)) {
+      setDownloads(value);
+    }
+  };
+const numericDownloads = downloads ? parseFloat(downloads) : 0;
+
+// Calculate monthly profit based on the algorithm - ADD THIS FUNCTION
+// Calculate monthly profit based on the algorithm - CORRECTED FUNCTION
+const calculateMonthlyProfit = () => {
+  if (numericAmount <= 0 || numericDownloads <= 0 || profitShare <= 0) {
+    return 0;
+  }
+
+  // CORRECT CALCULATION:
+  // 1,000,000 downloads × 70% = 700,000
+  // 700,000 × 10% = 70,000 (to EternalShares)
+  // 70,000 × 90% = 63,000 (to investors)
+  // 63,000 × 0.07% = 44.1 AED
+  
+  const profitAfterRemoval = numericDownloads * 0.7; // 70% of downloads = 700,000
+  const eternalSharesFee = profitAfterRemoval * 0.1; // 10% of 700,000 = 70,000
+  const investorPool = eternalSharesFee * 0.9; // 90% of 70,000 = 63,000
+  const investorShare = investorPool * (profitShare / 100); // Investor's percentage share = 63,000 × 0.07% = 44.1
+  
+  return investorShare;
+};
+
+const monthlyProfit = calculateMonthlyProfit();
   const toggleSection = (section) => {
     setExpandedSections(prev => ({
       ...prev,
@@ -381,7 +416,7 @@ function ProjectDetails() {
       alert(`Please enter an amount greater than or equal to ${project.start} AED`);
       return;
     }
-    setShowInvestmentModal(true);
+    window.location.href = '/login';
   };
 
   return (
@@ -393,6 +428,7 @@ function ProjectDetails() {
         project={project}
         amount={amount}
         profitShare={profitShare}
+        monthlyProfit={monthlyProfit}
       />
 
       {/* Enhanced Banner Section with Logo - Increased top spacing */}
@@ -689,6 +725,22 @@ function ProjectDetails() {
                   )}
                 </div>
 
+{/* NEW: Number of Downloads Field - ADD THIS SECTION */}
+<div>
+  <label className="block text-gray-300 mb-2 font-medium">
+    Number of Downloads
+  </label>
+  <input
+    type="text"
+    inputMode="numeric"
+    pattern="[0-9]*"
+    placeholder="Enter estimated downloads"
+    value={downloads}
+    onChange={handleDownloadsChange}
+    className="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+  />
+  <p className="text-gray-400 text-xs mt-1">Estimated monthly downloads for profit calculation</p>
+</div>
                 <div className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30">
                   <div className="flex justify-between mb-2">
                     <span className="text-gray-300">Your Contribution:</span>
@@ -698,6 +750,13 @@ function ProjectDetails() {
                     <span className="text-gray-300">Profit Share:</span>
                     <span className="font-semibold text-yellow-400">{profitShare}%</span>
                   </div>
+                   {/* NEW: Monthly Profit Display - ADD THIS SECTION */}
+  {monthlyProfit > 0 && (
+    <div className="flex justify-between mt-3 pt-3 border-t border-yellow-600/30">
+      <span className="text-gray-300">Monthly Profit:</span>
+      <span className="font-semibold text-green-400">{monthlyProfit.toFixed(1)} AED</span>
+    </div>
+  )}
                   <div className="text-xs text-gray-400 mt-2">(after 100% equity)</div>
                 </div>
 
@@ -785,39 +844,7 @@ function ProjectDetails() {
               </a>
             </div>
 
-            {/* CEO Section - Added above Shareholders */}
-            <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
-              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                <Crown className="text-yellow-500" />
-                Leadership
-              </h2>
-              <div className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30">
-                <div className="flex items-center gap-4 mb-3">
-                  <img
-                    src={project.extended.ceo.photo}
-                    alt={project.extended.ceo.name}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-yellow-500 shadow-lg"
-                  />
-                  <div>
-                    <p className="font-bold text-white text-lg">{project.extended.ceo.name}</p>
-                    <p className="text-yellow-400 font-medium">{project.extended.ceo.position}</p>
-                  </div>
-                </div>
-                <p className="text-gray-300 text-sm mb-3">{project.extended.ceo.description}</p>
-                <div className="text-sm text-gray-400 space-y-1">
-                  <p className="flex items-center gap-1">
-                    <TrendingUp size={14} />
-                    <span>{project.extended.ceo.experience}</span>
-                  </p>
-                  {project.extended.ceo.email && (
-                    <p className="truncate">Email: {project.extended.ceo.email}</p>
-                  )}
-                  {project.extended.ceo.phone && (
-                    <p>Phone: {project.extended.ceo.phone}</p>
-                  )}
-                </div>
-              </div>
-            </div>
+        
 
             {/* Shareholders */}
             <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
@@ -866,7 +893,7 @@ function ProjectDetails() {
                 )}
               </button>
 
-              <div className="relative flex-1">
+              {/* <div className="relative flex-1">
                 <button
                   onClick={() => setShowShareOptions(!showShareOptions)}
                   className="flex items-center justify-center gap-2 w-full bg-gray-700 rounded-lg py-3 hover:bg-gray-600 transition-all text-gray-300 font-medium"
@@ -902,7 +929,7 @@ function ProjectDetails() {
                     </button>
                   </div>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
