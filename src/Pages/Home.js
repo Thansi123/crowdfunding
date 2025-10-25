@@ -78,12 +78,6 @@ function Home() {
               Start Project
             </button>
           </div>
-          <button
-            onClick={() => navigate("/login")}
-            className="mt-auto bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
-          >
-            Start Project
-          </button>
         </div>
 
         {/* For Investors Card */}
