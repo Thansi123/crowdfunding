@@ -2557,7 +2557,15 @@ async joinGoogleMeeting(meetingData) {
       return false;
     }
   }
+
+  // Inside your AuthApiService or a new ProjectService.js
+
+
+
 }
+
+
+
 
 
 
