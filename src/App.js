@@ -81,6 +81,7 @@ function App() {
 
             {/* Other Pages */}
             <Route path="/projects" element={<Projects />} />
+          
             <Route path="/project-details/:id" element={<ProjectDetails />} />
             <Route path="/invest" element={<Invest />} />
             <Route path="/why-invest" element={<WhyInvest />} />

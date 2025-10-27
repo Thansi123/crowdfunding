@@ -4,6 +4,11 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import "./i18n"; 
+import axios from "axios";
+
+axios.defaults.baseURL = process.env.REACT_APP_BACKEND_URL ;
+axios.defaults.withCredentials=true
+axios.defaults.headers.common['X-API-KEY'] = process.env.REACT_APP_API_KEY;
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
