@@ -47,7 +47,7 @@ function Header() {
           </Link>
           {loggedIn ? (
             <Link to="/dashboard" className="hover:text-yellow-600 transition">
-              Dashboard (Investor)
+              Dashboard
             </Link>
           ) : (
             <Link to="/login" className="hover:text-yellow-600 transition">
@@ -76,7 +76,7 @@ function Header() {
           </Link>
           {loggedIn ? (
             <Link to="/dashboard" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
-              Dashboard (Investor)
+              Dashboard 
             </Link>
           ) : (
             <Link to="/login" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">

@@ -6,7 +6,10 @@ const API_KEY = 'Zc1DQG8j2U8oJN0QaNSkjvl8z9iFaCgchL9plWjcL7sFkr4FP1tGVYFVud8H0Pe
 
 class AuthApiService {
   constructor() {
-    this.baseURL = API_BASE_URL;
+    this.baseURL = process.env.NODE_ENV === 'development' 
+       ?'http://localhost:3001/api'
+      
+      : API_BASE_URL;
   }
 
   getAuthHeaders() {
@@ -2006,6 +2009,72 @@ async getMeetingHistory() {
   }
 }
 
+// ============================
+// ✅ INVESTOR SHOWCASE ENDPOINT
+// ============================
+
+/**
+ * Get investors showcase (public endpoint)
+ * GET /api/investment-limit/investors-showcase
+ */
+async getInvestorsShowcase() {
+  try {
+    console.log('🌟 Fetching investors showcase...');
+    
+    const normalizedEndpoint = '/investment-limit/investors-showcase';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+    
+    console.log('🔗 Investors Showcase Request URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      // This is a public endpoint, so no authentication needed
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Investors Showcase Response Status:', response.status, response.statusText);
+    
+    const responseText = await response.text();
+    console.log('📦 Raw Investors Showcase Response:', responseText);
+    
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Investors Showcase response is not JSON, using raw text');
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log('📊 Parsed Investors Showcase Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(responseData.message || responseData.error || `Investors showcase request failed with status ${response.status}`);
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || "Investors showcase request failed");
+    }
+
+    console.log('✅ Investors showcase fetched successfully');
+    return responseData;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch investors showcase:', error);
+    
+    // Provide user-friendly error messages
+    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+      throw new Error('Network connection failed. Please check your internet connection.');
+    } else {
+      throw new Error(error.message || 'Failed to load investors showcase. Please try again.');
+    }
+  }
+}
 
 // ============================
 // ✅ HOME/STATS ENDPOINTS
