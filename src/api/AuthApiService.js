@@ -1805,10 +1805,7 @@ async addProjectToInvestorDashboard(projectId) {
 // ============================
 
 /**
- * Get collapsed view of investor dashboard projects
- * GET /api/investor/dashboard
- */
-/**
+
  * Get collapsed view of investor dashboard projects
  * GET /api/investor/dashboard
  */
@@ -1884,12 +1881,10 @@ async getInvestorDashboard() {
  */
 async getInvestorInvestments() {
   try {
-    console.log('💰 Fetching investor investments...');
     
     const normalizedEndpoint = '/investor/investments';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
     
-    console.log('🔗 Investments Request URL:', fullUrl);
 
     // Use auth headers to include token
     const authHeaders = this.getAuthHeaders();

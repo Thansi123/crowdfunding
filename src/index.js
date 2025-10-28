@@ -8,7 +8,7 @@ import axios from "axios";
 
 axios.defaults.baseURL = process.env.REACT_APP_BACKEND_URL ;
 axios.defaults.withCredentials=true
-axios.defaults.headers.common['X-API-KEY'] = process.env.REACT_APP_API_KEY;
+axios.defaults.headers.common['X-API-KEY'] = process.env.REACT_APP_X_API_KEY;
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

@@ -8,7 +8,7 @@ import {
 } from "@stripe/react-stripe-js";
 import AuthApiService from "../api/AuthApiService";
 
-const stripePromise = loadStripe(process.env.REACT_APP_PUBLIC_KEY);
+const stripePromise = loadStripe(process.env.REACT_APP_TEST);
 
 function PaymentForm({
   projectId,

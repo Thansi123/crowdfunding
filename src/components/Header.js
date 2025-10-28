@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import logo from "../assets/logo.png";
 
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,11 +31,21 @@ function Header() {
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50">
-      <div className="w-full px-6 py-4 flex items-center justify-between">
+    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50   ">
+      <div className="w-full px-6 py-2 flex items-center justify-between">
         {/* Logo / Brand */}
-        <Link to="/" className="pl-8 text-2xl font-bold text-gray-900">
-          EternalShares
+        <Link
+          to="/"
+          className="flex items-center gap-2  font-bold text-gray-900"
+        >
+          <img
+            alt="logo"
+            src={logo}
+            className="w-8 h-8 sm:w-10 sm:h-10 md:w-14 md:h-14 lg:w-20 lg:h-20 object-contain"
+          />
+          <span className="text-lg sm:text-xl md:text-2xl lg:text-3xl">
+            EternalShares
+          </span>
         </Link>
 
         {/* Desktop Nav */}
@@ -67,11 +78,19 @@ function Header() {
 
       {/* Mobile Nav */}
       {isOpen && (
-        <div className="md:hidden bg-white shadow-md px-6 py-4 flex flex-col gap-4">
-          <Link to="/" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
+        <div className="md:hidden bg-white shadow-md px-6 py-3 flex flex-col gap-4">
+          <Link
+            to="/"
+            onClick={() => setIsOpen(false)}
+            className="hover:text-yellow-600"
+          >
             Home
           </Link>
-          <Link to="/projects" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
+          <Link
+            to="/projects"
+            onClick={() => setIsOpen(false)}
+            className="hover:text-yellow-600"
+          >
             Projects
           </Link>
           {loggedIn ? (
@@ -79,7 +98,11 @@ function Header() {
               Dashboard 
             </Link>
           ) : (
-            <Link to="/login" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
+            <Link
+              to="/login"
+              onClick={() => setIsOpen(false)}
+              className="hover:text-yellow-600"
+            >
               Login
             </Link>
           )}

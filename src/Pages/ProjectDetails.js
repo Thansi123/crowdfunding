@@ -381,8 +381,8 @@ function ProjectDetails() {
 
       if (response.status) {
         navigate("/dashboard");
-      }else{
-        alert("Project not added suceesffully ")
+      } else {
+        alert("Project not added suceesffully ");
       }
     } catch (error) {
       console.error("❌ Add project error:", error);
@@ -432,7 +432,7 @@ function ProjectDetails() {
               <div className="flex items-center gap-6 mb-8">
                 {logoUrl && (
                   <div className="flex-shrink-0">
-                    <div className="bg-white rounded-2xl p-3 shadow-2xl border-4 border-yellow-500/30">
+                    <div className="bg-white rounded-2xl  shadow-2xl border-4 border-yellow-500/30">
                       <img
                         src={
                           logoUrl
@@ -445,7 +445,7 @@ function ProjectDetails() {
                           (e.target.src = `https://ui-avatars.com/api/?name=${project.title}&size=128&background=F59E0B&color=fff&bold=true`)
                         }
                         alt={`${project.title} logo`}
-                        className="w-20 h-20 md:w-28 md:h-28 object-contain"
+                        className="w-20 h-20 md:w-28 md:h-28 object-cover"
                       />
                     </div>
                   </div>
@@ -980,29 +980,19 @@ function ProjectDetails() {
                         )}
                         <div>
                           <p className="font-semibold text-white">
-                            {investor.name}
+                            {investor.full_name}
                           </p>
                           {investor.share_percentage && (
                             <p className="text-sm text-gray-300">
                               Share: {investor.share_percentage}%
                             </p>
                           )}
+                          {investor.amount_invested && (
+                            <p className="text-sm text-gray-300">
+                              Amount: AED {investor.amount_invested}
+                            </p>
+                          )}
                         </div>
-                      </div>
-                      <div className="text-sm text-gray-300">
-                        {investor.investment_amount && (
-                          <p>
-                            Amount:{" "}
-                            {parseFloat(
-                              investor.investment_amount
-                            ).toLocaleString()}{" "}
-                            AED
-                          </p>
-                        )}
-                        {investor.email && (
-                          <p className="truncate">Email: {investor.email}</p>
-                        )}
-                        {investor.phone && <p>Phone: {investor.phone}</p>}
                       </div>
                     </div>
                   ))}
