@@ -67,7 +67,7 @@ function Projects() {
                       p.banner_path
                         ? `${
                             process.env.REACT_APP_BACKEND_URL
-                          }/${p.banner_path.replace(/^\/+/, "")}`
+                          }/api/${p.banner_path.replace(/^\/+/, "")}`
                         : banner
                     }
                     onError={(e) => (e.target.src = banner)}

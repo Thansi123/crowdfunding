@@ -59,7 +59,7 @@ function App() {
         {/* 🚫 REMOVED: Disable right-click + Ctrl shortcuts globally */}
         {/* <DisableShortcuts /> */}
 
-        <div className="font-sans bg-white text-gray-800">
+        <div className="font-sans bg-white text-gray-800 ">
           <Header />
 
           <Routes>
