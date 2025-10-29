@@ -1,112 +1,122 @@
 // src/api/AuthApiService.js
-const API_BASE_URL = (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== '')
-  ? process.env.REACT_APP_API_URL
-  : 'https://eternalshares.7x7ae.com/api';
-const API_KEY = 'Zc1DQG8j2U8oJN0QaNSkjvl8z9iFaCgchL9plWjcL7sFkr4FP1tGVYFVud8H0PeH';
+const API_BASE_URL =
+  process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== ""
+    ? process.env.REACT_APP_API_URL
+    : "https://eternalshares.7x7ae.com/api";
+const API_KEY = process.env.REACT_APP_X_API_KEY;
 
 class AuthApiService {
   constructor() {
-    this.baseURL = process.env.NODE_ENV === 'development' 
-       ?'http://localhost:3001/api'
-      
-      : API_BASE_URL;
+    this.baseURL = API_BASE_URL;
   }
 
   getAuthHeaders() {
-    const userData = localStorage.getItem('user');
+    const userData = localStorage.getItem("user");
     let headers = {
-      'X-API-KEY': API_KEY,
+      "X-API-KEY": API_KEY,
     };
-  
+
     if (userData) {
       try {
         const user = JSON.parse(userData);
         if (user.token) {
-          headers['Authorization'] = `Bearer ${user.token}`;
+          headers["Authorization"] = `Bearer ${user.token}`;
         }
       } catch (error) {
-        console.warn('Failed to parse user data:', error);
+        console.warn("Failed to parse user data:", error);
       }
     }
-    
+
     return headers;
   }
 
   async makeRequest(endpoint, data, customHeaders = {}) {
- // 🔍 ADD DEBUG CODE HERE - START
-  console.log('🔍 DEBUG makeRequest - Entry point');
-  console.log('🔍 DEBUG - endpoint:', endpoint);
-  console.log('🔍 DEBUG - data:', JSON.stringify(data, null, 2));
-  console.log('🔍 DEBUG - customHeaders:', customHeaders);
-  // 🔍 ADD DEBUG CODE HERE - END
-    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const normalizedEndpoint = endpoint.startsWith("/")
+      ? endpoint
+      : `/${endpoint}`;
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
+
     try {
-      console.log('🔧 API Request Details:', {
+      console.log("🔧 API Request Details:", {
         url: fullUrl,
         endpoint: normalizedEndpoint,
         baseURL: this.baseURL,
         environment: process.env.NODE_ENV,
-        payload: data
+        payload: data,
       });
-      
+
       // Combine default headers with any custom headers
       const headers = {
-        'Content-Type': 'application/json',
-        'X-API-KEY': API_KEY,
-        ...customHeaders
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+        ...customHeaders,
       };
 
       // Internal flag to control credentials; remove it from actual headers
       const omitCreds = !!headers.__omitCredentials;
-      if ('__omitCredentials' in headers) {
+      if ("__omitCredentials" in headers) {
         delete headers.__omitCredentials;
       }
 
-      console.log('📋 Request Headers:', headers);
+      console.log("📋 Request Headers:", headers);
 
       const response = await fetch(fullUrl, {
-        method: 'POST',
+        method: "POST",
         headers: headers,
         body: JSON.stringify(data),
-        credentials: omitCreds ? 'omit' : 'include',
+        credentials: omitCreds ? "omit" : "include",
       });
 
-      console.log('📡 Response Status:', response.status, response.statusText);
-      console.log('🔗 Response URL:', response.url);
-      
+      console.log("📡 Response Status:", response.status, response.statusText);
+      console.log("🔗 Response URL:", response.url);
+
       // Get response text first
       const responseText = await response.text();
-      console.log('📦 Raw Response:', responseText);
-      
+      console.log("📦 Raw Response:", responseText);
+
       let responseData;
       try {
         responseData = responseText ? JSON.parse(responseText) : {};
       } catch (parseError) {
-        console.warn('⚠️ Response is not JSON, using raw text');
+        console.warn("⚠️ Response is not JSON, using raw text");
         responseData = { message: responseText, raw: responseText };
       }
 
-      console.log('📊 Parsed Response:', responseData);
+      console.log("📊 Parsed Response:", responseData);
 
       // Handle specific backend responses
       if (response.status === 404) {
-        if (responseData.message && responseData.message.includes("Email not found")) {
-          console.log('🎯 Business logic: Email not found');
-          throw new Error("Email not found in our system. Please check your email address.");
-        } else if (responseData.message && responseData.message.includes("not found")) {
-          console.log('🎯 Business logic: Resource not found');
+        if (
+          responseData.message &&
+          responseData.message.includes("Email not found")
+        ) {
+          console.log("🎯 Business logic: Email not found");
+          throw new Error(
+            "Email not found in our system. Please check your email address."
+          );
+        } else if (
+          responseData.message &&
+          responseData.message.includes("not found")
+        ) {
+          console.log("🎯 Business logic: Resource not found");
           throw new Error(responseData.message);
         } else {
-          console.log('🚨 Real 404 - Endpoint might not exist');
-          throw new Error(`API endpoint returned 404: ${fullUrl}. Response: ${JSON.stringify(responseData)}`);
+          console.log("🚨 Real 404 - Endpoint might not exist");
+          throw new Error(
+            `API endpoint returned 404: ${fullUrl}. Response: ${JSON.stringify(
+              responseData
+            )}`
+          );
         }
       }
 
       // Handle other error statuses
       if (!response.ok) {
-        throw new Error(responseData.message || responseData.error || `Request failed with status ${response.status}`);
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Request failed with status ${response.status}`
+        );
       }
 
       // Check for success status in response body
@@ -114,149 +124,160 @@ class AuthApiService {
         throw new Error(responseData.message || "Request failed");
       }
 
-      console.log('✅ API Success');
+      console.log("✅ API Success");
       return responseData;
-      
     } catch (error) {
-      console.error('❌ API Request Failed:', {
+      console.error("❌ API Request Failed:", {
         endpoint: normalizedEndpoint,
         error: error.message,
-        fullUrl: fullUrl
+        fullUrl: fullUrl,
       });
       throw error;
     }
   }
 
-/**
- * Make DELETE request
- */
-async deleteRequest(endpoint, data = {}) {
-  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-  
-  try {
-    console.log('🔧 DELETE Request Details:', {
-      url: fullUrl,
-      endpoint: normalizedEndpoint,
-      payload: data
-    });
-    
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
+  /**
+   * Make DELETE request
+   */
+  async deleteRequest(endpoint, data = {}) {
+    const normalizedEndpoint = endpoint.startsWith("/")
+      ? endpoint
+      : `/${endpoint}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    const response = await fetch(fullUrl, {
-      method: 'DELETE',
-      headers: headers,
-      body: JSON.stringify(data),
-      credentials: 'include',
-    });
-
-    console.log('📡 Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Response:', responseText);
-    
-    let responseData;
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("🔧 DELETE Request Details:", {
+        url: fullUrl,
+        endpoint: normalizedEndpoint,
+        payload: data,
+      });
 
-    console.log('📊 Parsed Response:', responseData);
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Request failed with status ${response.status}`);
-    }
+      const response = await fetch(fullUrl, {
+        method: "DELETE",
+        headers: headers,
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Request failed");
-    }
+      console.log("📡 Response Status:", response.status, response.statusText);
 
-    console.log('✅ DELETE Request Successful');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ DELETE Request Failed:', error);
-    throw error;
-  }
-}
+      const responseText = await response.text();
+      console.log("📦 Raw Response:", responseText);
 
-/**
- * Make PUT request
- */
-async makePutRequest(endpoint, data = {}) {
-  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-  
-  try {
-    console.log('🔧 PUT Request Details:', {
-      url: fullUrl,
-      endpoint: normalizedEndpoint,
-      payload: data
-    });
-    
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    // Add Authorization header if user is logged in
-    const userData = localStorage.getItem('user');
-    if (userData) {
+      let responseData;
       try {
-        const user = JSON.parse(userData);
-        if (user.token) {
-          headers['Authorization'] = `Bearer ${user.token}`;
-        }
-      } catch (error) {
-        console.warn('Failed to parse user data for PUT request:', error);
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
       }
+
+      console.log("📊 Parsed Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Request failed");
+      }
+
+      console.log("✅ DELETE Request Successful");
+      return responseData;
+    } catch (error) {
+      console.error("❌ DELETE Request Failed:", error);
+      throw error;
     }
-
-    const response = await fetch(fullUrl, {
-      method: 'PUT',
-      headers: headers,
-      body: JSON.stringify(data),
-      credentials: 'include',
-    });
-
-    console.log('📡 PUT Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw PUT Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ PUT Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed PUT Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `PUT request failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "PUT request failed");
-    }
-
-    console.log('✅ PUT Request Successful');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ PUT Request Failed:', error);
-    throw error;
   }
-}
 
+  /**
+   * Make PUT request
+   */
+  async makePutRequest(endpoint, data = {}) {
+    const normalizedEndpoint = endpoint.startsWith("/")
+      ? endpoint
+      : `/${endpoint}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
+    try {
+      console.log("🔧 PUT Request Details:", {
+        url: fullUrl,
+        endpoint: normalizedEndpoint,
+        payload: data,
+      });
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      // Add Authorization header if user is logged in
+      const userData = localStorage.getItem("user");
+      if (userData) {
+        try {
+          const user = JSON.parse(userData);
+          if (user.token) {
+            headers["Authorization"] = `Bearer ${user.token}`;
+          }
+        } catch (error) {
+          console.warn("Failed to parse user data for PUT request:", error);
+        }
+      }
+
+      const response = await fetch(fullUrl, {
+        method: "PUT",
+        headers: headers,
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 PUT Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw PUT Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ PUT Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed PUT Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `PUT request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "PUT request failed");
+      }
+
+      console.log("✅ PUT Request Successful");
+      return responseData;
+    } catch (error) {
+      console.error("❌ PUT Request Failed:", error);
+      throw error;
+    }
+  }
 
   // ============================
   // ✅ OTP ENDPOINTS - NEWLY ADDED
@@ -268,25 +289,40 @@ async makePutRequest(endpoint, data = {}) {
    */
   async sendSignupOTP(email) {
     try {
-      console.log('📧 Sending signup OTP to:', email);
-      
-      const response = await this.makeRequest('/otp/a-email/send', { 
-        email: email 
-      }, { __omitCredentials: true });
-      
-      console.log('✅ Signup OTP sent successfully');
+      console.log("📧 Sending signup OTP to:", email);
+
+      const response = await this.makeRequest(
+        "/otp/a-email/send",
+        {
+          email: email,
+        },
+        { __omitCredentials: true }
+      );
+
+      console.log("✅ Signup OTP sent successfully");
       return response;
-      
     } catch (error) {
-      console.error('❌ Failed to send signup OTP:', error.message);
-      
+      console.error("❌ Failed to send signup OTP:", error.message);
+
       // Provide user-friendly error messages
-      if (error.message.includes('already registered') || error.message.includes('already exists')) {
-        throw new Error('This email is already registered. Please use a different email or sign in.');
-      } else if (error.message.includes('rate limit') || error.message.includes('too many requests')) {
-        throw new Error('Too many OTP requests. Please wait a few minutes before trying again.');
+      if (
+        error.message.includes("already registered") ||
+        error.message.includes("already exists")
+      ) {
+        throw new Error(
+          "This email is already registered. Please use a different email or sign in."
+        );
+      } else if (
+        error.message.includes("rate limit") ||
+        error.message.includes("too many requests")
+      ) {
+        throw new Error(
+          "Too many OTP requests. Please wait a few minutes before trying again."
+        );
       } else {
-        throw new Error(error.message || 'Failed to send verification code. Please try again.');
+        throw new Error(
+          error.message || "Failed to send verification code. Please try again."
+        );
       }
     }
   }
@@ -297,24 +333,38 @@ async makePutRequest(endpoint, data = {}) {
    */
   async resendSignupOTP(email) {
     try {
-      console.log('🔄 Resending signup OTP to:', email);
-      
-      const response = await this.makeRequest('/otp/b-email/resend', { 
-        email: email 
-      }, { __omitCredentials: true });
-      
-      console.log('✅ Signup OTP resent successfully');
+      console.log("🔄 Resending signup OTP to:", email);
+
+      const response = await this.makeRequest(
+        "/otp/b-email/resend",
+        {
+          email: email,
+        },
+        { __omitCredentials: true }
+      );
+
+      console.log("✅ Signup OTP resent successfully");
       return response;
-      
     } catch (error) {
-      console.error('❌ Failed to resend signup OTP:', error.message);
-      
-      if (error.message.includes('rate limit') || error.message.includes('too many requests')) {
-        throw new Error('Too many resend attempts. Please wait before requesting a new code.');
-      } else if (error.message.includes('not found') || error.message.includes('invalid email')) {
-        throw new Error('Email not found. Please check your email address.');
+      console.error("❌ Failed to resend signup OTP:", error.message);
+
+      if (
+        error.message.includes("rate limit") ||
+        error.message.includes("too many requests")
+      ) {
+        throw new Error(
+          "Too many resend attempts. Please wait before requesting a new code."
+        );
+      } else if (
+        error.message.includes("not found") ||
+        error.message.includes("invalid email")
+      ) {
+        throw new Error("Email not found. Please check your email address.");
       } else {
-        throw new Error(error.message || 'Failed to resend verification code. Please try again.');
+        throw new Error(
+          error.message ||
+            "Failed to resend verification code. Please try again."
+        );
       }
     }
   }
@@ -325,27 +375,41 @@ async makePutRequest(endpoint, data = {}) {
    */
   async verifySignupOTP(email, otp) {
     try {
-      console.log('🔐 Verifying signup OTP for:', email);
-      
-      const response = await this.makeRequest('/otp/c-email/verify', {
-        email: email,
-        otp: otp
-      }, { __omitCredentials: true });
-      
-      console.log('✅ Signup OTP verified successfully');
+      console.log("🔐 Verifying signup OTP for:", email);
+
+      const response = await this.makeRequest(
+        "/otp/c-email/verify",
+        {
+          email: email,
+          otp: otp,
+        },
+        { __omitCredentials: true }
+      );
+
+      console.log("✅ Signup OTP verified successfully");
       return response;
-      
     } catch (error) {
-      console.error('❌ Failed to verify signup OTP:', error.message);
-      
-      if (error.message.includes('invalid') || error.message.includes('incorrect')) {
-        throw new Error('Invalid verification code. Please check the code and try again.');
-      } else if (error.message.includes('expired')) {
-        throw new Error('Verification code has expired. Please request a new code.');
-      } else if (error.message.includes('not found')) {
-        throw new Error('No verification request found for this email. Please request a new code.');
+      console.error("❌ Failed to verify signup OTP:", error.message);
+
+      if (
+        error.message.includes("invalid") ||
+        error.message.includes("incorrect")
+      ) {
+        throw new Error(
+          "Invalid verification code. Please check the code and try again."
+        );
+      } else if (error.message.includes("expired")) {
+        throw new Error(
+          "Verification code has expired. Please request a new code."
+        );
+      } else if (error.message.includes("not found")) {
+        throw new Error(
+          "No verification request found for this email. Please request a new code."
+        );
       } else {
-        throw new Error(error.message || 'Verification failed. Please try again.');
+        throw new Error(
+          error.message || "Verification failed. Please try again."
+        );
       }
     }
   }
@@ -356,8 +420,8 @@ async makePutRequest(endpoint, data = {}) {
 
   async register(userData) {
     try {
-      console.log('🚀 Starting registration process...', userData);
-      
+      console.log("🚀 Starting registration process...", userData);
+
       // Prepare the data according to API documentation
       const registrationPayload = {
         user_type: userData.user_type,
@@ -370,227 +434,269 @@ async makePutRequest(endpoint, data = {}) {
         mobile: userData.mobile,
         email: userData.email,
         password: userData.password,
-        residency_type: userData.residency_type || "Resident" // ✅ ADD THIS
+        residency_type: userData.residency_type || "Resident", // ✅ ADD THIS
       };
-  
-      console.log('📝 Registration payload:', registrationPayload);
+
+      console.log("📝 Registration payload:", registrationPayload);
       // ... rest of your code
 
-      console.log('📝 Registration payload:', registrationPayload);
+      console.log("📝 Registration payload:", registrationPayload);
 
       // For registration with photo, we need to use multipart form data
       if (userData.profilePhoto instanceof File) {
         return await this.registerWithPhoto(userData);
       } else {
         // Regular registration without photo
-        return await this.makeRequest('/accounts/a-signup', registrationPayload);
+        return await this.makeRequest(
+          "/accounts/a-signup",
+          registrationPayload
+        );
       }
     } catch (error) {
-      console.error('❌ Registration failed:', error);
+      console.error("❌ Registration failed:", error);
       throw error;
     }
   }
 
   // ✅ SIGNUP with Profile Photo (multipart form data)
   // ✅ SIGNUP with Profile Photo (multipart form data)
-// ✅ SIGNUP with Profile Photo (multipart form data) - UPDATED TO MATCH API
-async registerWithPhoto(userData) {
-  try {
-    console.log('🖼️ Starting registration with photo...');
-    
-    const formData = new FormData();
-    
-    // ✅ APPEND EXACT FIELD NAMES AS REQUIRED BY API
-    formData.append('user_type', userData.user_type);
-    formData.append('full_name', userData.full_name);
-    formData.append('dob', userData.dob); // Already in YYYY-MM-DD format
-    formData.append('gender', userData.gender);
-    formData.append('nationality', userData.nationality);
-    formData.append('country', userData.country);
-    formData.append('country_phone_code', userData.country_phone_code);
-    
-    // ✅ MOBILE: Local number only (no leading 0, no spaces)
-    const cleanMobile = userData.mobile.replace(/\D/g, '').replace(/^0+/, '');
-    formData.append('mobile', cleanMobile);
-    
-    formData.append('email', userData.email);
-    formData.append('password', userData.password);
-    formData.append('residency_type', userData.residency_type || "Resident");
-    
-    // ✅ PHOTO: Handle both File objects and blob URLs
-    if (userData.profilePhoto) {
-      let photoFile;
-      
-      if (userData.profilePhoto instanceof File) {
-        // It's already a File object
-        photoFile = userData.profilePhoto;
-      } else if (typeof userData.profilePhoto === 'string' && userData.profilePhoto.startsWith('blob:')) {
-        // It's a blob URL - convert to File
-        console.log('🔄 Converting blob URL to File...');
-        photoFile = await this.blobUrlToFile(userData.profilePhoto, 'profile-photo.jpg');
-      }
-      
-      if (photoFile) {
-        formData.append('photo', photoFile);
-        console.log('📸 Photo appended:', photoFile.name, photoFile.type, photoFile.size);
-      }
-    } else {
-      console.warn('⚠️ No profile photo found - this field is REQUIRED');
-      throw new Error('Profile photo is required');
-    }
-
-    const fullUrl = `${this.baseURL}/accounts/a-signup`;
-    
-    console.log('📤 Multipart form data preparation complete');
-    console.log('📋 FormData entries:');
-    for (let pair of formData.entries()) {
-      console.log(`  ${pair[0]}:`, pair[0] === 'photo' ? `File: ${pair[1].name} (${pair[1].size} bytes)` : pair[1]);
-    }
-
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers: {
-        'X-API-KEY': API_KEY,
-        // Don't set Content-Type for FormData - browser will set it with boundary
-      },
-      body: formData,
-      credentials: 'include',
-    });
-
-    console.log('📡 Photo Upload Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Response:', responseText);
-    
-    let responseData;
+  // ✅ SIGNUP with Profile Photo (multipart form data) - UPDATED TO MATCH API
+  async registerWithPhoto(userData) {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
+      console.log("🖼️ Starting registration with photo...");
+
+      const formData = new FormData();
+
+      // ✅ APPEND EXACT FIELD NAMES AS REQUIRED BY API
+      formData.append("user_type", userData.user_type);
+      formData.append("full_name", userData.full_name);
+      formData.append("dob", userData.dob); // Already in YYYY-MM-DD format
+      formData.append("gender", userData.gender);
+      formData.append("nationality", userData.nationality);
+      formData.append("country", userData.country);
+      formData.append("country_phone_code", userData.country_phone_code);
+
+      // ✅ MOBILE: Local number only (no leading 0, no spaces)
+      const cleanMobile = userData.mobile.replace(/\D/g, "").replace(/^0+/, "");
+      formData.append("mobile", cleanMobile);
+
+      formData.append("email", userData.email);
+      formData.append("password", userData.password);
+      formData.append("residency_type", userData.residency_type || "Resident");
+
+      // ✅ PHOTO: Handle both File objects and blob URLs
+      if (userData.profilePhoto) {
+        let photoFile;
+
+        if (userData.profilePhoto instanceof File) {
+          // It's already a File object
+          photoFile = userData.profilePhoto;
+        } else if (
+          typeof userData.profilePhoto === "string" &&
+          userData.profilePhoto.startsWith("blob:")
+        ) {
+          // It's a blob URL - convert to File
+          console.log("🔄 Converting blob URL to File...");
+          photoFile = await this.blobUrlToFile(
+            userData.profilePhoto,
+            "profile-photo.jpg"
+          );
+        }
+
+        if (photoFile) {
+          formData.append("photo", photoFile);
+          console.log(
+            "📸 Photo appended:",
+            photoFile.name,
+            photoFile.type,
+            photoFile.size
+          );
+        }
+      } else {
+        console.warn("⚠️ No profile photo found - this field is REQUIRED");
+        throw new Error("Profile photo is required");
+      }
+
+      const fullUrl = `${this.baseURL}/accounts/a-signup`;
+
+      console.log("📤 Multipart form data preparation complete");
+      console.log("📋 FormData entries:");
+      for (let pair of formData.entries()) {
+        console.log(
+          `  ${pair[0]}:`,
+          pair[0] === "photo"
+            ? `File: ${pair[1].name} (${pair[1].size} bytes)`
+            : pair[1]
+        );
+      }
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: {
+          "X-API-KEY": API_KEY,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Photo Upload Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Registration failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Registration failed");
+      }
+
+      console.log("✅ Registration with photo successful!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Registration with photo failed:", error);
+      throw error;
     }
-
-    console.log('📊 Parsed Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Registration failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Registration failed");
-    }
-
-    console.log('✅ Registration with photo successful!');
-    return responseData;
-
-  } catch (error) {
-    console.error('❌ Registration with photo failed:', error);
-    throw error;
   }
-}
 
-// ✅ ADD THIS HELPER METHOD to convert blob URL to File
-async blobUrlToFile(blobUrl, fileName = 'profile-photo.jpg') {
-  try {
-    console.log('🔄 Converting blob URL to File:', blobUrl);
-    
-    // Fetch the blob data
-    const response = await fetch(blobUrl);
-    const blob = await response.blob();
-    
-    // Create a File object from the blob
-    const file = new File([blob], fileName, { 
-      type: blob.type || 'image/jpeg',
-      lastModified: new Date().getTime()
-    });
-    
-    console.log('✅ Blob converted to File:', file.name, file.type, file.size);
-    return file;
-    
-  } catch (error) {
-    console.error('❌ Failed to convert blob URL to File:', error);
-    throw new Error('Failed to process profile photo');
+  // ✅ ADD THIS HELPER METHOD to convert blob URL to File
+  async blobUrlToFile(blobUrl, fileName = "profile-photo.jpg") {
+    try {
+      console.log("🔄 Converting blob URL to File:", blobUrl);
+
+      // Fetch the blob data
+      const response = await fetch(blobUrl);
+      const blob = await response.blob();
+
+      // Create a File object from the blob
+      const file = new File([blob], fileName, {
+        type: blob.type || "image/jpeg",
+        lastModified: new Date().getTime(),
+      });
+
+      console.log(
+        "✅ Blob converted to File:",
+        file.name,
+        file.type,
+        file.size
+      );
+      return file;
+    } catch (error) {
+      console.error("❌ Failed to convert blob URL to File:", error);
+      throw new Error("Failed to process profile photo");
+    }
   }
-}
   // ============================
   // ✅ VALIDATION ENDPOINTS
   // ============================
 
   // a) Validate Date of Birth (must be 18+)
   async validateDOB(dob) {
-    return this.makeRequest('/auth/a-dob-validate', { dob }, { __omitCredentials: true });
+    return this.makeRequest(
+      "/auth/a-dob-validate",
+      { dob },
+      { __omitCredentials: true }
+    );
   }
 
   // b) Check if an email exists in the system
   async checkEmail(email) {
-    return this.makeRequest('/auth/b-email-check', { email }, { __omitCredentials: true });
+    return this.makeRequest(
+      "/auth/b-email-check",
+      { email },
+      { __omitCredentials: true }
+    );
   }
 
   // c) Check if a phone number exists in the system
- // c) Check if a phone number exists in the system
-async checkPhone(phone) {
-  // The API expects the full international format with country code
-  // Format: {"mobile": "971501234567"} (country code + number without +)
-  const mobileWithCountryCode = phone; // You'll need to pass the full number with country code
-  
-  return this.makeRequest('/auth/c-phone-check', { 
-    mobile: mobileWithCountryCode 
-  }, { __omitCredentials: true });
-}
-  // Add this method to your AuthApiService for testing
-// Update this method in AuthApiService if you're using it
-// Update this method in AuthApiService if you're using it
-async testPhoneCheck(phone, countryCode) { // ✅ Add countryCode as parameter
-  try {
-    console.log('🧪 Testing phone check endpoint directly...');
-    
-    // Create proper mobile format
-    const countryCodeWithoutPlus = countryCode.replace('+', '');
-    const fullMobileNumber = countryCodeWithoutPlus + phone;
-    
-    const testUrl = `${this.baseURL}/auth/c-phone-check`;
-    console.log('🔗 Testing URL:', testUrl);
-    console.log('📱 Testing with mobile:', fullMobileNumber);
-    
-    const response = await fetch(testUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-KEY': API_KEY
+  // c) Check if a phone number exists in the system
+  async checkPhone(phone) {
+    // The API expects the full international format with country code
+    // Format: {"mobile": "971501234567"} (country code + number without +)
+    const mobileWithCountryCode = phone; // You'll need to pass the full number with country code
+
+    return this.makeRequest(
+      "/auth/c-phone-check",
+      {
+        mobile: mobileWithCountryCode,
       },
-      body: JSON.stringify({ mobile: fullMobileNumber }) // ✅ Fixed: use "mobile" not "phone"
-    });
-    
-    console.log('📡 Test Response Status:', response.status);
-    const rawText = await response.text();
-    console.log('📦 Test Raw Response:', rawText);
-    
-    // Try to parse as JSON
-    try {
-      const parsedData = JSON.parse(rawText);
-      console.log('✅ Test Parsed Response:', parsedData);
-      return parsedData;
-    } catch (e) {
-      console.log('❌ Test Response is not JSON');
-      return { raw: rawText, status: response.status };
-    }
-    
-  } catch (error) {
-    console.error('💥 Test failed completely:', error);
-    throw error;
+      { __omitCredentials: true }
+    );
   }
-}
+  // Add this method to your AuthApiService for testing
+  // Update this method in AuthApiService if you're using it
+  // Update this method in AuthApiService if you're using it
+  async testPhoneCheck(phone, countryCode) {
+    // ✅ Add countryCode as parameter
+    try {
+      console.log("🧪 Testing phone check endpoint directly...");
+
+      // Create proper mobile format
+      const countryCodeWithoutPlus = countryCode.replace("+", "");
+      const fullMobileNumber = countryCodeWithoutPlus + phone;
+
+      const testUrl = `${this.baseURL}/auth/c-phone-check`;
+      console.log("🔗 Testing URL:", testUrl);
+      console.log("📱 Testing with mobile:", fullMobileNumber);
+
+      const response = await fetch(testUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-KEY": API_KEY,
+        },
+        body: JSON.stringify({ mobile: fullMobileNumber }), // ✅ Fixed: use "mobile" not "phone"
+      });
+
+      console.log("📡 Test Response Status:", response.status);
+      const rawText = await response.text();
+      console.log("📦 Test Raw Response:", rawText);
+
+      // Try to parse as JSON
+      try {
+        const parsedData = JSON.parse(rawText);
+        console.log("✅ Test Parsed Response:", parsedData);
+        return parsedData;
+      } catch (e) {
+        console.log("❌ Test Response is not JSON");
+        return { raw: rawText, status: response.status };
+      }
+    } catch (error) {
+      console.error("💥 Test failed completely:", error);
+      throw error;
+    }
+  }
   // d) Phone binding: 1 email = 1 phone
   async checkPhoneBinding(email, phone) {
-    return this.makeRequest('/auth/d-phone/binding-check', {
+    return this.makeRequest("/auth/d-phone/binding-check", {
       email,
-      phone
+      phone,
     });
   }
 
   // h) Password complexity rules check
   async checkPassword(password) {
-    return this.makeRequest('/auth/h-password/check', { password });
+    return this.makeRequest("/auth/h-password/check", { password });
   }
 
   // ============================
@@ -598,7 +704,7 @@ async testPhoneCheck(phone, countryCode) { // ✅ Add countryCode as parameter
   // ============================
 
   async login(credentials) {
-    return this.makeRequest('/accounts/b-signin', credentials);
+    return this.makeRequest("/accounts/b-signin", credentials);
   }
 
   // ============================
@@ -607,18 +713,22 @@ async testPhoneCheck(phone, countryCode) { // ✅ Add countryCode as parameter
 
   async sendForgotPasswordOTP(email) {
     try {
-      console.log('🔄 Attempting to send OTP to:', email);
-      const response = await this.makeRequest('/accounts/c1-forgot-send-otp', { 
-        email: email 
+      console.log("🔄 Attempting to send OTP to:", email);
+      const response = await this.makeRequest("/accounts/c1-forgot-send-otp", {
+        email: email,
       });
-      console.log('✅ OTP Send Success:', response);
+      console.log("✅ OTP Send Success:", response);
       return response;
     } catch (error) {
-      console.error('❌ OTP Send Failed:', error.message);
-      if (error.message.includes('Email not found')) {
-        throw new Error('This email address is not registered in our system. Please check your email or sign up for a new account.');
-      } else if (error.message.includes('404')) {
-        throw new Error('Unable to reach the password reset service. Please try again later or contact support.');
+      console.error("❌ OTP Send Failed:", error.message);
+      if (error.message.includes("Email not found")) {
+        throw new Error(
+          "This email address is not registered in our system. Please check your email or sign up for a new account."
+        );
+      } else if (error.message.includes("404")) {
+        throw new Error(
+          "Unable to reach the password reset service. Please try again later or contact support."
+        );
       } else {
         throw error;
       }
@@ -626,23 +736,23 @@ async testPhoneCheck(phone, countryCode) { // ✅ Add countryCode as parameter
   }
 
   async verifyForgotPasswordOTP(email, otp) {
-    return this.makeRequest('/accounts/c2-forgot-verify-otp', { 
-      email: email, 
-      otp: otp 
+    return this.makeRequest("/accounts/c2-forgot-verify-otp", {
+      email: email,
+      otp: otp,
     });
   }
 
   async resendForgotPasswordOTP(email) {
-    return this.makeRequest('/accounts/c3-forgot-resend-otp', { 
-      email: email 
+    return this.makeRequest("/accounts/c3-forgot-resend-otp", {
+      email: email,
     });
   }
 
   async resetPassword(email, otp, Password) {
-    return this.makeRequest('/accounts/c3-forgot-reset', {
+    return this.makeRequest("/accounts/c3-forgot-reset", {
       email: email,
       otp: otp,
-      password: Password
+      password: Password,
     });
   }
 
@@ -651,1987 +761,2453 @@ async testPhoneCheck(phone, countryCode) { // ✅ Add countryCode as parameter
   // ============================
 
   async getProfile() {
-    return this.makeRequest('/accounts/profile', {});
+    return this.makeRequest("/accounts/profile", {});
   }
 
   async updateProfile(profileData) {
-    return this.makeRequest('/accounts/update-profile', profileData);
+    return this.makeRequest("/accounts/update-profile", profileData);
   }
 
   async changePassword(currentPassword, newPassword) {
-    return this.makeRequest('/accounts/change-password', {
+    return this.makeRequest("/accounts/change-password", {
       current_password: currentPassword,
-      new_password: newPassword
+      new_password: newPassword,
     });
   }
 
+  // ============================
+  // ✅ CHANGE PASSWORD - NEW ENDPOINT
+  // ============================
 
-// ============================
-// ✅ CHANGE PASSWORD - NEW ENDPOINT
-// ============================
-
-/**
- * Change password (old → new)
- * POST /api/accounts/e-change-password
- */
-async changePasswordNew(email, oldPassword, newPassword) {
-  try {
-    console.log('🔐 Changing password...');
-    
-    const payload = {
-      email: email, // Note: API uses "mail1" instead of "email"
-      old_password: oldPassword,
-      new_password: newPassword
-    };
-
-    console.log('📝 Change password payload:', payload);
-
-    const response = await this.makeRequest('/accounts/e-change-password', payload);
-    
-    console.log('✅ Password changed successfully');
-    return response;
-    
-  } catch (error) {
-    console.error('❌ Password change failed:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('current password') || error.message.includes('old password') || error.message.includes('incorrect')) {
-      throw new Error('Current password is incorrect. Please check and try again.');
-    } else if (error.message.includes('same') || error.message.includes('match')) {
-      throw new Error('New password cannot be the same as the current password.');
-    } else if (error.message.includes('weak') || error.message.includes('strength')) {
-      throw new Error('New password is too weak. Please choose a stronger password.');
-    } else {
-      throw new Error(error.message || 'Failed to change password. Please try again.');
-    }
-  }
-}
-/**
- * Delete account (requires email + password)
- * DELETE /api/accounts/d-delete
- */
-async deleteAccount(email, password) {
-  try {
-    console.log('🗑️ Deleting account...');
-    
-    const payload = {
-      email: email,
-      password: password
-    };
-
-    console.log('📝 Delete account payload:', { email: email, password: '***' }); // Don't log actual password
-
-    const response = await this.deleteRequest('/accounts/d-delete', payload);
-    
-    console.log('✅ Account deletion successful');
-    return response;
-    
-  } catch (error) {
-    console.error('❌ Account deletion failed:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('invalid') || error.message.includes('incorrect')) {
-      throw new Error('Invalid email or password. Please check your credentials.');
-    } else if (error.message.includes('not found')) {
-      throw new Error('Account not found or already deleted.');
-    } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
-      throw new Error('Authentication failed. Please check your credentials.');
-    } else {
-      throw new Error(error.message || 'Failed to delete account. Please try again.');
-    }
-  }
-}
-
-
-/**
- * Logout (clears session)
- * POST /api/accounts/logout - No body required, only API key in header
- */
-/**
- * Logout (clears session)
- * POST /api/accounts/logout - No body required, only API key in header
- */
-async logout() {
-  try {
-    console.log('🚪 Logging out...');
-    
-    const normalizedEndpoint = '/accounts/logout';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    // 🔥 Use the auth helper to include token in logout
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Logout Response Status:', response.status);
-
-    // ✅ Clear ALL storage regardless of response
-    localStorage.removeItem('isLoggedIn');
-    
-    localStorage.removeItem('user');
-    localStorage.removeItem('userData');
-    localStorage.removeItem('loginResponse');
-    
-    // Clear sessionStorage too
-    sessionStorage.clear();
-    
-    console.log('✅ Logout successful - all storage cleared');
-    return { message: "Logged out successfully", status: true };
-    
-  } catch (error) {
-    console.error('❌ Logout failed:', error);
-    // Still clear local storage even if server logout fails
-    localStorage.clear();
-    sessionStorage.clear();
-    return { message: "Logged out locally", status: true };
-  }
-}
-// ============================
-// ✅ PROFILE PHOTO UPLOAD
-// ============================
-// ============================
-// ✅ PROFILE ENDPOINTS
-// ============================
-
-/**
- * Get user profile details by email
- * GET /api/profile/a-by-email
- */
-async getProfileByEmail(email) {
-  try {
-    console.log('📧 Fetching profile by email:', email);
-    
-    const normalizedEndpoint = '/profile/a-by-email';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}?email=${encodeURIComponent(email)}`;
-    
-    console.log('🔗 Profile Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Profile Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Profile Response:', responseText);
-    
-    let responseData;
+  /**
+   * Change password (old → new)
+   * POST /api/accounts/e-change-password
+   */
+  async changePasswordNew(email, oldPassword, newPassword) {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Profile response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("🔐 Changing password...");
 
-    console.log('📊 Parsed Profile Response:', responseData);
-
-    // Handle specific response codes
-    if (response.status === 400) {
-      throw new Error(responseData.message || 'Missing email parameter');
-    }
-
-    if (response.status === 404) {
-      throw new Error(responseData.message || 'User not found');
-    }
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Profile request failed with status ${response.status}`);
-    }
-
-    console.log('✅ Profile fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch profile by email:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Missing email') || error.message.includes('400')) {
-      throw new Error('Email address is required to fetch profile.');
-    } else if (error.message.includes('User not found') || error.message.includes('404')) {
-      throw new Error('No user found with this email address.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to fetch profile information. Please try again.');
-    }
-  }
-}
-
-/**
- * Upload/Change profile photo
- * POST /api/accounts/f-photo
- */
-// ============================
-// ✅ AUTH HEADER HELPER
-// ============================
-
-/**
- * Get authentication headers for API requests
- */
-
-/**
- * Upload/Change profile photo
- * POST /api/accounts/f-photo
- */
-async uploadProfilePhoto(photoFile) {
-  try {
-    console.log('🖼️ Uploading profile photo...');
-    
-    
-    const formData = new FormData();
-    formData.append('photo', photoFile);
-
-    const fullUrl = `${this.baseURL}/accounts/f-photo`;
-    
-    console.log('📤 Profile photo upload preparation complete');
-    console.log('📋 Photo details:', photoFile.name, photoFile.type, photoFile.size);
-
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers: {
-        'X-API-KEY': API_KEY,
-        
-      },
-      body: formData,
-      credentials: 'include', // 🔥 ADD THIS TOO
-    });
-
-    console.log('📡 Profile Photo Upload Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Photo upload failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Photo upload failed");
-    }
-
-    console.log('✅ Profile photo uploaded successfully!');
-    return responseData;
-
-  } catch (error) {
-    console.error('❌ Profile photo upload failed:', error);
-    throw error;
-  }
-}
-
-// Add this method to your AuthApiService class
-
-/**
- * Submit KYC verification with passport, banking, and nominee details
- * POST /api/accounts/verify
- */
-async submitKYCVerification(kycData) {
-  try {
-    console.log('📋 Starting KYC verification submission...');
-    
-    const formData = new FormData();
-    
-    // ✅ Personal/Passport Information
-    formData.append('email', kycData.email);
-    formData.append('passport_number', kycData.passportNumber);
-    formData.append('passport_expiry', kycData.passportExpiry);
-    
-    // ✅ Passport Document
-    if (kycData.passportDoc instanceof File) {
-      formData.append('passport_doc', kycData.passportDoc);
-    }
-    
-    // ✅ Banking Information
-    formData.append('bank_account_name', kycData.bankAccountName);
-    formData.append('bank_account_number', kycData.bankAccountNumber);
-    formData.append('bank_name', kycData.bankName);
-    formData.append('iban_number', kycData.ibanNumber);
-    formData.append('swift_code', kycData.swiftCode);
-    formData.append('ifsc_code', kycData.ifscCode);
-    
-    // ✅ Nominee Information
-    formData.append('nominee_name', kycData.nomineeName);
-    formData.append('nominee_dob', kycData.nomineeDob);
-    formData.append('nominee_mobile', kycData.nomineeMobile);
-    formData.append('nominee_email', kycData.nomineeEmail);
-    formData.append('nominee_address', kycData.nomineeAddress);
-    formData.append('nominee_id_number', kycData.nomineeIdNumber);
-    
-    // ✅ Nominee ID Document
-    if (kycData.nomineeIdDoc instanceof File) {
-      formData.append('nominee_id_doc', kycData.nomineeIdDoc);
-    }
-
-    const fullUrl = `${this.baseURL}/accounts/verify`;
-    
-    console.log('📤 KYC FormData preparation complete');
-    console.log('📋 KYC FormData entries:');
-    for (let pair of formData.entries()) {
-      if (pair[0].includes('doc')) {
-        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
-      } else {
-        console.log(`  ${pair[0]}:`, pair[1]);
-      }
-    }
-
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers: {
-        'X-API-KEY': API_KEY,
-        // Don't set Content-Type for FormData - browser will set it with boundary
-      },
-      body: formData,
-    });
-
-    console.log('📡 KYC Submission Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw KYC Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ KYC Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed KYC Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `KYC submission failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "KYC verification failed");
-    }
-
-    console.log('✅ KYC verification submitted successfully!');
-    return responseData;
-
-  } catch (error) {
-    console.error('❌ KYC submission failed:', error);
-    throw error;
-  }
-}
-
-// Add this to your AuthApiService.js
-
-/**
- * Create a new project (multipart form data)
- * POST /api/projects
- */
-/**
- * Create a new project (multipart form data)
- * POST /api/projects - UPDATED TO MATCH API DOCUMENTATION
- */
-async createProject(projectData) {
-  try {
-    console.log('🚀 Creating new project...');
-    
-    const formData = new FormData();
-
-    // ✅ Required fields - EXACT FIELD NAMES FROM API
-    formData.append('title', projectData.title || '');
-    formData.append('subtitle', projectData.subtitle || '');
-    formData.append('description', projectData.description || '');
-    formData.append('money_raising_for', projectData.money_raising_for || 'Individual');
-    formData.append('fund_raising_amount', projectData.fund_raising_amount || '');
-    formData.append('profit_sharing', projectData.profit_sharing || 'Monthly');
-    formData.append('share_value', projectData.share_value || '');
-    formData.append('location', 'UAE'); // ✅ FIXED: Always UAE as per API requirement
-    formData.append('bank_location', 'UAE'); // ✅ FIXED: Always UAE as per API requirement
-    formData.append('stage_of_project', projectData.stage_of_project || 'Ideation');
-
-    // ✅ Optional fields - EXACT FIELD NAMES FROM API
-    if (projectData.category) formData.append('category', projectData.category);
-    if (projectData.company_url) formData.append('company_url', projectData.company_url);
-    if (projectData.crowdfunding_share) formData.append('crowdfunding_share', projectData.crowdfunding_share);
-    if (projectData.crowdfunding_share_amount) formData.append('crowdfunding_share_amount', projectData.crowdfunding_share_amount);
-    if (projectData.facebook_profile) formData.append('facebook_profile', projectData.facebook_profile);
-    if (projectData.instagram_profile) formData.append('instagram_profile', projectData.instagram_profile);
-    if (projectData.linkedin_profile) formData.append('linkedin_profile', projectData.linkedin_profile);
-    if (projectData.has_company_website) formData.append('has_company_website', projectData.has_company_website);
-    if (projectData.profit_within_days) formData.append('profit_within_days', projectData.profit_within_days);
-
-    // ✅ Arrays - PROPER FORMATTING
-    if (projectData.advantages && projectData.advantages.length > 0) {
-      projectData.advantages.forEach((advantage, index) => {
-        if (advantage.trim()) {
-          formData.append(`advantages[${index}]`, advantage);
-        }
-      });
-    }
-
-    if (projectData.challenges && projectData.challenges.length > 0) {
-      projectData.challenges.forEach((challenge, index) => {
-        if (challenge.trim()) {
-          formData.append(`challenges[${index}]`, challenge);
-        }
-      });
-    }
-
-    if (projectData.disadvantages && projectData.disadvantages.length > 0) {
-      projectData.disadvantages.forEach((disadvantage, index) => {
-        if (disadvantage.trim()) {
-          formData.append(`disadvantages[${index}]`, disadvantage);
-        }
-      });
-    }
-
-    if (projectData.impact && projectData.impact.length > 0) {
-      projectData.impact.forEach((impactItem, index) => {
-        if (impactItem.trim()) {
-          formData.append(`impact[${index}]`, impactItem);
-        }
-      });
-    }
-
-    if (projectData.risks && projectData.risks.length > 0) {
-      projectData.risks.forEach((risk, index) => {
-        if (risk.trim()) {
-          formData.append(`risks[${index}]`, risk);
-        }
-      });
-    }
-
-    // ✅ Problems Solving - CORRECT FORMAT
-    if (projectData.problems && projectData.problems.length > 0) {
-      const problemsData = projectData.problems
-        .filter(problem => problem.q && problem.q.trim() && problem.a && problem.a.trim())
-        .map(problem => ({
-          question: problem.q,
-          answer: problem.a
-        }));
-      
-      if (problemsData.length > 0) {
-        formData.append('problems_solving', JSON.stringify(problemsData));
-      }
-    }
-
-    // ✅ Market Alternatives - CORRECT FORMAT
-    if (projectData.marketAlternatives && projectData.marketAlternatives.length > 0) {
-      const alternativesData = projectData.marketAlternatives
-        .filter(alt => alt.name && alt.name.trim())
-        .map(alt => ({
-          name: alt.name || '',
-          website: alt.website || ''
-        }));
-      
-      if (alternativesData.length > 0) {
-        formData.append('market_alternatives', JSON.stringify(alternativesData));
-      }
-    }
-
-    // ✅ Market Competitors - CORRECT FORMAT
-    if (projectData.marketCompetitors && projectData.marketCompetitors.length > 0) {
-      const competitorsData = projectData.marketCompetitors
-        .filter(comp => comp.name && comp.name.trim())
-        .map(comp => ({
-          name: comp.name || '',
-          website: comp.website || '',
-          features: comp.features?.filter(f => f.name && f.name.trim()).map(f => f.name) || [],
-          functions: comp.features?.filter(f => f.desc && f.desc.trim()).map(f => ({
-            name: f.name || '',
-            description: f.desc || ''
-          })) || []
-        }));
-      
-      if (competitorsData.length > 0) {
-        formData.append('market_competitors', JSON.stringify(competitorsData));
-      }
-    }
-
-    // ✅ Fund Breakdown - CORRECT FORMAT
-    if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
-      const breakdownData = projectData.fundBreakdown
-        .filter(stage => stage.stageName && stage.stageName.trim())
-        .map(stage => ({
-          stage: stage.stageName,
-          amount: stage.amount || '',
-          time_interval: "To be determined" // Default value as per API
-        }));
-      
-      if (breakdownData.length > 0) {
-        formData.append('fund_breakdown', JSON.stringify(breakdownData));
-      }
-    }
-
-    // ✅ Google Meet - CORRECT FORMAT
-    if (projectData.google_meet) {
-      const googleMeetData = {
-        update: "daily", // Default value
-        time: new Date().toISOString() // Default value
+      const payload = {
+        email: email, // Note: API uses "mail1" instead of "email"
+        old_password: oldPassword,
+        new_password: newPassword,
       };
-      formData.append('google_meet', JSON.stringify(googleMeetData));
-    }
 
-    // ✅ File uploads
-    if (projectData.logo instanceof File) {
-      formData.append('logo', projectData.logo);
-    }
+      console.log("📝 Change password payload:", payload);
 
-    if (projectData.banner instanceof File) {
-      formData.append('banner', projectData.banner);
-    }
+      const response = await this.makeRequest(
+        "/accounts/e-change-password",
+        payload
+      );
 
-    const fullUrl = `${this.baseURL}/projects`;
-    
-    console.log('📤 Project creation form data preparation complete');
-    console.log('📋 FormData entries:');
-    for (let pair of formData.entries()) {
-      if (pair[0] === 'logo' || pair[0] === 'banner') {
-        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
-      } else if (pair[0].includes('_alternatives') || pair[0].includes('_competitors') || pair[0].includes('_breakdown') || pair[0].includes('problems_solving') || pair[0].includes('google_meet')) {
-        try {
-          console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
-        } catch (e) {
+      console.log("✅ Password changed successfully");
+      return response;
+    } catch (error) {
+      console.error("❌ Password change failed:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("current password") ||
+        error.message.includes("old password") ||
+        error.message.includes("incorrect")
+      ) {
+        throw new Error(
+          "Current password is incorrect. Please check and try again."
+        );
+      } else if (
+        error.message.includes("same") ||
+        error.message.includes("match")
+      ) {
+        throw new Error(
+          "New password cannot be the same as the current password."
+        );
+      } else if (
+        error.message.includes("weak") ||
+        error.message.includes("strength")
+      ) {
+        throw new Error(
+          "New password is too weak. Please choose a stronger password."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to change password. Please try again."
+        );
+      }
+    }
+  }
+  /**
+   * Delete account (requires email + password)
+   * DELETE /api/accounts/d-delete
+   */
+  async deleteAccount(email, password) {
+    try {
+      console.log("🗑️ Deleting account...");
+
+      const payload = {
+        email: email,
+        password: password,
+      };
+
+      console.log("📝 Delete account payload:", {
+        email: email,
+        password: "***",
+      }); // Don't log actual password
+
+      const response = await this.deleteRequest("/accounts/d-delete", payload);
+
+      console.log("✅ Account deletion successful");
+      return response;
+    } catch (error) {
+      console.error("❌ Account deletion failed:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("invalid") ||
+        error.message.includes("incorrect")
+      ) {
+        throw new Error(
+          "Invalid email or password. Please check your credentials."
+        );
+      } else if (error.message.includes("not found")) {
+        throw new Error("Account not found or already deleted.");
+      } else if (
+        error.message.includes("unauthorized") ||
+        error.message.includes("401")
+      ) {
+        throw new Error(
+          "Authentication failed. Please check your credentials."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to delete account. Please try again."
+        );
+      }
+    }
+  }
+
+  /**
+   * Logout (clears session)
+   * POST /api/accounts/logout - No body required, only API key in header
+   */
+  /**
+   * Logout (clears session)
+   * POST /api/accounts/logout - No body required, only API key in header
+   */
+  async logout() {
+    try {
+      console.log("🚪 Logging out...");
+
+      const normalizedEndpoint = "/accounts/logout";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      // 🔥 Use the auth helper to include token in logout
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log("📡 Logout Response Status:", response.status);
+
+      // ✅ Clear ALL storage regardless of response
+      localStorage.removeItem("isLoggedIn");
+
+      localStorage.removeItem("user");
+      localStorage.removeItem("userData");
+      localStorage.removeItem("loginResponse");
+
+      // Clear sessionStorage too
+      sessionStorage.clear();
+
+      console.log("✅ Logout successful - all storage cleared");
+      return { message: "Logged out successfully", status: true };
+    } catch (error) {
+      console.error("❌ Logout failed:", error);
+      // Still clear local storage even if server logout fails
+      localStorage.clear();
+      sessionStorage.clear();
+      return { message: "Logged out locally", status: true };
+    }
+  }
+  // ============================
+  // ✅ PROFILE PHOTO UPLOAD
+  // ============================
+  // ============================
+  // ✅ PROFILE ENDPOINTS
+  // ============================
+
+  /**
+   * Get user profile details by email
+   * GET /api/profile/a-by-email
+   */
+  async getProfileByEmail(email) {
+    try {
+      console.log("📧 Fetching profile by email:", email);
+
+      const normalizedEndpoint = "/profile/a-by-email";
+      const fullUrl = `${
+        this.baseURL
+      }${normalizedEndpoint}?email=${encodeURIComponent(email)}`;
+
+      console.log("🔗 Profile Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Profile Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Profile Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Profile response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Profile Response:", responseData);
+
+      // Handle specific response codes
+      if (response.status === 400) {
+        throw new Error(responseData.message || "Missing email parameter");
+      }
+
+      if (response.status === 404) {
+        throw new Error(responseData.message || "User not found");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Profile request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Profile fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch profile by email:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Missing email") ||
+        error.message.includes("400")
+      ) {
+        throw new Error("Email address is required to fetch profile.");
+      } else if (
+        error.message.includes("User not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("No user found with this email address.");
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message ||
+            "Failed to fetch profile information. Please try again."
+        );
+      }
+    }
+  }
+
+  /**
+   * Upload/Change profile photo
+   * POST /api/accounts/f-photo
+   */
+  // ============================
+  // ✅ AUTH HEADER HELPER
+  // ============================
+
+  /**
+   * Get authentication headers for API requests
+   */
+
+  /**
+   * Upload/Change profile photo
+   * POST /api/accounts/f-photo
+   */
+  async uploadProfilePhoto(photoFile) {
+    try {
+      console.log("🖼️ Uploading profile photo...");
+
+      const formData = new FormData();
+      formData.append("photo", photoFile);
+
+      const fullUrl = `${this.baseURL}/accounts/f-photo`;
+
+      console.log("📤 Profile photo upload preparation complete");
+      console.log(
+        "📋 Photo details:",
+        photoFile.name,
+        photoFile.type,
+        photoFile.size
+      );
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: {
+          "X-API-KEY": API_KEY,
+        },
+        body: formData,
+        credentials: "include", // 🔥 ADD THIS TOO
+      });
+
+      console.log(
+        "📡 Profile Photo Upload Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Photo upload failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Photo upload failed");
+      }
+
+      console.log("✅ Profile photo uploaded successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Profile photo upload failed:", error);
+      throw error;
+    }
+  }
+
+  // Add this method to your AuthApiService class
+
+  /**
+   * Submit KYC verification with passport, banking, and nominee details
+   * POST /api/accounts/verify
+   */
+  async submitKYCVerification(kycData) {
+    try {
+      console.log("📋 Starting KYC verification submission...");
+
+      const formData = new FormData();
+
+      // ✅ Personal/Passport Information
+      formData.append("email", kycData.email);
+      formData.append("passport_number", kycData.passportNumber);
+      formData.append("passport_expiry", kycData.passportExpiry);
+
+      // ✅ Passport Document
+      if (kycData.passportDoc instanceof File) {
+        formData.append("passport_doc", kycData.passportDoc);
+      }
+
+      // ✅ Banking Information
+      formData.append("bank_account_name", kycData.bankAccountName);
+      formData.append("bank_account_number", kycData.bankAccountNumber);
+      formData.append("bank_name", kycData.bankName);
+      formData.append("iban_number", kycData.ibanNumber);
+      formData.append("swift_code", kycData.swiftCode);
+      formData.append("ifsc_code", kycData.ifscCode);
+
+      // ✅ Nominee Information
+      formData.append("nominee_name", kycData.nomineeName);
+      formData.append("nominee_dob", kycData.nomineeDob);
+      formData.append("nominee_mobile", kycData.nomineeMobile);
+      formData.append("nominee_email", kycData.nomineeEmail);
+      formData.append("nominee_address", kycData.nomineeAddress);
+      formData.append("nominee_id_number", kycData.nomineeIdNumber);
+
+      // ✅ Nominee ID Document
+      if (kycData.nomineeIdDoc instanceof File) {
+        formData.append("nominee_id_doc", kycData.nomineeIdDoc);
+      }
+
+      const fullUrl = `${this.baseURL}/accounts/verify`;
+
+      console.log("📤 KYC FormData preparation complete");
+      console.log("📋 KYC FormData entries:");
+      for (let pair of formData.entries()) {
+        if (pair[0].includes("doc")) {
+          console.log(
+            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
+          );
+        } else {
           console.log(`  ${pair[0]}:`, pair[1]);
         }
-      } else {
-        console.log(`  ${pair[0]}:`, pair[1]);
       }
-    }
 
-    // ✅ KEY CHANGE: Get authentication headers and include them
-    const authHeaders = this.getAuthHeaders();
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: {
+          "X-API-KEY": API_KEY,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+      });
 
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers: {
-        ...authHeaders, // ✅ THIS IS THE CRITICAL CHANGE
-        // Don't set Content-Type for FormData - browser will set it with boundary
-      },
-      body: formData,
-      credentials: 'include',
-    });
+      console.log(
+        "📡 KYC Submission Response Status:",
+        response.status,
+        response.statusText
+      );
 
-    console.log('📡 Project Creation Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      const responseText = await response.text();
+      console.log("📦 Raw KYC Response:", responseText);
 
-    console.log('📊 Parsed Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project creation failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Project creation failed");
-    }
-
-    console.log('✅ Project created successfully!');
-    return responseData;
-
-  } catch (error) {
-    console.error('❌ Project creation failed:', error);
-    throw error;
-  }
-}
-
-/**
- * Get all projects for the current user
- * GET /api/projects
- */
-// ============================
-// ✅ PROJECTS ENDPOINTS
-// ============================
-
-/**
- * Get projects by user email
- * GET /api/projects?email=user@example.com
- */
-async getProjects(email = null) {
-  try {
-    console.log('📋 Fetching projects...');
-    
-    // If no email provided, try to get from localStorage
-    let userEmail = email;
-    if (!userEmail) {
-      const userData = localStorage.getItem('user');
-      if (userData) {
-        try {
-          const user = JSON.parse(userData);
-          userEmail = user.email;
-        } catch (error) {
-          console.warn('Failed to parse user data for email:', error);
-        }
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ KYC Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
       }
-    }
 
-    if (!userEmail) {
-      console.warn('⚠️ No user email available for getProjects - returning empty list for public view');
-      return { projects: [] };
-    }
+      console.log("📊 Parsed KYC Response:", responseData);
 
-    const normalizedEndpoint = '/projects';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}?email=${encodeURIComponent(userEmail)}`;
-    
-    console.log('🔗 Projects Request URL:', fullUrl);
-
-    // Use auth headers to include token if available
-    const headers = this.getAuthHeaders();
-    headers['Content-Type'] = 'application/json';
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Projects Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Projects Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Projects response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Projects Response:', responseData);
-
-    // Handle specific response codes
-    if (response.status === 400) {
-      return { projects: [] };
-    }
-
-    if (response.status === 404) {
-      // If no projects found, return empty array instead of throwing error
-      if (responseData.message && responseData.message.includes('No projects found')) {
-        console.log('📭 No projects found for user');
-        return { projects: [], message: responseData.message };
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `KYC submission failed with status ${response.status}`
+        );
       }
-      throw new Error(responseData.message || 'Projects not found');
-    }
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Projects request failed with status ${response.status}`);
-    }
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "KYC verification failed");
+      }
 
-    // Handle different response structures
-    const projects = responseData.projects || responseData.data || [];
-    console.log(`✅ Found ${projects.length} projects`);
-    return { projects, ...responseData };
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch projects:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Missing email') || error.message.includes('400')) {
-      return { projects: [] };
-    } else if (error.message.includes('No projects found') || error.message.includes('404')) {
-      throw new Error('No projects found for this user.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to fetch projects. Please try again.');
+      console.log("✅ KYC verification submitted successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ KYC submission failed:", error);
+      throw error;
     }
   }
-}
 
-// ============================
-// ✅ PROJECTS ENDPOINTS
-// ============================
+  // Add this to your AuthApiService.js
 
-/**
- * Update an existing project
- * PUT /api/projects/{project_id}
- */
-async updateProject(projectId, projectData) {
-  try {
-    console.log('🔄 Updating project:', projectId);
-    
-    const normalizedEndpoint = `/projects/${projectId}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Update Project URL:', fullUrl);
+  /**
+   * Create a new project (multipart form data)
+   * POST /api/projects
+   */
+  /**
+   * Create a new project (multipart form data)
+   * POST /api/projects - UPDATED TO MATCH API DOCUMENTATION
+   */
+  async createProject(projectData) {
+    try {
+      console.log("🚀 Creating new project...");
 
-    // Use FormData for file uploads
-    const formData = new FormData();
+      const formData = new FormData();
 
-    // ✅ Basic Information
-    formData.append('title', projectData.title || '');
-    formData.append('subtitle', projectData.subtitle || '');
-    formData.append('description', projectData.description || '');
-    formData.append('money_raising_for', projectData.money_raising_for || 'Individual');
-    formData.append('fund_raising_amount', projectData.fund_raising_amount || '');
-    formData.append('profit_sharing', projectData.profit_sharing || 'Monthly');
-    formData.append('share_value', projectData.share_value || '');
-    formData.append('location', projectData.location || 'UAE');
-    formData.append('bank_location', projectData.bank_location || 'UAE');
-    formData.append('stage_of_project', projectData.stage_of_project || 'Ideation');
+      // ✅ Required fields - EXACT FIELD NAMES FROM API
+      formData.append("title", projectData.title || "");
+      formData.append("subtitle", projectData.subtitle || "");
+      formData.append("description", projectData.description || "");
+      formData.append(
+        "money_raising_for",
+        projectData.money_raising_for || "Individual"
+      );
+      formData.append(
+        "fund_raising_amount",
+        projectData.fund_raising_amount || ""
+      );
+      formData.append(
+        "profit_sharing",
+        projectData.profit_sharing || "Monthly"
+      );
+      formData.append("share_value", projectData.share_value || "");
+      formData.append("location", "UAE"); // ✅ FIXED: Always UAE as per API requirement
+      formData.append("bank_location", "UAE"); // ✅ FIXED: Always UAE as per API requirement
+      formData.append(
+        "stage_of_project",
+        projectData.stage_of_project || "Ideation"
+      );
 
-    // ✅ Optional fields
-    if (projectData.category) formData.append('category', projectData.category);
-    if (projectData.company_url) formData.append('company_url', projectData.company_url);
-    if (projectData.crowdfunding_share) formData.append('crowdfunding_share', projectData.crowdfunding_share);
-    if (projectData.crowdfunding_share_amount) formData.append('crowdfunding_share_amount', projectData.crowdfunding_share_amount);
-    if (projectData.facebook_profile) formData.append('facebook_profile', projectData.facebook_profile);
-    if (projectData.instagram_profile) formData.append('instagram_profile', projectData.instagram_profile);
-    if (projectData.linkedin_profile) formData.append('linkedin_profile', projectData.linkedin_profile);
-    if (projectData.has_company_website) formData.append('has_company_website', projectData.has_company_website);
-    if (projectData.profit_within_days) formData.append('profit_within_days', projectData.profit_within_days);
+      // ✅ Optional fields - EXACT FIELD NAMES FROM API
+      if (projectData.category)
+        formData.append("category", projectData.category);
+      if (projectData.company_url)
+        formData.append("company_url", projectData.company_url);
+      if (projectData.crowdfunding_share)
+        formData.append("crowdfunding_share", projectData.crowdfunding_share);
+      if (projectData.crowdfunding_share_amount)
+        formData.append(
+          "crowdfunding_share_amount",
+          projectData.crowdfunding_share_amount
+        );
+      if (projectData.facebook_profile)
+        formData.append("facebook_profile", projectData.facebook_profile);
+      if (projectData.instagram_profile)
+        formData.append("instagram_profile", projectData.instagram_profile);
+      if (projectData.linkedin_profile)
+        formData.append("linkedin_profile", projectData.linkedin_profile);
+      if (projectData.has_company_website)
+        formData.append("has_company_website", projectData.has_company_website);
+      if (projectData.profit_within_days)
+        formData.append("profit_within_days", projectData.profit_within_days);
 
-    // ✅ Arrays
-    if (projectData.advantages && projectData.advantages.length > 0) {
-      projectData.advantages.forEach((advantage, index) => {
-        if (advantage.trim()) {
-          formData.append(`advantages[${index}]`, advantage);
-        }
-      });
-    }
-
-    if (projectData.challenges && projectData.challenges.length > 0) {
-      projectData.challenges.forEach((challenge, index) => {
-        if (challenge.trim()) {
-          formData.append(`challenges[${index}]`, challenge);
-        }
-      });
-    }
-
-    if (projectData.disadvantages && projectData.disadvantages.length > 0) {
-      projectData.disadvantages.forEach((disadvantage, index) => {
-        if (disadvantage.trim()) {
-          formData.append(`disadvantages[${index}]`, disadvantage);
-        }
-      });
-    }
-
-    if (projectData.impact && projectData.impact.length > 0) {
-      projectData.impact.forEach((impactItem, index) => {
-        if (impactItem.trim()) {
-          formData.append(`impact[${index}]`, impactItem);
-        }
-      });
-    }
-
-    if (projectData.risks && projectData.risks.length > 0) {
-      projectData.risks.forEach((risk, index) => {
-        if (risk.trim()) {
-          formData.append(`risks[${index}]`, risk);
-        }
-      });
-    }
-
-    // ✅ Complex Objects
-    if (projectData.problems && projectData.problems.length > 0) {
-      const problemsData = projectData.problems
-        .filter(problem => problem.q && problem.q.trim() && problem.a && problem.a.trim())
-        .map(problem => ({
-          question: problem.q,
-          answer: problem.a
-        }));
-      
-      if (problemsData.length > 0) {
-        formData.append('problems_solving', JSON.stringify(problemsData));
+      // ✅ Arrays - PROPER FORMATTING
+      if (projectData.advantages && projectData.advantages.length > 0) {
+        projectData.advantages.forEach((advantage, index) => {
+          if (advantage.trim()) {
+            formData.append(`advantages[${index}]`, advantage);
+          }
+        });
       }
-    }
 
-    if (projectData.marketAlternatives && projectData.marketAlternatives.length > 0) {
-      const alternativesData = projectData.marketAlternatives
-        .filter(alt => alt.name && alt.name.trim())
-        .map(alt => ({
-          name: alt.name || '',
-          website: alt.website || ''
-        }));
-      
-      if (alternativesData.length > 0) {
-        formData.append('market_alternatives', JSON.stringify(alternativesData));
+      if (projectData.challenges && projectData.challenges.length > 0) {
+        projectData.challenges.forEach((challenge, index) => {
+          if (challenge.trim()) {
+            formData.append(`challenges[${index}]`, challenge);
+          }
+        });
       }
-    }
 
-    if (projectData.marketCompetitors && projectData.marketCompetitors.length > 0) {
-      const competitorsData = projectData.marketCompetitors
-        .filter(comp => comp.name && comp.name.trim())
-        .map(comp => ({
-          name: comp.name || '',
-          website: comp.website || '',
-          features: comp.features?.filter(f => f.name && f.name.trim()).map(f => f.name) || [],
-          functions: comp.features?.filter(f => f.desc && f.desc.trim()).map(f => ({
-            name: f.name || '',
-            description: f.desc || ''
-          })) || []
-        }));
-      
-      if (competitorsData.length > 0) {
-        formData.append('market_competitors', JSON.stringify(competitorsData));
+      if (projectData.disadvantages && projectData.disadvantages.length > 0) {
+        projectData.disadvantages.forEach((disadvantage, index) => {
+          if (disadvantage.trim()) {
+            formData.append(`disadvantages[${index}]`, disadvantage);
+          }
+        });
       }
-    }
 
-    if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
-      const breakdownData = projectData.fundBreakdown
-        .filter(stage => stage.stageName && stage.stageName.trim())
-        .map(stage => ({
-          stage: stage.stageName,
-          amount: stage.amount || '',
-          time_interval: "To be determined"
-        }));
-      
-      if (breakdownData.length > 0) {
-        formData.append('fund_breakdown', JSON.stringify(breakdownData));
+      if (projectData.impact && projectData.impact.length > 0) {
+        projectData.impact.forEach((impactItem, index) => {
+          if (impactItem.trim()) {
+            formData.append(`impact[${index}]`, impactItem);
+          }
+        });
       }
-    }
 
-    if (projectData.google_meet) {
-      const googleMeetData = {
-        update: "daily",
-        time: new Date().toISOString()
-      };
-      formData.append('google_meet', JSON.stringify(googleMeetData));
-    }
+      if (projectData.risks && projectData.risks.length > 0) {
+        projectData.risks.forEach((risk, index) => {
+          if (risk.trim()) {
+            formData.append(`risks[${index}]`, risk);
+          }
+        });
+      }
 
-    // ✅ File uploads (only if new files are provided)
-    if (projectData.logo instanceof File) {
-      formData.append('logo', projectData.logo);
-    }
+      // ✅ Problems Solving - CORRECT FORMAT
+      if (projectData.problems && projectData.problems.length > 0) {
+        const problemsData = projectData.problems
+          .filter(
+            (problem) =>
+              problem.q && problem.q.trim() && problem.a && problem.a.trim()
+          )
+          .map((problem) => ({
+            question: problem.q,
+            answer: problem.a,
+          }));
 
-    if (projectData.banner instanceof File) {
-      formData.append('banner', projectData.banner);
-    }
+        if (problemsData.length > 0) {
+          formData.append("problems_solving", JSON.stringify(problemsData));
+        }
+      }
 
-    console.log('📤 Project update form data preparation complete');
-    console.log('📋 FormData entries:');
-    for (let pair of formData.entries()) {
-      if (pair[0] === 'logo' || pair[0] === 'banner') {
-        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
-      } else if (pair[0].includes('_alternatives') || pair[0].includes('_competitors') || pair[0].includes('_breakdown') || pair[0].includes('problems_solving') || pair[0].includes('google_meet')) {
-        try {
-          console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
-        } catch (e) {
+      // ✅ Market Alternatives - CORRECT FORMAT
+      if (
+        projectData.marketAlternatives &&
+        projectData.marketAlternatives.length > 0
+      ) {
+        const alternativesData = projectData.marketAlternatives
+          .filter((alt) => alt.name && alt.name.trim())
+          .map((alt) => ({
+            name: alt.name || "",
+            website: alt.website || "",
+          }));
+
+        if (alternativesData.length > 0) {
+          formData.append(
+            "market_alternatives",
+            JSON.stringify(alternativesData)
+          );
+        }
+      }
+
+      // ✅ Market Competitors - CORRECT FORMAT
+      if (
+        projectData.marketCompetitors &&
+        projectData.marketCompetitors.length > 0
+      ) {
+        const competitorsData = projectData.marketCompetitors
+          .filter((comp) => comp.name && comp.name.trim())
+          .map((comp) => ({
+            name: comp.name || "",
+            website: comp.website || "",
+            features:
+              comp.features
+                ?.filter((f) => f.name && f.name.trim())
+                .map((f) => f.name) || [],
+            functions:
+              comp.features
+                ?.filter((f) => f.desc && f.desc.trim())
+                .map((f) => ({
+                  name: f.name || "",
+                  description: f.desc || "",
+                })) || [],
+          }));
+
+        if (competitorsData.length > 0) {
+          formData.append(
+            "market_competitors",
+            JSON.stringify(competitorsData)
+          );
+        }
+      }
+
+      // ✅ Fund Breakdown - CORRECT FORMAT
+      if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
+        const breakdownData = projectData.fundBreakdown
+          .filter((stage) => stage.stageName && stage.stageName.trim())
+          .map((stage) => ({
+            stage: stage.stageName,
+            amount: stage.amount || "",
+            time_interval: "To be determined", // Default value as per API
+          }));
+
+        if (breakdownData.length > 0) {
+          formData.append("fund_breakdown", JSON.stringify(breakdownData));
+        }
+      }
+
+      // ✅ Google Meet - CORRECT FORMAT
+      if (projectData.google_meet) {
+        const googleMeetData = {
+          update: "daily", // Default value
+          time: new Date().toISOString(), // Default value
+        };
+        formData.append("google_meet", JSON.stringify(googleMeetData));
+      }
+
+      // ✅ File uploads
+      if (projectData.logo instanceof File) {
+        formData.append("logo", projectData.logo);
+      }
+
+      if (projectData.banner instanceof File) {
+        formData.append("banner", projectData.banner);
+      }
+
+      const fullUrl = `${this.baseURL}/projects`;
+
+      console.log("📤 Project creation form data preparation complete");
+      console.log("📋 FormData entries:");
+      for (let pair of formData.entries()) {
+        if (pair[0] === "logo" || pair[0] === "banner") {
+          console.log(
+            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
+          );
+        } else if (
+          pair[0].includes("_alternatives") ||
+          pair[0].includes("_competitors") ||
+          pair[0].includes("_breakdown") ||
+          pair[0].includes("problems_solving") ||
+          pair[0].includes("google_meet")
+        ) {
+          try {
+            console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
+          } catch (e) {
+            console.log(`  ${pair[0]}:`, pair[1]);
+          }
+        } else {
           console.log(`  ${pair[0]}:`, pair[1]);
         }
+      }
+
+      // ✅ KEY CHANGE: Get authentication headers and include them
+      const authHeaders = this.getAuthHeaders();
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: {
+          ...authHeaders, // ✅ THIS IS THE CRITICAL CHANGE
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Project Creation Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project creation failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Project creation failed");
+      }
+
+      console.log("✅ Project created successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Project creation failed:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all projects for the current user
+   * GET /api/projects
+   */
+  // ============================
+  // ✅ PROJECTS ENDPOINTS
+  // ============================
+
+  /**
+   * Get projects by user email
+   * GET /api/projects?email=user@example.com
+   */
+  async getProjects(email = null) {
+    try {
+      console.log("📋 Fetching projects...");
+
+      // If no email provided, try to get from localStorage
+      let userEmail = email;
+      if (!userEmail) {
+        const userData = localStorage.getItem("user");
+        if (userData) {
+          try {
+            const user = JSON.parse(userData);
+            userEmail = user.email;
+          } catch (error) {
+            console.warn("Failed to parse user data for email:", error);
+          }
+        }
+      }
+
+      if (!userEmail) {
+        console.warn(
+          "⚠️ No user email available for getProjects - returning empty list for public view"
+        );
+        return { projects: [] };
+      }
+
+      const normalizedEndpoint = "/projects";
+      const fullUrl = `${
+        this.baseURL
+      }${normalizedEndpoint}?email=${encodeURIComponent(userEmail)}`;
+
+      console.log("🔗 Projects Request URL:", fullUrl);
+
+      // Use auth headers to include token if available
+      const headers = this.getAuthHeaders();
+      headers["Content-Type"] = "application/json";
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Projects Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Projects Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Projects response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Projects Response:", responseData);
+
+      // Handle specific response codes
+      if (response.status === 400) {
+        return { projects: [] };
+      }
+
+      if (response.status === 404) {
+        // If no projects found, return empty array instead of throwing error
+        if (
+          responseData.message &&
+          responseData.message.includes("No projects found")
+        ) {
+          console.log("📭 No projects found for user");
+          return { projects: [], message: responseData.message };
+        }
+        throw new Error(responseData.message || "Projects not found");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Projects request failed with status ${response.status}`
+        );
+      }
+
+      // Handle different response structures
+      const projects = responseData.projects || responseData.data || [];
+      console.log(`✅ Found ${projects.length} projects`);
+      return { projects, ...responseData };
+    } catch (error) {
+      console.error("❌ Failed to fetch projects:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Missing email") ||
+        error.message.includes("400")
+      ) {
+        return { projects: [] };
+      } else if (
+        error.message.includes("No projects found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("No projects found for this user.");
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
       } else {
-        console.log(`  ${pair[0]}:`, pair[1]);
+        throw new Error(
+          error.message || "Failed to fetch projects. Please try again."
+        );
       }
     }
-
-    // ✅ Get authentication headers
-    const authHeaders = this.getAuthHeaders();
-
-    const response = await fetch(fullUrl, {
-      method: 'PUT',
-      headers: {
-        ...authHeaders,
-        // Don't set Content-Type for FormData - browser will set it with boundary
-      },
-      body: formData,
-      credentials: 'include',
-    });
-
-    console.log('📡 Project Update Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Update Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Update response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Update Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project update failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Project update failed");
-    }
-
-    console.log('✅ Project updated successfully!');
-    return responseData;
-
-  } catch (error) {
-    console.error('❌ Project update failed:', error);
-    throw error;
   }
-}
-  
 
-/**
- * Delete a project
- * DELETE /api/projects/{project_id}
- */
-async deleteProject(projectId) {
-  try {
-    console.log('🗑️ Deleting project:', projectId);
-    
-    const normalizedEndpoint = `/projects/${projectId}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Delete Project URL:', fullUrl);
+  // ============================
+  // ✅ PROJECTS ENDPOINTS
+  // ============================
 
-    // Get authentication headers
-    const authHeaders = this.getAuthHeaders();
-
-    const response = await fetch(fullUrl, {
-      method: 'DELETE',
-      headers: {
-        ...authHeaders,
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-    });
-
-    console.log('📡 Delete Project Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Delete Response:', responseText);
-    
-    let responseData;
+  /**
+   * Update an existing project
+   * PUT /api/projects/{project_id}
+   */
+  async updateProject(projectId, projectData) {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Delete response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("🔄 Updating project:", projectId);
 
-    console.log('📊 Parsed Delete Response:', responseData);
+      const normalizedEndpoint = `/projects/${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project deletion failed with status ${response.status}`);
-    }
+      console.log("🔗 Update Project URL:", fullUrl);
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Project deletion failed");
-    }
+      // Use FormData for file uploads
+      const formData = new FormData();
 
-    console.log('✅ Project deleted successfully!');
-    return responseData;
+      // ✅ Basic Information
+      formData.append("title", projectData.title || "");
+      formData.append("subtitle", projectData.subtitle || "");
+      formData.append("description", projectData.description || "");
+      formData.append(
+        "money_raising_for",
+        projectData.money_raising_for || "Individual"
+      );
+      formData.append(
+        "fund_raising_amount",
+        projectData.fund_raising_amount || ""
+      );
+      formData.append(
+        "profit_sharing",
+        projectData.profit_sharing || "Monthly"
+      );
+      formData.append("share_value", projectData.share_value || "");
+      formData.append("location", projectData.location || "UAE");
+      formData.append("bank_location", projectData.bank_location || "UAE");
+      formData.append(
+        "stage_of_project",
+        projectData.stage_of_project || "Ideation"
+      );
 
-  } catch (error) {
-    console.error('❌ Project deletion failed:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('not found') || error.message.includes('404')) {
-      throw new Error('Project not found or already deleted.');
-    } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
-      throw new Error('You are not authorized to delete this project.');
-    } else if (error.message.includes('forbidden') || error.message.includes('403')) {
-      throw new Error('You do not have permission to delete this project.');
-    } else {
-      throw new Error(error.message || 'Failed to delete project. Please try again.');
+      // ✅ Optional fields
+      if (projectData.category)
+        formData.append("category", projectData.category);
+      if (projectData.company_url)
+        formData.append("company_url", projectData.company_url);
+      if (projectData.crowdfunding_share)
+        formData.append("crowdfunding_share", projectData.crowdfunding_share);
+      if (projectData.crowdfunding_share_amount)
+        formData.append(
+          "crowdfunding_share_amount",
+          projectData.crowdfunding_share_amount
+        );
+      if (projectData.facebook_profile)
+        formData.append("facebook_profile", projectData.facebook_profile);
+      if (projectData.instagram_profile)
+        formData.append("instagram_profile", projectData.instagram_profile);
+      if (projectData.linkedin_profile)
+        formData.append("linkedin_profile", projectData.linkedin_profile);
+      if (projectData.has_company_website)
+        formData.append("has_company_website", projectData.has_company_website);
+      if (projectData.profit_within_days)
+        formData.append("profit_within_days", projectData.profit_within_days);
+
+      // ✅ Arrays
+      if (projectData.advantages && projectData.advantages.length > 0) {
+        projectData.advantages.forEach((advantage, index) => {
+          if (advantage.trim()) {
+            formData.append(`advantages[${index}]`, advantage);
+          }
+        });
+      }
+
+      if (projectData.challenges && projectData.challenges.length > 0) {
+        projectData.challenges.forEach((challenge, index) => {
+          if (challenge.trim()) {
+            formData.append(`challenges[${index}]`, challenge);
+          }
+        });
+      }
+
+      if (projectData.disadvantages && projectData.disadvantages.length > 0) {
+        projectData.disadvantages.forEach((disadvantage, index) => {
+          if (disadvantage.trim()) {
+            formData.append(`disadvantages[${index}]`, disadvantage);
+          }
+        });
+      }
+
+      if (projectData.impact && projectData.impact.length > 0) {
+        projectData.impact.forEach((impactItem, index) => {
+          if (impactItem.trim()) {
+            formData.append(`impact[${index}]`, impactItem);
+          }
+        });
+      }
+
+      if (projectData.risks && projectData.risks.length > 0) {
+        projectData.risks.forEach((risk, index) => {
+          if (risk.trim()) {
+            formData.append(`risks[${index}]`, risk);
+          }
+        });
+      }
+
+      // ✅ Complex Objects
+      if (projectData.problems && projectData.problems.length > 0) {
+        const problemsData = projectData.problems
+          .filter(
+            (problem) =>
+              problem.q && problem.q.trim() && problem.a && problem.a.trim()
+          )
+          .map((problem) => ({
+            question: problem.q,
+            answer: problem.a,
+          }));
+
+        if (problemsData.length > 0) {
+          formData.append("problems_solving", JSON.stringify(problemsData));
+        }
+      }
+
+      if (
+        projectData.marketAlternatives &&
+        projectData.marketAlternatives.length > 0
+      ) {
+        const alternativesData = projectData.marketAlternatives
+          .filter((alt) => alt.name && alt.name.trim())
+          .map((alt) => ({
+            name: alt.name || "",
+            website: alt.website || "",
+          }));
+
+        if (alternativesData.length > 0) {
+          formData.append(
+            "market_alternatives",
+            JSON.stringify(alternativesData)
+          );
+        }
+      }
+
+      if (
+        projectData.marketCompetitors &&
+        projectData.marketCompetitors.length > 0
+      ) {
+        const competitorsData = projectData.marketCompetitors
+          .filter((comp) => comp.name && comp.name.trim())
+          .map((comp) => ({
+            name: comp.name || "",
+            website: comp.website || "",
+            features:
+              comp.features
+                ?.filter((f) => f.name && f.name.trim())
+                .map((f) => f.name) || [],
+            functions:
+              comp.features
+                ?.filter((f) => f.desc && f.desc.trim())
+                .map((f) => ({
+                  name: f.name || "",
+                  description: f.desc || "",
+                })) || [],
+          }));
+
+        if (competitorsData.length > 0) {
+          formData.append(
+            "market_competitors",
+            JSON.stringify(competitorsData)
+          );
+        }
+      }
+
+      if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
+        const breakdownData = projectData.fundBreakdown
+          .filter((stage) => stage.stageName && stage.stageName.trim())
+          .map((stage) => ({
+            stage: stage.stageName,
+            amount: stage.amount || "",
+            time_interval: "To be determined",
+          }));
+
+        if (breakdownData.length > 0) {
+          formData.append("fund_breakdown", JSON.stringify(breakdownData));
+        }
+      }
+
+      if (projectData.google_meet) {
+        const googleMeetData = {
+          update: "daily",
+          time: new Date().toISOString(),
+        };
+        formData.append("google_meet", JSON.stringify(googleMeetData));
+      }
+
+      // ✅ File uploads (only if new files are provided)
+      if (projectData.logo instanceof File) {
+        formData.append("logo", projectData.logo);
+      }
+
+      if (projectData.banner instanceof File) {
+        formData.append("banner", projectData.banner);
+      }
+
+      console.log("📤 Project update form data preparation complete");
+      console.log("📋 FormData entries:");
+      for (let pair of formData.entries()) {
+        if (pair[0] === "logo" || pair[0] === "banner") {
+          console.log(
+            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
+          );
+        } else if (
+          pair[0].includes("_alternatives") ||
+          pair[0].includes("_competitors") ||
+          pair[0].includes("_breakdown") ||
+          pair[0].includes("problems_solving") ||
+          pair[0].includes("google_meet")
+        ) {
+          try {
+            console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
+          } catch (e) {
+            console.log(`  ${pair[0]}:`, pair[1]);
+          }
+        } else {
+          console.log(`  ${pair[0]}:`, pair[1]);
+        }
+      }
+
+      // ✅ Get authentication headers
+      const authHeaders = this.getAuthHeaders();
+
+      const response = await fetch(fullUrl, {
+        method: "PUT",
+        headers: {
+          ...authHeaders,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Project Update Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Update Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Update response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Update Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project update failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Project update failed");
+      }
+
+      console.log("✅ Project updated successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Project update failed:", error);
+      throw error;
     }
   }
-}
 
-
-
-/**
- * Get complete project view from investor dashboard
- * GET /api/investor/project/{project_id}
- */
-async getInvestorProject(projectId) {
-  try {
-    console.log('📋 Fetching investor project view:', projectId);
-    
-    const normalizedEndpoint = `/investor/project/${projectId}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Investor Project Request URL:', fullUrl);
-
-    // Get authentication headers
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
-
-    console.log('📡 Investor Project Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Investor Project Response:', responseText);
-    
-    let responseData;
+  /**
+   * Delete a project
+   * DELETE /api/projects/{project_id}
+   */
+  async deleteProject(projectId) {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Investor Project response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("🗑️ Deleting project:", projectId);
 
-    console.log('📊 Parsed Investor Project Response:', responseData);
+      const normalizedEndpoint = `/projects/${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    // Handle specific response codes
-    if (response.status === 400) {
-      throw new Error(responseData.message || 'Missing project_id parameter');
-    }
+      console.log("🔗 Delete Project URL:", fullUrl);
 
-    if (response.status === 404) {
-      throw new Error(responseData.message || 'Project not found in investor dashboard');
-    }
+      // Get authentication headers
+      const authHeaders = this.getAuthHeaders();
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project request failed with status ${response.status}`);
-    }
+      const response = await fetch(fullUrl, {
+        method: "DELETE",
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+      });
 
-    console.log('✅ Investor project fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch investor project:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Missing project_id') || error.message.includes('400')) {
-      throw new Error('Project ID is required to fetch project details.');
-    } else if (error.message.includes('Project not found') || error.message.includes('404')) {
-      throw new Error('Project not found in your dashboard.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to fetch project details. Please try again.');
+      console.log(
+        "📡 Delete Project Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Delete Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Delete response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Delete Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project deletion failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Project deletion failed");
+      }
+
+      console.log("✅ Project deleted successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Project deletion failed:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("Project not found or already deleted.");
+      } else if (
+        error.message.includes("unauthorized") ||
+        error.message.includes("401")
+      ) {
+        throw new Error("You are not authorized to delete this project.");
+      } else if (
+        error.message.includes("forbidden") ||
+        error.message.includes("403")
+      ) {
+        throw new Error("You do not have permission to delete this project.");
+      } else {
+        throw new Error(
+          error.message || "Failed to delete project. Please try again."
+        );
+      }
     }
   }
-}
-/**
- * Add project to investor dashboard
- * GET /api/investor/add_project?project_id={project_id}
- */
-async addProjectToInvestorDashboard(projectId) {
-  try {
-    console.log('📥 Adding project to investor dashboard:', projectId);
-    
-    const normalizedEndpoint = `/investor/add_project?project_id=${projectId}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Add Project to Investor URL:', fullUrl);
 
-    // Get authentication headers
-    const authHeaders = this.getAuthHeaders();
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: {
-        ...authHeaders,
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-    });
-
-    console.log('📡 Add Project Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Add Project Response:', responseText);
-    
-    let responseData;
+  /**
+   * Get complete project view from investor dashboard
+   * GET /api/investor/project/{project_id}
+   */
+  async getInvestorProject(projectId) {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Add Project response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("📋 Fetching investor project view:", projectId);
 
-    console.log('📊 Parsed Add Project Response:', responseData);
+      const normalizedEndpoint = `/investor/project/${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Add project failed with status ${response.status}`);
-    }
+      console.log("🔗 Investor Project Request URL:", fullUrl);
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Add project failed");
-    }
+      // Get authentication headers
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
 
-    console.log('✅ Project added to investor dashboard successfully!');
-    return responseData;
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: authHeaders,
+        credentials: "include",
+      });
 
-  } catch (error) {
-    console.error('❌ Add project to investor dashboard failed:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('not found') || error.message.includes('404')) {
-      throw new Error('Project not found.');
-    } else if (error.message.includes('already exists') || error.message.includes('duplicate')) {
-      throw new Error('Project is already in your dashboard.');
-    } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
-      throw new Error('You are not authorized to add this project.');
-    } else {
-      throw new Error(error.message || 'Failed to add project to dashboard. Please try again.');
+      console.log(
+        "📡 Investor Project Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Investor Project Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn(
+          "⚠️ Investor Project response is not JSON, using raw text"
+        );
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Investor Project Response:", responseData);
+
+      // Handle specific response codes
+      if (response.status === 400) {
+        throw new Error(responseData.message || "Missing project_id parameter");
+      }
+
+      if (response.status === 404) {
+        throw new Error(
+          responseData.message || "Project not found in investor dashboard"
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Investor project fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch investor project:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Missing project_id") ||
+        error.message.includes("400")
+      ) {
+        throw new Error("Project ID is required to fetch project details.");
+      } else if (
+        error.message.includes("Project not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("Project not found in your dashboard.");
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to fetch project details. Please try again."
+        );
+      }
     }
   }
-}
+  /**
+   * Add project to investor dashboard
+   * GET /api/investor/add_project?project_id={project_id}
+   */
+  async addProjectToInvestorDashboard(projectId) {
+    try {
+      console.log("📥 Adding project to investor dashboard:", projectId);
 
+      const normalizedEndpoint = `/investor/add_project?project_id=${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-/**
- * Test the actual API endpoint directly
- */
-/**
- * Test the actual API endpoint directly
- */
+      console.log("🔗 Add Project to Investor URL:", fullUrl);
 
-// ============================
-// ✅ INVESTOR DASHBOARD ENDPOINTS
-// ============================
+      // Get authentication headers
+      const authHeaders = this.getAuthHeaders();
 
-/**
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Add Project Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Add Project Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Add Project response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Add Project Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Add project failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Add project failed");
+      }
+
+      console.log("✅ Project added to investor dashboard successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Add project to investor dashboard failed:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("Project not found.");
+      } else if (
+        error.message.includes("already exists") ||
+        error.message.includes("duplicate")
+      ) {
+        throw new Error("Project is already in your dashboard.");
+      } else if (
+        error.message.includes("unauthorized") ||
+        error.message.includes("401")
+      ) {
+        throw new Error("You are not authorized to add this project.");
+      } else {
+        throw new Error(
+          error.message ||
+            "Failed to add project to dashboard. Please try again."
+        );
+      }
+    }
+  }
+
+  /**
+   * Test the actual API endpoint directly
+   */
+  /**
+   * Test the actual API endpoint directly
+   */
+
+  // ============================
+  // ✅ INVESTOR DASHBOARD ENDPOINTS
+  // ============================
+
+  /**
 
  * Get collapsed view of investor dashboard projects
  * GET /api/investor/dashboard
  */
-async getInvestorDashboard() {
-  try {
-    console.log('📊 Fetching investor dashboard...');
-    
-    const normalizedEndpoint = '/investor/dashboard';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Dashboard Request URL:', fullUrl);
-
-    // 🔥 CRITICAL FIX: Use getAuthHeaders() which includes the user token
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
-
-    console.log('🔐 Auth headers being sent:', authHeaders);
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
-
-    console.log('📡 Dashboard Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Dashboard Response:', responseText);
-    
-    let responseData;
+  async getInvestorDashboard() {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Dashboard response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      console.log("📊 Fetching investor dashboard...");
 
-    console.log('📊 Parsed Dashboard Response:', responseData);
+      const normalizedEndpoint = "/investor/dashboard";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Dashboard request failed with status ${response.status}`);
-    }
+      console.log("🔗 Dashboard Request URL:", fullUrl);
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Dashboard request failed");
-    }
+      // 🔥 CRITICAL FIX: Use getAuthHeaders() which includes the user token
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
 
-    console.log('✅ Investor dashboard fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch investor dashboard:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else if (error.message.includes('401') || error.message.includes('unauthorized') || error.message.includes('Not logged in')) {
-      throw new Error('Please log in again to access your dashboard.');
-    } else {
-      throw new Error(error.message || 'Failed to load dashboard. Please try again.');
-    }
-  }
-}
+      console.log("🔐 Auth headers being sent:", authHeaders);
 
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: authHeaders,
+        credentials: "include",
+      });
 
-// ============================
-// ✅ INVESTOR INVESTMENTS ENDPOINT
-// ============================
+      console.log(
+        "📡 Dashboard Response Status:",
+        response.status,
+        response.statusText
+      );
 
-/**
- * Get all investments made by the investor
- * GET /api/investor/investments
- */
-async getInvestorInvestments() {
-  try {
-    
-    const normalizedEndpoint = '/investor/investments';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
+      const responseText = await response.text();
+      console.log("📦 Raw Dashboard Response:", responseText);
 
-    // Use auth headers to include token
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
-
-    console.log('📡 Investments Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Investments Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Investments response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Investments Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Investments request failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Investments request failed");
-    }
-
-    console.log('✅ Investor investments fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch investor investments:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else if (error.message.includes('401') || error.message.includes('unauthorized') || error.message.includes('Not logged in')) {
-      throw new Error('Please log in again to access your investments.');
-    } else {
-      throw new Error(error.message || 'Failed to load investments. Please try again.');
-    }
-  }
-}
-
-
-// ============================
-// ✅ GOOGLE MEET HISTORY ENDPOINT
-// ============================
-
-/**
- * Get Google Meet join history for investor
- * GET /api/investor/meeting-history
- */
-async getMeetingHistory() {
-  try {
-    console.log('📋 Fetching Google Meet join history...');
-    
-    const normalizedEndpoint = '/investor/meeting-history';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Meeting History Request URL:', fullUrl);
-
-    // Use auth headers to include token
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
-
-    console.log('📡 Meeting History Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Meeting History Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Meeting History response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Meeting History Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Meeting history request failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Meeting history request failed");
-    }
-
-    console.log('✅ Meeting history fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch meeting history:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else if (error.message.includes('401') || error.message.includes('unauthorized') || error.message.includes('Not logged in')) {
-      throw new Error('Please log in again to access your meeting history.');
-    } else {
-      throw new Error(error.message || 'Failed to load meeting history. Please try again.');
-    }
-  }
-}
-
-// ============================
-// ✅ INVESTOR SHOWCASE ENDPOINT
-// ============================
-
-/**
- * Get investors showcase (public endpoint)
- * GET /api/investment-limit/investors-showcase
- */
-async getInvestorsShowcase() {
-  try {
-    console.log('🌟 Fetching investors showcase...');
-    
-    const normalizedEndpoint = '/investment-limit/investors-showcase';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Investors Showcase Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-      // This is a public endpoint, so no authentication needed
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Investors Showcase Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Investors Showcase Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Investors Showcase response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Investors Showcase Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Investors showcase request failed with status ${response.status}`);
-    }
-
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Investors showcase request failed");
-    }
-
-    console.log('✅ Investors showcase fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch investors showcase:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to load investors showcase. Please try again.');
-    }
-  }
-}
-
-// ============================
-// ✅ HOME/STATS ENDPOINTS
-// ============================
-
-/**
- * Get counts of humans (founders, investors, amount raised)
- * GET /api/home/counts/humans
- */
-async getHumanCounts() {
-  try {
-    console.log('📊 Fetching human counts...');
-    
-    const normalizedEndpoint = '/home/counts/humans';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Human Counts Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Human Counts Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Human Counts Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Human Counts response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Human Counts Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Human counts request failed with status ${response.status}`);
-    }
-
-    console.log('✅ Human counts fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch human counts:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to load platform statistics. Please try again.');
-    }
-  }
-}
-
-
-// ============================
-// ✅ HOME/STATS ENDPOINTS - STAGE COUNTS
-// ============================
-
-/**
- * Get counts of projects stage-wise (for graphs)
- * GET /api/home/counts/stages
- */
-async getStageCounts() {
-  try {
-    console.log('📊 Fetching stage counts...');
-    
-    const normalizedEndpoint = '/home/counts/stages';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Stage Counts Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Stage Counts Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Stage Counts Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Stage Counts response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Stage Counts Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Stage counts request failed with status ${response.status}`);
-    }
-
-    console.log('✅ Stage counts fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch stage counts:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to load stage statistics. Please try again.');
-    }
-  }
-}
-
-
-// ============================
-// ✅ PROJECT INVESTORS ENDPOINT
-// ============================
-
-/**
- * Get total investors count for a project
- * GET /api/home/project/Investors?project_id={project_id}
- */
-async getProjectInvestors(projectId) {
-  try {
-    console.log('📊 Fetching project investors count...');
-    
-    const normalizedEndpoint = '/home/project/Investors';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
-    
-    console.log('🔗 Project Investors Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Project Investors Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Project Investors Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Project Investors response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Project Investors Response:', responseData);
-
-    // Handle specific response codes
-    if (response.status === 400) {
-      throw new Error(responseData.message || 'Missing project_id parameter');
-    }
-
-    if (response.status === 404) {
-      throw new Error(responseData.message || 'Project not found');
-    }
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project investors request failed with status ${response.status}`);
-    }
-
-    console.log('✅ Project investors count fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch project investors count:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Missing project_id') || error.message.includes('400')) {
-      throw new Error('Project ID is required to fetch investor count.');
-    } else if (error.message.includes('Project not found') || error.message.includes('404')) {
-      throw new Error('Project not found. Please check the project ID.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to load project investor count. Please try again.');
-    }
-  }
-}
-
-// ============================
-// ✅ PROJECT STATUS ENDPOINT
-// ============================
-
-/**
- * Get project status bar (amount raising vs raised)
- * GET /api/home/project/status?project_id={project_id}
- */
-async getProjectStatus(projectId) {
-  try {
-    console.log('📊 Fetching project status...', projectId);
-    
-    const normalizedEndpoint = '/home/project/status';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
-    
-    console.log('🔗 Project Status Request URL:', fullUrl);
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': API_KEY,
-    };
-
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: headers,
-      credentials: 'include',
-    });
-
-    console.log('📡 Project Status Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Project Status Response:', responseText);
-    
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Project Status response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
-
-    console.log('📊 Parsed Project Status Response:', responseData);
-
-    // Handle specific response codes
-    if (response.status === 400) {
-      throw new Error(responseData.message || 'Missing project_id parameter');
-    }
-
-    if (response.status === 404) {
-      throw new Error(responseData.message || 'Project not found');
-    }
-
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Project status request failed with status ${response.status}`);
-    }
-
-    console.log('✅ Project status fetched successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Failed to fetch project status:', error);
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Missing project_id') || error.message.includes('400')) {
-      throw new Error('Project ID is required to fetch status.');
-    } else if (error.message.includes('Project not found') || error.message.includes('404')) {
-      throw new Error('Project not found. Please check the project ID.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else {
-      throw new Error(error.message || 'Failed to load project status. Please try again.');
-    }
-  }
-}
-// ============================
-// ✅ PAYMENT CONFIRMATION ENDPOINT
-// ============================
-
-/**
- * Confirm payment (investment) in a project
- * POST /api/investor/confirm-payment
- */
-// ============================
-// ✅ PAYMENT CONFIRMATION ENDPOINT
-// ============================
-
-/**
- * Confirm payment (investment) in a project
- * POST /api/investor/confirm-payment (for initial investment)
- * PUT /api/investor/confirm-payment (for additional investments)
- */
-/**
- * Confirm payment (investment) in a project
- * POST /api/investor/confirm-payment (for initial investment)
- * PUT /api/investor/confirm-payment (for additional investments)
- */
-/**
- * Confirm payment (investment) in a project
- * POST /api/investor/confirm-payment (for initial investment)
- * PUT /api/investor/confirm-payment (for additional investments)
- */
-async confirmPayment(paymentData, isAdditionalInvestment = false) {
-  try {
-    console.log('💰 Confirming payment...', paymentData);
-    
-    // Get user email from localStorage
-    const userData = localStorage.getItem('user');
-    const userEmail = userData ? JSON.parse(userData).email : '';
-    
-    if (!userEmail) {
-      throw new Error('User email not found. Please log in again.');
-    }
-
-    // Prepare the payload - USE ACTUAL DATA, NOT TEST DATA
-    const payload = {
-      amount: parseFloat(paymentData.amount) || 0,
-      email: userEmail,
-      project_id: paymentData.projectId,
-      share_percentage: paymentData.sharePercentage || this.calculateSharePercentage(paymentData.amount),
-      status: "completed",
-    };
-
-    console.log('🔍 DEBUG - Full payload being sent:', JSON.stringify(payload, null, 2));
-    console.log('🔧 Request method:', isAdditionalInvestment ? 'PUT' : 'POST');
-
-    let response;
-
-    if (isAdditionalInvestment) {
-      // Use PUT for additional investments; if backend says no initial investment, fallback to POST
+      let responseData;
       try {
-        response = await this.makePutRequest('/investor/confirm-payment', payload);
-      } catch (err) {
-        const msg = err?.message || '';
-        if (msg.includes('No initial investment found') || msg.includes('use POST first') || msg.includes('Use POST')) {
-          console.warn('ℹ️ PUT rejected due to no initial investment. Retrying with POST...');
-          response = await this.makeRequest('/investor/confirm-payment', payload);
-        } else {
-          throw err;
-        }
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Dashboard response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
       }
-    } else {
-      // Use POST for initial investments - WITH ACTUAL PAYLOAD
-      response = await this.makeRequest('/investor/confirm-payment', payload);
-    }
-    
-    console.log('✅ Payment confirmed successfully:', response);
-    return response;
-    
-  } catch (error) {
-    console.error('❌ Payment confirmation failed:', error);
-    
-    // Log the full error details
-    console.error('🔍 DEBUG - Full error object:', error);
-    console.error('🔍 DEBUG - Error message:', error.message);
-    console.error('🔍 DEBUG - Error stack:', error.stack);
-    
-    // Handle the specific "use PUT" error
-    if (error.message.includes('Initial investment already exists') && error.message.includes('Use PUT')) {
-      throw new Error('You already have an investment in this project. Use "Add to Existing Investment" instead.');
-    }
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Not logged in') || error.message.includes('invalid API key')) {
-      throw new Error('Please log in again to confirm payment.');
-    } else if (error.message.includes('User is not an investor')) {
-      throw new Error('Only investors can confirm payments.');
-    } else if (error.message.includes('Project not found')) {
-      throw new Error('Project not found. Please check the project ID.');
-    } else if (error.message.includes('amount') || error.message.includes('invalid amount')) {
-      throw new Error('Please enter a valid investment amount.');
-    } else {
-      throw new Error(error.message || 'Failed to confirm payment. Please try again.');
+
+      console.log("📊 Parsed Dashboard Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Dashboard request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Dashboard request failed");
+      }
+
+      console.log("✅ Investor dashboard fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch investor dashboard:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else if (
+        error.message.includes("401") ||
+        error.message.includes("unauthorized") ||
+        error.message.includes("Not logged in")
+      ) {
+        throw new Error("Please log in again to access your dashboard.");
+      } else {
+        throw new Error(
+          error.message || "Failed to load dashboard. Please try again."
+        );
+      }
     }
   }
-}
 
-/**
- * Unified payment confirmation that handles both POST and PUT properly
- */
-async confirmPaymentUnified(paymentData, isAdditionalInvestment = false) {
-  try {
-    console.log('💰 Unified payment confirmation...', paymentData);
-    
-    // Get user email from localStorage
-    const userData = localStorage.getItem('user');
-    const userEmail = userData ? JSON.parse(userData).email : '';
-    
-    if (!userEmail) {
-      throw new Error('User email not found. Please log in again.');
-    }
+  // ============================
+  // ✅ INVESTOR INVESTMENTS ENDPOINT
+  // ============================
 
-    // Prepare the payload
-    const payload = {
-      amount: parseFloat(paymentData.amount) || 0,
-      email: userEmail,
-      project_id: paymentData.projectId,
-      share_percentage: paymentData.sharePercentage || this.calculateSharePercentage(paymentData.amount),
-      status: "completed",
-    };
-
-    const endpoint = '/investor/confirm-payment';
-    const method = isAdditionalInvestment ? 'PUT' : 'POST';
-    
-    console.log('🔧 Making unified request:', { method, endpoint, payload });
-
-    // Use the existing makeRequest infrastructure but with different method
-    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-    
-    console.log('🔗 Full URL:', fullUrl);
-
-    // Get proper auth headers
-    const headers = this.getAuthHeaders();
-    headers['Content-Type'] = 'application/json';
-
-    console.log('📋 Request Headers:', headers);
-
-    const response = await fetch(fullUrl, {
-      method: method,
-      headers: headers,
-      body: JSON.stringify(payload),
-      credentials: 'include',
-    });
-
-    console.log('📡 Response Status:', response.status, response.statusText);
-    
-    const responseText = await response.text();
-    console.log('📦 Raw Response:', responseText);
-    
-    let responseData;
+  /**
+   * Get all investments made by the investor
+   * GET /api/investor/investments
+   */
+  async getInvestorInvestments() {
     try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON, using raw text');
-      responseData = { message: responseText, raw: responseText };
-    }
+      const normalizedEndpoint = "/investor/investments";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('📊 Parsed Response:', responseData);
+      // Use auth headers to include token
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
 
-    if (!response.ok) {
-      throw new Error(responseData.message || responseData.error || `Request failed with status ${response.status}`);
-    }
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: authHeaders,
+        credentials: "include",
+      });
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || "Payment failed");
-    }
+      console.log(
+        "📡 Investments Response Status:",
+        response.status,
+        response.statusText
+      );
 
-    console.log('✅ Unified payment confirmed successfully');
-    return responseData;
-    
-  } catch (error) {
-    console.error('❌ Unified payment confirmation failed:', error);
-    throw error;
-  }
-}
-/**
- * Calculate share percentage based on amount (you can customize this logic)
- */
-calculateSharePercentage(amount) {
-  // Simple calculation - you might want to get this from the project details
-  // For now, using a fixed percentage or calculate based on amount
-  const baseAmount = 1000; // Example base amount for 1% share
-  const calculatedPercentage = (amount / baseAmount) * 1; // 1% per 1000 AED
-  
-  // Return at least 0.1% and round to 2 decimal places
-  return Math.max(0.1, parseFloat(calculatedPercentage.toFixed(2)));
-}
+      const responseText = await response.text();
+      console.log("📦 Raw Investments Response:", responseText);
 
-// ============================
-// ✅ GOOGLE MEET JOIN ENDPOINT
-// ============================
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Investments response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
 
-/**
- * Record Google Meet join by an investor
- * POST /api/investor/join-meeting
- */
-/**
- * Record Google Meet join by an investor
- * POST /api/investor/join-meeting
- */
-async joinGoogleMeeting(meetingData) {
-  try {
-    console.log('🎥 Recording Google Meet join...', meetingData);
-    
-    // ✅ CORRECTED PAYLOAD - Use proper field names
-    const payload = {
-      email: meetingData.email,
-      project_id: meetingData.projectId, // ✅ Use standard field name
-      join_meeting: true // ✅ This is likely the correct field for joining status
-    };
+      console.log("📊 Parsed Investments Response:", responseData);
 
-    console.log('📝 Google Meet join payload:', payload);
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Investments request failed with status ${response.status}`
+        );
+      }
 
-    const response = await this.makeRequest('/investor/join-meeting', payload);
-    
-    console.log('✅ Google Meet join recorded successfully');
-    return response;
-    
-  } catch (error) {
-    console.error('❌ Failed to record Google Meet join:', error);
-    
-    // Enhanced error logging to see the actual server response
-    console.error('🔍 Full error details:', {
-      message: error.message,
-      stack: error.stack,
-      meetingData: meetingData
-    });
-    
-    // Provide user-friendly error messages
-    if (error.message.includes('Email does not match investor account')) {
-      throw new Error('Email does not match your investor account. Please use your registered email.');
-    } else if (error.message.includes('Project or investor not found')) {
-      throw new Error('Project or investor not found. Please check the project ID.');
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      throw new Error('Network connection failed. Please check your internet connection.');
-    } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
-      throw new Error('Server error occurred while recording meeting join. Please try again later.');
-    } else {
-      throw new Error(error.message || 'Failed to record meeting join. Please try again.');
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Investments request failed");
+      }
+
+      console.log("✅ Investor investments fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch investor investments:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else if (
+        error.message.includes("401") ||
+        error.message.includes("unauthorized") ||
+        error.message.includes("Not logged in")
+      ) {
+        throw new Error("Please log in again to access your investments.");
+      } else {
+        throw new Error(
+          error.message || "Failed to load investments. Please try again."
+        );
+      }
     }
   }
-}
+
+  // ============================
+  // ✅ GOOGLE MEET HISTORY ENDPOINT
+  // ============================
+
+  /**
+   * Get Google Meet join history for investor
+   * GET /api/investor/meeting-history
+   */
+  async getMeetingHistory() {
+    try {
+      console.log("📋 Fetching Google Meet join history...");
+
+      const normalizedEndpoint = "/investor/meeting-history";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Meeting History Request URL:", fullUrl);
+
+      // Use auth headers to include token
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: authHeaders,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Meeting History Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Meeting History Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Meeting History response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Meeting History Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Meeting history request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(
+          responseData.message || "Meeting history request failed"
+        );
+      }
+
+      console.log("✅ Meeting history fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch meeting history:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else if (
+        error.message.includes("401") ||
+        error.message.includes("unauthorized") ||
+        error.message.includes("Not logged in")
+      ) {
+        throw new Error("Please log in again to access your meeting history.");
+      } else {
+        throw new Error(
+          error.message || "Failed to load meeting history. Please try again."
+        );
+      }
+    }
+  }
+
+  // ============================
+  // ✅ INVESTOR SHOWCASE ENDPOINT
+  // ============================
+
+  /**
+   * Get investors showcase (public endpoint)
+   * GET /api/investment-limit/investors-showcase
+   */
+  async getInvestorsShowcase() {
+    try {
+      console.log("🌟 Fetching investors showcase...");
+
+      const normalizedEndpoint = "/investment-limit/investors-showcase";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Investors Showcase Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+        // This is a public endpoint, so no authentication needed
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Investors Showcase Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Investors Showcase Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn(
+          "⚠️ Investors Showcase response is not JSON, using raw text"
+        );
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Investors Showcase Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Investors showcase request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(
+          responseData.message || "Investors showcase request failed"
+        );
+      }
+
+      console.log("✅ Investors showcase fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch investors showcase:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message ||
+            "Failed to load investors showcase. Please try again."
+        );
+      }
+    }
+  }
+
+  // ============================
+  // ✅ HOME/STATS ENDPOINTS
+  // ============================
+
+  /**
+   * Get counts of humans (founders, investors, amount raised)
+   * GET /api/home/counts/humans
+   */
+  async getHumanCounts() {
+    try {
+      console.log("📊 Fetching human counts...");
+
+      const normalizedEndpoint = "/home/counts/humans";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Human Counts Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Human Counts Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Human Counts Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Human Counts response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Human Counts Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Human counts request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Human counts fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch human counts:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message ||
+            "Failed to load platform statistics. Please try again."
+        );
+      }
+    }
+  }
+
+  // ============================
+  // ✅ HOME/STATS ENDPOINTS - STAGE COUNTS
+  // ============================
+
+  /**
+   * Get counts of projects stage-wise (for graphs)
+   * GET /api/home/counts/stages
+   */
+  async getStageCounts() {
+    try {
+      console.log("📊 Fetching stage counts...");
+
+      const normalizedEndpoint = "/home/counts/stages";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Stage Counts Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Stage Counts Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Stage Counts Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Stage Counts response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Stage Counts Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Stage counts request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Stage counts fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch stage counts:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to load stage statistics. Please try again."
+        );
+      }
+    }
+  }
+
+  // ============================
+  // ✅ PROJECT INVESTORS ENDPOINT
+  // ============================
+
+  /**
+   * Get total investors count for a project
+   * GET /api/home/project/Investors?project_id={project_id}
+   */
+  async getProjectInvestors(projectId) {
+    try {
+      console.log("📊 Fetching project investors count...");
+
+      const normalizedEndpoint = "/home/project/Investors";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
+
+      console.log("🔗 Project Investors Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Project Investors Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Project Investors Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn(
+          "⚠️ Project Investors response is not JSON, using raw text"
+        );
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Project Investors Response:", responseData);
+
+      // Handle specific response codes
+      if (response.status === 400) {
+        throw new Error(responseData.message || "Missing project_id parameter");
+      }
+
+      if (response.status === 404) {
+        throw new Error(responseData.message || "Project not found");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project investors request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Project investors count fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch project investors count:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Missing project_id") ||
+        error.message.includes("400")
+      ) {
+        throw new Error("Project ID is required to fetch investor count.");
+      } else if (
+        error.message.includes("Project not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("Project not found. Please check the project ID.");
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message ||
+            "Failed to load project investor count. Please try again."
+        );
+      }
+    }
+  }
+
+  // ============================
+  // ✅ PROJECT STATUS ENDPOINT
+  // ============================
+
+  /**
+   * Get project status bar (amount raising vs raised)
+   * GET /api/home/project/status?project_id={project_id}
+   */
+  async getProjectStatus(projectId) {
+    try {
+      console.log("📊 Fetching project status...", projectId);
+
+      const normalizedEndpoint = "/home/project/status";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
+
+      console.log("🔗 Project Status Request URL:", fullUrl);
+
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: headers,
+        credentials: "include",
+      });
+
+      console.log(
+        "📡 Project Status Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw Project Status Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Project Status response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Project Status Response:", responseData);
+
+      // Handle specific response codes
+      if (response.status === 400) {
+        throw new Error(responseData.message || "Missing project_id parameter");
+      }
+
+      if (response.status === 404) {
+        throw new Error(responseData.message || "Project not found");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Project status request failed with status ${response.status}`
+        );
+      }
+
+      console.log("✅ Project status fetched successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch project status:", error);
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Missing project_id") ||
+        error.message.includes("400")
+      ) {
+        throw new Error("Project ID is required to fetch status.");
+      } else if (
+        error.message.includes("Project not found") ||
+        error.message.includes("404")
+      ) {
+        throw new Error("Project not found. Please check the project ID.");
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to load project status. Please try again."
+        );
+      }
+    }
+  }
+  // ============================
+  // ✅ PAYMENT CONFIRMATION ENDPOINT
+  // ============================
+
+  /**
+   * Confirm payment (investment) in a project
+   * POST /api/investor/confirm-payment
+   */
+  // ============================
+  // ✅ PAYMENT CONFIRMATION ENDPOINT
+  // ============================
+
+  /**
+   * Confirm payment (investment) in a project
+   * POST /api/investor/confirm-payment (for initial investment)
+   * PUT /api/investor/confirm-payment (for additional investments)
+   */
+  /**
+   * Confirm payment (investment) in a project
+   * POST /api/investor/confirm-payment (for initial investment)
+   * PUT /api/investor/confirm-payment (for additional investments)
+   */
+  /**
+   * Confirm payment (investment) in a project
+   * POST /api/investor/confirm-payment (for initial investment)
+   * PUT /api/investor/confirm-payment (for additional investments)
+   */
+  async confirmPayment(paymentData, isAdditionalInvestment = false) {
+    try {
+      console.log("💰 Confirming payment...", paymentData);
+
+      // Get user email from localStorage
+      const userData = localStorage.getItem("user");
+      const userEmail = userData ? JSON.parse(userData).email : "";
+
+      if (!userEmail) {
+        throw new Error("User email not found. Please log in again.");
+      }
+
+      // Prepare the payload - USE ACTUAL DATA, NOT TEST DATA
+      const payload = {
+        amount: parseFloat(paymentData.amount) || 0,
+        email: userEmail,
+        project_id: paymentData.projectId,
+        share_percentage:
+          paymentData.sharePercentage ||
+          this.calculateSharePercentage(paymentData.amount),
+        status: "completed",
+      };
+
+      console.log(
+        "🔍 DEBUG - Full payload being sent:",
+        JSON.stringify(payload, null, 2)
+      );
+      console.log(
+        "🔧 Request method:",
+        isAdditionalInvestment ? "PUT" : "POST"
+      );
+
+      let response;
+
+      if (isAdditionalInvestment) {
+        // Use PUT for additional investments; if backend says no initial investment, fallback to POST
+        try {
+          response = await this.makePutRequest(
+            "/investor/confirm-payment",
+            payload
+          );
+        } catch (err) {
+          const msg = err?.message || "";
+          if (
+            msg.includes("No initial investment found") ||
+            msg.includes("use POST first") ||
+            msg.includes("Use POST")
+          ) {
+            console.warn(
+              "ℹ️ PUT rejected due to no initial investment. Retrying with POST..."
+            );
+            response = await this.makeRequest(
+              "/investor/confirm-payment",
+              payload
+            );
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        // Use POST for initial investments - WITH ACTUAL PAYLOAD
+        response = await this.makeRequest("/investor/confirm-payment", payload);
+      }
+
+      console.log("✅ Payment confirmed successfully:", response);
+      return response;
+    } catch (error) {
+      console.error("❌ Payment confirmation failed:", error);
+
+      // Log the full error details
+      console.error("🔍 DEBUG - Full error object:", error);
+      console.error("🔍 DEBUG - Error message:", error.message);
+      console.error("🔍 DEBUG - Error stack:", error.stack);
+
+      // Handle the specific "use PUT" error
+      if (
+        error.message.includes("Initial investment already exists") &&
+        error.message.includes("Use PUT")
+      ) {
+        throw new Error(
+          'You already have an investment in this project. Use "Add to Existing Investment" instead.'
+        );
+      }
+
+      // Provide user-friendly error messages
+      if (
+        error.message.includes("Not logged in") ||
+        error.message.includes("invalid API key")
+      ) {
+        throw new Error("Please log in again to confirm payment.");
+      } else if (error.message.includes("User is not an investor")) {
+        throw new Error("Only investors can confirm payments.");
+      } else if (error.message.includes("Project not found")) {
+        throw new Error("Project not found. Please check the project ID.");
+      } else if (
+        error.message.includes("amount") ||
+        error.message.includes("invalid amount")
+      ) {
+        throw new Error("Please enter a valid investment amount.");
+      } else {
+        throw new Error(
+          error.message || "Failed to confirm payment. Please try again."
+        );
+      }
+    }
+  }
+
+  /**
+   * Unified payment confirmation that handles both POST and PUT properly
+   */
+  async confirmPaymentUnified(paymentData, isAdditionalInvestment = false) {
+    try {
+      console.log("💰 Unified payment confirmation...", paymentData);
+
+      // Get user email from localStorage
+      const userData = localStorage.getItem("user");
+      const userEmail = userData ? JSON.parse(userData).email : "";
+
+      if (!userEmail) {
+        throw new Error("User email not found. Please log in again.");
+      }
+
+      // Prepare the payload
+      const payload = {
+        amount: parseFloat(paymentData.amount) || 0,
+        email: userEmail,
+        project_id: paymentData.projectId,
+        share_percentage:
+          paymentData.sharePercentage ||
+          this.calculateSharePercentage(paymentData.amount),
+        status: "completed",
+      };
+
+      const endpoint = "/investor/confirm-payment";
+      const method = isAdditionalInvestment ? "PUT" : "POST";
+
+      console.log("🔧 Making unified request:", { method, endpoint, payload });
+
+      // Use the existing makeRequest infrastructure but with different method
+      const normalizedEndpoint = endpoint.startsWith("/")
+        ? endpoint
+        : `/${endpoint}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Full URL:", fullUrl);
+
+      // Get proper auth headers
+      const headers = this.getAuthHeaders();
+      headers["Content-Type"] = "application/json";
+
+      console.log("📋 Request Headers:", headers);
+
+      const response = await fetch(fullUrl, {
+        method: method,
+        headers: headers,
+        body: JSON.stringify(payload),
+        credentials: "include",
+      });
+
+      console.log("📡 Response Status:", response.status, response.statusText);
+
+      const responseText = await response.text();
+      console.log("📦 Raw Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+            responseData.error ||
+            `Request failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Payment failed");
+      }
+
+      console.log("✅ Unified payment confirmed successfully");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Unified payment confirmation failed:", error);
+      throw error;
+    }
+  }
+  /**
+   * Calculate share percentage based on amount (you can customize this logic)
+   */
+  calculateSharePercentage(amount) {
+    // Simple calculation - you might want to get this from the project details
+    // For now, using a fixed percentage or calculate based on amount
+    const baseAmount = 1000; // Example base amount for 1% share
+    const calculatedPercentage = (amount / baseAmount) * 1; // 1% per 1000 AED
+
+    // Return at least 0.1% and round to 2 decimal places
+    return Math.max(0.1, parseFloat(calculatedPercentage.toFixed(2)));
+  }
+
+  // ============================
+  // ✅ GOOGLE MEET JOIN ENDPOINT
+  // ============================
+
+  /**
+   * Record Google Meet join by an investor
+   * POST /api/investor/join-meeting
+   */
+  /**
+   * Record Google Meet join by an investor
+   * POST /api/investor/join-meeting
+   */
+  async joinGoogleMeeting(meetingData) {
+    try {
+      console.log("🎥 Recording Google Meet join...", meetingData);
+
+      // ✅ CORRECTED PAYLOAD - Use proper field names
+      const payload = {
+        email: meetingData.email,
+        project_id: meetingData.projectId, // ✅ Use standard field name
+        join_meeting: true, // ✅ This is likely the correct field for joining status
+      };
+
+      console.log("📝 Google Meet join payload:", payload);
+
+      const response = await this.makeRequest(
+        "/investor/join-meeting",
+        payload
+      );
+
+      console.log("✅ Google Meet join recorded successfully");
+      return response;
+    } catch (error) {
+      console.error("❌ Failed to record Google Meet join:", error);
+
+      // Enhanced error logging to see the actual server response
+      console.error("🔍 Full error details:", {
+        message: error.message,
+        stack: error.stack,
+        meetingData: meetingData,
+      });
+
+      // Provide user-friendly error messages
+      if (error.message.includes("Email does not match investor account")) {
+        throw new Error(
+          "Email does not match your investor account. Please use your registered email."
+        );
+      } else if (error.message.includes("Project or investor not found")) {
+        throw new Error(
+          "Project or investor not found. Please check the project ID."
+        );
+      } else if (
+        error.message.includes("NetworkError") ||
+        error.message.includes("Failed to fetch")
+      ) {
+        throw new Error(
+          "Network connection failed. Please check your internet connection."
+        );
+      } else if (
+        error.message.includes("500") ||
+        error.message.includes("Internal Server Error")
+      ) {
+        throw new Error(
+          "Server error occurred while recording meeting join. Please try again later."
+        );
+      } else {
+        throw new Error(
+          error.message || "Failed to record meeting join. Please try again."
+        );
+      }
+    }
+  }
 
   // Note: These might be deprecated in favor of the new OTP endpoints
   async verifyEmail(email, otp) {
-    return this.makeRequest('/auth/verify-email', {
+    return this.makeRequest("/auth/verify-email", {
       email,
-      otp
+      otp,
     });
   }
 
   async resendEmailVerificationOTP(email) {
-    return this.makeRequest('/auth/resend-email-verification', { email });
+    return this.makeRequest("/auth/resend-email-verification", { email });
   }
 
   async healthCheck() {
     try {
       const response = await fetch(`${this.baseURL}/health`, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'X-API-KEY': API_KEY
-        }
+          "X-API-KEY": API_KEY,
+        },
       });
       return response.ok;
     } catch (error) {
-      console.error('Health check failed:', error);
+      console.error("Health check failed:", error);
       return false;
     }
   }
 
   // Inside your AuthApiService or a new ProjectService.js
-
-
-
 }
-
-
-
-
-
-
 
 export default new AuthApiService();

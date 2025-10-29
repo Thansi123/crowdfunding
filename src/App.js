@@ -54,7 +54,7 @@ import WhyFounders from "./Pages/WhyFounders";
 
 import Support from "./Pages/Support.js";
 import QuickStats from "./Pages/QuickStats.js";
-
+import ErrorPage from "./components/ErrorPage.jsx";
 
 function App() {
   return (
@@ -63,7 +63,7 @@ function App() {
         {/* 🚫 REMOVED: Disable right-click + Ctrl shortcuts globally */}
         {/* <DisableShortcuts /> */}
 
-        <div className="font-sans bg-white text-gray-800 ">
+        <div className="font-sans bg-white text-gray-800  ">
           <Header />
 
           <Routes>
@@ -85,8 +85,6 @@ function App() {
 
             {/* Other Pages */}
             <Route path="/projects" element={<Projects />} />
-
-          
 
             <Route path="/project-details/:id" element={<ProjectDetails />} />
             <Route path="/invest" element={<Invest />} />
@@ -110,20 +108,15 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            
 
             <Route
-  path="/dashboard/quick-stats"
-  element={
-    <ProtectedRoute>
-      <QuickStats />
-    </ProtectedRoute>
-  }
-/>
-
-
-
-
+              path="/dashboard/quick-stats"
+              element={
+                <ProtectedRoute>
+                  <QuickStats />
+                </ProtectedRoute>
+              }
+            />
 
             {/* 🔽 ADD THIS ROUTE for Founder Dashboard */}
             <Route
@@ -146,8 +139,7 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/accessibility" element={<Accessibility />} />
-            <Route path="/support" element={<Support/>}/>
-
+            <Route path="/support" element={<Support />} />
 
             {/* 🔽 NEW ROUTES - Add these routes */}
             <Route path="/faq" element={<FAQ />} />
@@ -155,6 +147,7 @@ function App() {
             <Route path="/copyright" element={<Copyright />} />
             <Route path="/scam-alert" element={<ScamAlert />} />
             <Route path="/risk-policy" element={<RiskPolicy />} />
+            <Route path="*" element ={<ErrorPage/>}/>
 
             {/* Stage Routes (dynamic) */}
             <Route path="/stage/:stageId" element={<StagePage />} />

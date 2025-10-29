@@ -5,8 +5,48 @@ import { motion } from "framer-motion"; // for animations
 function Home() {
   const navigate = useNavigate();
 
+  const handleClick = () => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      const user = storedUser ? JSON.parse(storedUser) : null;
+
+      if (!user) {
+        navigate("/login");
+      } else if (user.role === "investor") {
+        navigate("/projects");
+      } else if (user.role === "founder") {
+        navigate("/founderDashboard");
+      } else {
+        navigate("/login"); // fallback if role not set
+      }
+    } catch (err) {
+      console.error("Error reading user from localStorage:", err);
+      navigate("/login");
+    }
+  };
+
+  const handleInvest = () => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      const user = storedUser ? JSON.parse(storedUser) : null;
+
+      if (!user) {
+        navigate("/login");
+      } else if (user.role === "investor") {
+        navigate("/projects");
+      } else if (user.role === "founder") {
+        navigate("/login");
+      } else {
+        navigate("/login"); // fallback if role not set
+      }
+    } catch (err) {
+      console.error("Error reading user from localStorage:", err);
+      navigate("/login");
+    }
+  };
+
   return (
-    <section className="relative flex flex-col items-center justify-center text-center px-6 pt-24 pb-16 bg-gradient-to-b from-gray-50 via-white to-gray-100 overflow-hidden">
+    <section className="relative flex flex-col items-center justify-center text-center px-6 sm:pt-26 pt-20 md:pt-28 lg:pt-32 pb-16 bg-gradient-to-b from-gray-50 via-white to-gray-100 overflow-hidden">
       {/* Background Accent */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-yellow-100/40 via-white to-yellow-50 blur-2xl" />
 
@@ -37,7 +77,7 @@ function Home() {
         transition={{ duration: 1, delay: 0.3 }}
       >
         Empower founders with a vision, supporting startups from Ideation to IPO
-        with verified projects 
+        with verified projects
       </motion.p>
 
       {/* Founder / Investor Cards */}
@@ -60,8 +100,8 @@ function Home() {
             </h2>
             <p className="text-gray-600 mb-6">
               Launch verified projects and share{" "}
-              <span className="font-semibold">10% equity</span> with the platform —
-              no personal funding loss.
+              <span className="font-semibold">10% equity</span> with the
+              platform — no personal funding loss.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-auto">
@@ -72,7 +112,7 @@ function Home() {
               Why Founders
             </Link>
             <button
-              onClick={() => navigate("/login")}
+              onClick={handleClick}
               className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
             >
               Start Project
@@ -92,9 +132,10 @@ function Home() {
               For Investors
             </h2>
             <p className="text-gray-600 mb-6">
-              Invest from <span className="font-semibold">100 AED</span> in verified
-              projects and earn dividends with up to{" "}
-              <span className="font-semibold">upto90% profit share</span> annually.
+              Invest from <span className="font-semibold">100 AED</span> in
+              verified projects and earn dividends with up to{" "}
+              <span className="font-semibold">upto90% profit share</span>{" "}
+              annually.
             </p>
           </div>
           <div className="mt-auto flex flex-col sm:flex-row gap-4">
@@ -105,7 +146,7 @@ function Home() {
               Why Investors
             </Link>
             <button
-              onClick={() => navigate("/projects")}
+              onClick={handleInvest}
               className="flex-1 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-5 py-3 rounded-xl font-medium shadow hover:opacity-90 transition"
             >
               Invest Now

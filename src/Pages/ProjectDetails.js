@@ -17,6 +17,8 @@ import {
   X,
   Phone,
   CheckCircle,
+  Award,
+  Building2,
 } from "lucide-react";
 import axios from "axios";
 import AuthApiService from "../api/AuthApiService";
@@ -81,20 +83,20 @@ function InvestmentModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-800 rounded-2xl max-w-md w-full border border-yellow-600/30 shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-yellow-600/30">
-          <h3 className="text-xl font-bold text-yellow-400 flex items-center gap-2">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200">
+          <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
             {isSubmitted ? (
-              <CheckCircle className="text-green-500" />
+              <CheckCircle className="text-green-600" />
             ) : (
-              <DollarSign />
+              <DollarSign className="text-yellow-600" />
             )}
             {isSubmitted ? "Investment Saved!" : "Confirm Investment"}
           </h3>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-white transition-colors"
+            className="text-gray-400 hover:text-gray-600 transition-colors"
           >
             <X size={24} />
           </button>
@@ -104,25 +106,25 @@ function InvestmentModal({
           {!isSubmitted ? (
             <>
               <div className="mb-6 text-center">
-                <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 mb-4">
-                  <p className="text-2xl font-bold text-yellow-400">
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                  <p className="text-2xl font-bold text-yellow-600">
                     {parseInt(amount).toLocaleString()} AED
                   </p>
-                  <p className="text-gray-300 text-sm">Investment Amount</p>
+                  <p className="text-gray-600 text-sm">Investment Amount</p>
                 </div>
                 {monthlyProfit > 0 && (
-                  <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mb-3">
-                    <p className="text-lg font-bold text-green-400">
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
+                    <p className="text-lg font-bold text-green-600">
                       {monthlyProfit.toFixed(1)} AED
                     </p>
-                    <p className="text-gray-300 text-sm">
+                    <p className="text-gray-600 text-sm">
                       Estimated Monthly Profit
                     </p>
                   </div>
                 )}
-                <p className="text-gray-300">
+                <p className="text-gray-700">
                   You'll receive{" "}
-                  <span className="text-yellow-400 font-semibold">
+                  <span className="text-yellow-600 font-semibold">
                     {profitShare}%
                   </span>{" "}
                   profit share in {project.title}
@@ -131,7 +133,7 @@ function InvestmentModal({
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-gray-300 mb-2 font-medium flex items-center gap-2">
+                  <label className="block text-gray-700 mb-2 font-medium flex items-center gap-2">
                     <Phone size={16} />
                     Mobile Number
                   </label>
@@ -142,10 +144,10 @@ function InvestmentModal({
                     onChange={(e) =>
                       setMobileNumber(e.target.value.replace(/\D/g, ""))
                     }
-                    className="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    className="w-full border border-gray-300 rounded-lg p-3 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                     required
                   />
-                  <p className="text-gray-400 text-xs mt-1">
+                  <p className="text-gray-500 text-xs mt-1">
                     We'll save your investment details
                   </p>
                 </div>
@@ -153,7 +155,7 @@ function InvestmentModal({
                 <button
                   type="submit"
                   disabled={isLoading || !mobileNumber}
-                  className="w-full bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-bold py-3 rounded-lg hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-bold py-3 rounded-lg hover:from-yellow-600 hover:to-yellow-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
                 >
                   {isLoading ? "Saving Investment..." : "Confirm Investment"}
                 </button>
@@ -161,51 +163,57 @@ function InvestmentModal({
             </>
           ) : (
             <div className="text-center space-y-4">
-              <CheckCircle size={64} className="text-green-500 mx-auto mb-4" />
+              <CheckCircle size={64} className="text-green-600 mx-auto mb-4" />
 
-              <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 mb-4">
-                <p className="text-green-400 font-semibold">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                <p className="text-green-700 font-semibold">
                   Investment Saved Successfully!
                 </p>
-                <p className="text-gray-300 text-sm mt-1">
+                <p className="text-gray-600 text-sm mt-1">
                   Details saved for{" "}
                   <span className="font-mono">+{mobileNumber}</span>
                 </p>
               </div>
 
-              <div className="bg-gray-700/50 rounded-lg p-4 border border-yellow-600/30">
-                <p className="text-gray-300 mb-2">Your Investment Details:</p>
-                <div className="text-sm text-gray-400 space-y-1">
+              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                <p className="text-gray-700 mb-2 font-medium">
+                  Your Investment Details:
+                </p>
+                <div className="text-sm text-gray-600 space-y-1">
                   <p>
                     Amount:{" "}
-                    <span className="text-yellow-400">
+                    <span className="text-yellow-600 font-semibold">
                       {parseInt(amount).toLocaleString()} AED
                     </span>
                   </p>
                   <p>
                     Profit Share:{" "}
-                    <span className="text-yellow-400">{profitShare}%</span>
+                    <span className="text-yellow-600 font-semibold">
+                      {profitShare}%
+                    </span>
                   </p>
                   {monthlyProfit > 0 && (
                     <p>
                       Monthly Profit:{" "}
-                      <span className="text-green-400">
+                      <span className="text-green-600 font-semibold">
                         {monthlyProfit.toFixed(1)} AED
                       </span>
                     </p>
                   )}
                   <p>
                     Project:{" "}
-                    <span className="text-yellow-400">{project.title}</span>
+                    <span className="text-yellow-600 font-semibold">
+                      {project.title}
+                    </span>
                   </p>
                 </div>
               </div>
 
-              <div className="text-left bg-gray-700/30 rounded-lg p-3">
-                <p className="text-gray-300 text-sm">
+              <div className="text-left bg-blue-50 rounded-lg p-3 border border-blue-200">
+                <p className="text-gray-700 text-sm font-medium">
                   <strong>Next Steps:</strong>
                 </p>
-                <ul className="text-gray-400 text-xs mt-1 space-y-1">
+                <ul className="text-gray-600 text-xs mt-1 space-y-1">
                   <li>• Your investment has been recorded</li>
                   <li>• We'll contact you for further details</li>
                   <li>• Check your email for confirmation</li>
@@ -214,7 +222,7 @@ function InvestmentModal({
 
               <button
                 onClick={handleClose}
-                className="w-full bg-gray-700 text-white font-bold py-3 rounded-lg hover:bg-gray-600 transition-all mt-4"
+                className="w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-lg hover:bg-gray-300 transition-all mt-4"
               >
                 Close
               </button>
@@ -237,7 +245,7 @@ function ProjectDetails() {
   useEffect(() => {
     const fetchProjectDetails = async () => {
       try {
-        const response = await axios.get(`/api/projects/${id}`);
+        const response = await axios.get(`/projects/${id}`);
         console.log(response.data.project);
         setProject(response.data.project);
         setLoading(false);
@@ -265,10 +273,10 @@ function ProjectDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-yellow-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-yellow-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-yellow-400 mx-auto mb-4"></div>
-          <p className="text-white text-xl">Loading project details...</p>
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-yellow-600 mx-auto mb-4"></div>
+          <p className="text-gray-700 text-xl">Loading project details...</p>
         </div>
       </div>
     );
@@ -276,14 +284,16 @@ function ProjectDetails() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-yellow-900 flex items-center justify-center">
-        <div className="text-center text-white">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-yellow-50 flex items-center justify-center">
+        <div className="text-center">
           <AlertTriangle size={48} className="text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Error Loading Project</h2>
-          <p className="text-gray-300">{error}</p>
+          <h2 className="text-2xl font-bold mb-2 text-gray-800">
+            Error Loading Project
+          </h2>
+          <p className="text-gray-600">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 bg-yellow-600 px-6 py-2 rounded-lg hover:bg-yellow-700"
+            className="mt-4 bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700 shadow-md"
           >
             Retry
           </button>
@@ -294,12 +304,12 @@ function ProjectDetails() {
 
   if (!project) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-yellow-900 flex items-center justify-center">
-        <div className="text-center text-white">
-          <p className="text-2xl">Project not found.</p>
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-yellow-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-2xl text-gray-800">Project not found.</p>
           <button
             onClick={() => window.history.back()}
-            className="mt-4 bg-yellow-600 px-6 py-2 rounded-lg hover:bg-yellow-700"
+            className="mt-4 bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700 shadow-md"
           >
             Go Back
           </button>
@@ -382,7 +392,7 @@ function ProjectDetails() {
       if (response.status) {
         navigate("/dashboard");
       } else {
-        alert("Project not added suceesffully ");
+        alert("Project not added successfully");
       }
     } catch (error) {
       console.error("❌ Add project error:", error);
@@ -395,7 +405,7 @@ function ProjectDetails() {
   const logoUrl = project.logo_path ? `/api/${project.logo_path}` : "";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-yellow-900 text-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50">
       <InvestmentModal
         isOpen={showInvestmentModal}
         onClose={() => setShowInvestmentModal(false)}
@@ -405,8 +415,8 @@ function ProjectDetails() {
         monthlyProfit={monthlyProfit}
       />
 
-      {/* Banner Section - Redesigned */}
-      <div className="relative h-[500px] w-full overflow-hidden">
+      {/* Banner Section */}
+      <div className="relative h-[400px] md:h-[500px] w-full overflow-hidden">
         {bannerUrl && (
           <img
             src={
@@ -425,14 +435,14 @@ function ProjectDetails() {
             className="w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-gray-900/95 via-gray-900/85 to-yellow-900/70">
-          <div className="container mx-auto px-6 h-full flex items-center">
+        <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 to-yellow-50/70">
+          <div className="container mx-auto px-4 md:px-6 h-full flex items-center">
             <div className="w-full max-w-6xl mx-auto">
               {/* Logo and Title Section */}
-              <div className="flex items-center gap-6 mb-8">
+              <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6 mb-6">
                 {logoUrl && (
                   <div className="flex-shrink-0">
-                    <div className="bg-white rounded-2xl  shadow-2xl border-4 border-yellow-500/30">
+                    <div className="bg-white rounded-2xl shadow-xl border-4 border-yellow-400">
                       <img
                         src={
                           logoUrl
@@ -452,11 +462,11 @@ function ProjectDetails() {
                 )}
 
                 <div className="flex-1">
-                  <h1 className="text-5xl md:text-6xl font-extrabold text-white mb-3 tracking-tight">
+                  <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 mb-2 tracking-tight">
                     {project.title}
                   </h1>
                   {project.subtitle && (
-                    <h2 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-4">
+                    <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-yellow-600 mb-4">
                       {project.subtitle}
                     </h2>
                   )}
@@ -464,43 +474,43 @@ function ProjectDetails() {
               </div>
 
               {/* Description */}
-              <div className="max-w-4xl mb-8">
-                <p className="text-lg md:text-xl text-gray-100 leading-relaxed">
+              <div className="max-w-4xl mb-6">
+                <p className="text-base md:text-lg lg:text-xl text-gray-700 leading-relaxed">
                   {project.description}
                 </p>
               </div>
 
               {/* Feature Badges */}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2 md:gap-3">
                 {project.location && (
-                  <div className="flex items-center bg-gray-800/60 backdrop-blur-sm rounded-full px-5 py-2.5 border border-yellow-500/40 shadow-lg">
+                  <div className="flex items-center bg-white/80 backdrop-blur-sm rounded-full px-4 py-2 border border-gray-300 shadow-sm">
                     <MapPin
-                      size={18}
-                      className="mr-2 text-yellow-400 flex-shrink-0"
+                      size={16}
+                      className="mr-2 text-yellow-600 flex-shrink-0"
                     />
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-gray-800">
                       {project.location}
                     </span>
                   </div>
                 )}
                 {project.category && (
-                  <div className="flex items-center bg-gray-800/60 backdrop-blur-sm rounded-full px-5 py-2.5 border border-yellow-500/40 shadow-lg">
+                  <div className="flex items-center bg-white/80 backdrop-blur-sm rounded-full px-4 py-2 border border-gray-300 shadow-sm">
                     <Target
-                      size={18}
-                      className="mr-2 text-yellow-400 flex-shrink-0"
+                      size={16}
+                      className="mr-2 text-yellow-600 flex-shrink-0"
                     />
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-gray-800">
                       {project.category}
                     </span>
                   </div>
                 )}
                 {project.stage_of_project && (
-                  <div className="flex items-center bg-yellow-500/20 backdrop-blur-sm rounded-full px-5 py-2.5 border border-yellow-500/60 shadow-lg">
+                  <div className="flex items-center bg-yellow-100 backdrop-blur-sm rounded-full px-4 py-2 border border-yellow-400 shadow-sm">
                     <TrendingUp
-                      size={18}
-                      className="mr-2 text-yellow-300 flex-shrink-0"
+                      size={16}
+                      className="mr-2 text-yellow-700 flex-shrink-0"
                     />
-                    <span className="text-sm font-semibold text-yellow-100">
+                    <span className="text-sm font-semibold text-yellow-800">
                       {project.stage_of_project}
                     </span>
                   </div>
@@ -511,58 +521,58 @@ function ProjectDetails() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8 max-w-6xl -mt-20 relative z-10">
+      <div className="container mx-auto px-4 py-6 md:py-8 max-w-7xl">
         {/* Progress Bar */}
-        <div className="bg-gray-800 rounded-xl p-6 mb-8 shadow-lg border border-yellow-600/30">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-lg font-semibold text-white">
+        <div className="bg-white rounded-xl p-4 md:p-6 mb-6 md:mb-8 shadow-lg border border-gray-200">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-2">
+            <span className="text-base md:text-lg font-semibold text-gray-800">
               Funding Progress
             </span>
-            <span className="text-yellow-400 font-bold">
+            <span className="text-yellow-600 font-bold text-lg">
               {percent.toFixed(1)}% Funded
             </span>
           </div>
-          <div className="w-full bg-gray-700 rounded-full h-4">
+          <div className="w-full bg-gray-200 rounded-full h-3 md:h-4">
             <div
-              className="bg-gradient-to-r from-yellow-600 to-yellow-400 h-4 rounded-full"
+              className="bg-gradient-to-r from-yellow-500 to-yellow-600 h-3 md:h-4 rounded-full transition-all duration-500"
               style={{ width: `${percent}%` }}
             ></div>
           </div>
-          <div className="flex justify-between mt-2 text-sm text-gray-300">
+          <div className="flex flex-col sm:flex-row justify-between mt-2 text-sm text-gray-600 gap-1">
             <span>Raised: {totalRaised.toLocaleString()} AED</span>
             <span>Goal: {goal.toLocaleString()} AED</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
-              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                <Target className="text-yellow-500" />
+          <div className="lg:col-span-2 space-y-6 md:space-y-8">
+            <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+              <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                <Target className="text-yellow-600" />
                 Project Overview
               </h2>
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 {project.category && (
-                  <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                    <p className="text-yellow-400 text-sm font-medium">
+                  <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <p className="text-yellow-600 text-sm font-medium">
                       Category
                     </p>
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-gray-800">
                       {project.category}
                     </p>
                   </div>
                 )}
                 {project.stage_of_project && (
-                  <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                    <p className="text-yellow-400 text-sm font-medium">Stage</p>
-                    <p className="font-semibold text-white">
+                  <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <p className="text-yellow-600 text-sm font-medium">Stage</p>
+                    <p className="font-semibold text-gray-800">
                       {project.stage_of_project}
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-gray-300 mb-6 leading-relaxed">
+              <p className="text-gray-700 mb-6 leading-relaxed">
                 {project.description}
               </p>
 
@@ -570,23 +580,23 @@ function ProjectDetails() {
               {project.advantages && project.advantages.length > 0 && (
                 <div className="mb-6">
                   <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-gray-700 rounded-lg border border-yellow-600/30"
+                    className="flex justify-between items-center cursor-pointer p-3 bg-green-50 rounded-lg border border-green-200 hover:bg-green-100 transition-colors"
                     onClick={() => toggleSection("advantages")}
                   >
-                    <h3 className="text-xl font-semibold flex items-center gap-2 text-yellow-400">
-                      <TrendingUp className="text-yellow-500" />
+                    <h3 className="text-lg md:text-xl font-semibold flex items-center gap-2 text-gray-800">
+                      <TrendingUp className="text-green-600" />
                       Advantages
                     </h3>
                     {expandedSections.advantages ? (
-                      <ChevronUp className="text-yellow-500" />
+                      <ChevronUp className="text-green-600" />
                     ) : (
-                      <ChevronDown className="text-yellow-500" />
+                      <ChevronDown className="text-green-600" />
                     )}
                   </div>
                   {expandedSections.advantages && (
-                    <ul className="mt-4 space-y-3 pl-6">
+                    <ul className="mt-4 space-y-2 pl-6">
                       {project.advantages.map((advantage, index) => (
-                        <li key={index} className="text-gray-300 list-disc">
+                        <li key={index} className="text-gray-700 list-disc">
                           {advantage}
                         </li>
                       ))}
@@ -599,23 +609,23 @@ function ProjectDetails() {
               {project.disadvantages && project.disadvantages.length > 0 && (
                 <div className="mb-6">
                   <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-gray-700 rounded-lg border border-yellow-600/30"
+                    className="flex justify-between items-center cursor-pointer p-3 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 transition-colors"
                     onClick={() => toggleSection("disadvantages")}
                   >
-                    <h3 className="text-xl font-semibold flex items-center gap-2 text-yellow-400">
-                      <AlertTriangle className="text-yellow-500" />
+                    <h3 className="text-lg md:text-xl font-semibold flex items-center gap-2 text-gray-800">
+                      <AlertTriangle className="text-orange-600" />
                       Disadvantages
                     </h3>
                     {expandedSections.disadvantages ? (
-                      <ChevronUp className="text-yellow-500" />
+                      <ChevronUp className="text-orange-600" />
                     ) : (
-                      <ChevronDown className="text-yellow-500" />
+                      <ChevronDown className="text-orange-600" />
                     )}
                   </div>
                   {expandedSections.disadvantages && (
-                    <ul className="mt-4 space-y-3 pl-6">
+                    <ul className="mt-4 space-y-2 pl-6">
                       {project.disadvantages.map((disadvantage, index) => (
-                        <li key={index} className="text-gray-300 list-disc">
+                        <li key={index} className="text-gray-700 list-disc">
                           {disadvantage}
                         </li>
                       ))}
@@ -627,29 +637,29 @@ function ProjectDetails() {
               {/* Market Analysis */}
               {(project.market_alternatives || project.market_competitors) && (
                 <div className="mb-6">
-                  <h3 className="text-xl font-semibold mb-3 flex items-center gap-2 text-yellow-400">
-                    <Globe className="text-yellow-500" />
+                  <h3 className="text-lg md:text-xl font-semibold mb-3 flex items-center gap-2 text-gray-800">
+                    <Globe className="text-blue-600" />
                     Market Analysis
                   </h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {project.market_alternatives &&
                       project.market_alternatives.length > 0 && (
-                        <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                          <p className="text-yellow-400 text-sm font-medium">
+                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                          <p className="text-blue-600 text-sm font-medium">
                             Alternative Companies
                           </p>
-                          <p className="font-semibold text-white">
+                          <p className="font-semibold text-gray-800">
                             {project.market_alternatives[0]?.name || "N/A"}
                           </p>
                         </div>
                       )}
                     {project.market_competitors &&
                       project.market_competitors.length > 0 && (
-                        <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                          <p className="text-yellow-400 text-sm font-medium">
+                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                          <p className="text-blue-600 text-sm font-medium">
                             Competitor Companies
                           </p>
-                          <p className="font-semibold text-white">
+                          <p className="font-semibold text-gray-800">
                             {project.market_competitors[0]?.name || "N/A"}
                           </p>
                         </div>
@@ -662,23 +672,23 @@ function ProjectDetails() {
               {project.impact && project.impact.length > 0 && (
                 <div className="mb-6">
                   <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-gray-700 rounded-lg border border-yellow-600/30"
+                    className="flex justify-between items-center cursor-pointer p-3 bg-purple-50 rounded-lg border border-purple-200 hover:bg-purple-100 transition-colors"
                     onClick={() => toggleSection("impacts")}
                   >
-                    <h3 className="text-xl font-semibold flex items-center gap-2 text-yellow-400">
-                      <TrendingUp className="text-yellow-500" />
+                    <h3 className="text-lg md:text-xl font-semibold flex items-center gap-2 text-gray-800">
+                      <Award className="text-purple-600" />
                       Impacts
                     </h3>
                     {expandedSections.impacts ? (
-                      <ChevronUp className="text-yellow-500" />
+                      <ChevronUp className="text-purple-600" />
                     ) : (
-                      <ChevronDown className="text-yellow-500" />
+                      <ChevronDown className="text-purple-600" />
                     )}
                   </div>
                   {expandedSections.impacts && (
-                    <ul className="mt-4 space-y-3 pl-6">
+                    <ul className="mt-4 space-y-2 pl-6">
                       {project.impact.map((impact, index) => (
-                        <li key={index} className="text-gray-300 list-disc">
+                        <li key={index} className="text-gray-700 list-disc">
                           {impact}
                         </li>
                       ))}
@@ -691,23 +701,23 @@ function ProjectDetails() {
               {project.risks && project.risks.length > 0 && (
                 <div className="mb-6">
                   <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-gray-700 rounded-lg border border-yellow-600/30"
+                    className="flex justify-between items-center cursor-pointer p-3 bg-red-50 rounded-lg border border-red-200 hover:bg-red-100 transition-colors"
                     onClick={() => toggleSection("risks")}
                   >
-                    <h3 className="text-xl font-semibold flex items-center gap-2 text-yellow-400">
-                      <AlertTriangle className="text-yellow-500" />
+                    <h3 className="text-lg md:text-xl font-semibold flex items-center gap-2 text-gray-800">
+                      <AlertTriangle className="text-red-600" />
                       Risks
                     </h3>
                     {expandedSections.risks ? (
-                      <ChevronUp className="text-yellow-500" />
+                      <ChevronUp className="text-red-600" />
                     ) : (
-                      <ChevronDown className="text-yellow-500" />
+                      <ChevronDown className="text-red-600" />
                     )}
                   </div>
                   {expandedSections.risks && (
-                    <ul className="mt-4 space-y-3 pl-6">
+                    <ul className="mt-4 space-y-2 pl-6">
                       {project.risks.map((risk, index) => (
-                        <li key={index} className="text-gray-300 list-disc">
+                        <li key={index} className="text-gray-700 list-disc">
                           {risk}
                         </li>
                       ))}
@@ -720,23 +730,23 @@ function ProjectDetails() {
               {project.challenges && project.challenges.length > 0 && (
                 <div className="mb-6">
                   <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-gray-700 rounded-lg border border-yellow-600/30"
+                    className="flex justify-between items-center cursor-pointer p-3 bg-yellow-50 rounded-lg border border-yellow-200 hover:bg-yellow-100 transition-colors"
                     onClick={() => toggleSection("challenges")}
                   >
-                    <h3 className="text-xl font-semibold flex items-center gap-2 text-yellow-400">
-                      <AlertTriangle className="text-yellow-500" />
+                    <h3 className="text-lg md:text-xl font-semibold flex items-center gap-2 text-gray-800">
+                      <AlertTriangle className="text-yellow-600" />
                       Challenges
                     </h3>
                     {expandedSections.challenges ? (
-                      <ChevronUp className="text-yellow-500" />
+                      <ChevronUp className="text-yellow-600" />
                     ) : (
-                      <ChevronDown className="text-yellow-500" />
+                      <ChevronDown className="text-yellow-600" />
                     )}
                   </div>
                   {expandedSections.challenges && (
-                    <ul className="mt-4 space-y-3 pl-6">
+                    <ul className="mt-4 space-y-2 pl-6">
                       {project.challenges.map((challenge, index) => (
-                        <li key={index} className="text-gray-300 list-disc">
+                        <li key={index} className="text-gray-700 list-disc">
                           {challenge}
                         </li>
                       ))}
@@ -748,27 +758,27 @@ function ProjectDetails() {
               {/* Updates */}
               {project.google_meet && (
                 <div className="mb-6">
-                  <h3 className="text-xl font-semibold mb-3 flex items-center gap-2 text-yellow-400">
-                    <Calendar className="text-yellow-500" />
+                  <h3 className="text-lg md:text-xl font-semibold mb-3 flex items-center gap-2 text-gray-800">
+                    <Calendar className="text-indigo-600" />
                     Update Schedule
                   </h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {project.google_meet.update && (
-                      <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                        <p className="text-yellow-400 text-sm font-medium">
+                      <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                        <p className="text-indigo-600 text-sm font-medium">
                           Updates
                         </p>
-                        <p className="font-semibold text-white capitalize">
+                        <p className="font-semibold text-gray-800 capitalize">
                           {project.google_meet.update}
                         </p>
                       </div>
                     )}
                     {project.google_meet.time && (
-                      <div className="bg-gray-700 p-3 rounded-lg border border-yellow-600/30">
-                        <p className="text-yellow-400 text-sm font-medium">
+                      <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                        <p className="text-indigo-600 text-sm font-medium">
                           Time
                         </p>
-                        <p className="font-semibold text-white">
+                        <p className="font-semibold text-gray-800">
                           {new Date(
                             project.google_meet.time
                           ).toLocaleTimeString()}
@@ -779,19 +789,65 @@ function ProjectDetails() {
                 </div>
               )}
             </div>
+
+            {/* Investors Section - Moved to main content for better mobile layout */}
+            {project.investors && project.investors.length > 0 && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <Users className="text-blue-600" />
+                  Investors ({project.investors.length})
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {project.investors.map((investor, index) => (
+                    <div
+                      key={index}
+                      className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-200 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                        {investor.photo && (
+                          <img
+                            src={`/api/${investor.photo}`}
+                            alt={investor.name}
+                            className="w-12 h-12 rounded-full object-cover border-2 border-blue-400 shadow-sm"
+                          />
+                        )}
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-800">
+                            {investor.full_name}
+                          </p>
+                          {investor.share_percentage && (
+                            <p className="text-sm text-blue-600 font-medium">
+                              Share: {investor.share_percentage}%
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {investor.amount_invested && (
+                        <div className="bg-white/60 rounded px-3 py-1.5 text-sm">
+                          <span className="text-gray-600">Investment: </span>
+                          <span className="font-semibold text-gray-800">
+                            AED {investor.amount_invested}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Investment Card */}
-            <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30 ">
-              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                <DollarSign className="text-yellow-500" />
-                Invest in {project.title}
+            <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200 ">
+              <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                <DollarSign className="text-yellow-600" />
+                Invest Now
               </h2>
               <form onSubmit={handleInvestmentSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-gray-300 mb-2 font-medium">
+                  <label className="block text-gray-700 mb-2 font-medium">
                     Investment Amount (AED)
                   </label>
                   <input
@@ -801,12 +857,12 @@ function ProjectDetails() {
                     placeholder="Enter amount"
                     value={amount}
                     onChange={handleAmountChange}
-                    className="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    className="w-full border border-gray-300 rounded-lg p-3 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 mb-2 font-medium">
+                  <label className="block text-gray-700 mb-2 font-medium">
                     Number of Downloads
                   </label>
                   <input
@@ -816,77 +872,101 @@ function ProjectDetails() {
                     placeholder="Enter estimated downloads"
                     value={downloads}
                     onChange={handleDownloadsChange}
-                    className="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    className="w-full border border-gray-300 rounded-lg p-3 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                   />
-                  <p className="text-gray-400 text-xs mt-1">
+                  <p className="text-gray-500 text-xs mt-1">
                     Estimated monthly downloads for profit calculation
                   </p>
                 </div>
 
-                <div className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30">
+                <div className="bg-gradient-to-br from-yellow-50 to-amber-50 p-4 rounded-lg border border-yellow-200">
                   <div className="flex justify-between mb-2">
-                    <span className="text-gray-300">Your Contribution:</span>
-                    <span className="font-semibold text-yellow-400">
+                    <span className="text-gray-700 font-medium">
+                      Your Contribution:
+                    </span>
+                    <span className="font-bold text-yellow-700">
                       {investPercent}%
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-300">Profit Share:</span>
-                    <span className="font-semibold text-yellow-400">
+                    <span className="text-gray-700 font-medium">
+                      Profit Share:
+                    </span>
+                    <span className="font-bold text-yellow-700">
                       {profitShare}%
                     </span>
                   </div>
                   {monthlyProfit > 0 && (
-                    <div className="flex justify-between mt-3 pt-3 border-t border-yellow-600/30">
-                      <span className="text-gray-300">Monthly Profit:</span>
-                      <span className="font-semibold text-green-400">
+                    <div className="flex justify-between mt-3 pt-3 border-t border-yellow-300">
+                      <span className="text-gray-700 font-medium">
+                        Monthly Profit:
+                      </span>
+                      <span className="font-bold text-green-600">
                         {monthlyProfit.toFixed(1)} AED
                       </span>
                     </div>
                   )}
-                  <div className="text-xs text-gray-400 mt-2">
+                  <div className="text-xs text-gray-600 mt-2">
                     (after 100% equity)
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white font-bold py-3 rounded-lg hover:opacity-90 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-bold py-3 rounded-lg hover:from-yellow-600 hover:to-yellow-700 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={!amount || numericAmount <= 0}
                 >
                   Confirm Investment
                 </button>
               </form>
+
+              <button
+                onClick={handleSave}
+                className="w-full mt-4 flex items-center justify-center gap-2 bg-gray-100 rounded-lg py-3 hover:bg-gray-200 transition-all text-gray-700 font-medium border border-gray-300"
+              >
+                {saved ? (
+                  <>
+                    <BookmarkCheck size={18} className="text-yellow-600" />{" "}
+                    Saved
+                  </>
+                ) : (
+                  <>
+                    <Bookmark size={18} /> Save Project
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* Financial Overview - Using stage_data */}
+            {/* Financial Overview */}
             {project.stage_data && (
-              <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
-                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                  <TrendingUp className="text-yellow-500" />
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <TrendingUp className="text-green-600" />
                   Financial Overview
                 </h2>
 
                 <div className="space-y-4">
                   <div>
-                    <h3 className="text-lg font-semibold mb-2 text-yellow-400">
+                    <h3 className="text-base md:text-lg font-semibold mb-2 text-gray-800">
                       Stage Information
                     </h3>
                     <div className="space-y-2">
                       {project.stage_data.investment_amount && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-300">
+                        <div className="flex justify-between bg-gray-50 p-2 rounded">
+                          <span className="text-gray-600 text-sm">
                             Investment Amount:
                           </span>
-                          <span className="font-medium text-white">
+                          <span className="font-semibold text-gray-800 text-sm">
                             {project.stage_data.investment_amount}
                           </span>
                         </div>
                       )}
                       {project.stage_data.launched_date && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-300">Launched:</span>
-                          <span className="font-medium text-white">
+                        <div className="flex justify-between bg-gray-50 p-2 rounded">
+                          <span className="text-gray-600 text-sm">
+                            Launched:
+                          </span>
+                          <span className="font-semibold text-gray-800 text-sm">
                             {new Date(
                               project.stage_data.launched_date
                             ).toLocaleDateString()}
@@ -894,9 +974,11 @@ function ProjectDetails() {
                         </div>
                       )}
                       {project.stage_data.launching_date && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-300">Launch Date:</span>
-                          <span className="font-medium text-white">
+                        <div className="flex justify-between bg-gray-50 p-2 rounded">
+                          <span className="text-gray-600 text-sm">
+                            Launch Date:
+                          </span>
+                          <span className="font-semibold text-gray-800 text-sm">
                             {new Date(
                               project.stage_data.launching_date
                             ).toLocaleDateString()}
@@ -909,7 +991,7 @@ function ProjectDetails() {
                   {project.stage_data.next_5_year_projection &&
                     project.stage_data.next_5_year_projection.length > 0 && (
                       <div>
-                        <h3 className="text-lg font-semibold mb-2 text-yellow-400">
+                        <h3 className="text-base md:text-lg font-semibold mb-2 text-gray-800">
                           5 Year Projection
                         </h3>
                         <div className="space-y-2">
@@ -917,9 +999,9 @@ function ProjectDetails() {
                             (item, index) => (
                               <div
                                 key={index}
-                                className="bg-gray-700 p-2 rounded"
+                                className="bg-green-50 p-2 rounded border border-green-200"
                               >
-                                <span className="text-gray-300 text-sm">
+                                <span className="text-gray-700 text-sm">
                                   {item}
                                 </span>
                               </div>
@@ -930,13 +1012,13 @@ function ProjectDetails() {
                     )}
 
                   {project.share_value && (
-                    <div>
-                      <h3 className="text-lg font-semibold mb-2 text-yellow-400">
+                    <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                      <h3 className="text-base font-semibold mb-2 text-gray-800">
                         Share Value
                       </h3>
                       <div className="flex justify-between">
-                        <span className="text-gray-300">Value:</span>
-                        <span className="font-semibold text-yellow-400">
+                        <span className="text-gray-600">Value:</span>
+                        <span className="font-bold text-yellow-700 text-lg">
                           {project.share_value}
                         </span>
                       </div>
@@ -949,7 +1031,7 @@ function ProjectDetails() {
                     href={project.company_website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center justify-center w-full bg-gray-700 text-yellow-400 py-2 rounded-lg hover:bg-gray-600 transition-all font-medium"
+                    className="mt-4 inline-flex items-center justify-center w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-all font-medium shadow-md"
                   >
                     Visit Website <ExternalLink size={16} className="ml-2" />
                   </a>
@@ -957,86 +1039,27 @@ function ProjectDetails() {
               </div>
             )}
 
-            {/* Investors (Shareholders) */}
-            {project.investors && project.investors.length > 0 && (
-              <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
-                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                  <Users className="text-yellow-500" />
-                  Investors
-                </h2>
-                <div className="space-y-4">
-                  {project.investors.map((investor, index) => (
-                    <div
-                      key={index}
-                      className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30"
-                    >
-                      <div className="flex items-center gap-4 mb-3">
-                        {investor.photo && (
-                          <img
-                            src={`/api/${investor.photo}`}
-                            alt={investor.name}
-                            className="w-14 h-14 rounded-full object-cover border-2 border-yellow-500/50 shadow-sm"
-                          />
-                        )}
-                        <div>
-                          <p className="font-semibold text-white">
-                            {investor.full_name}
-                          </p>
-                          {investor.share_percentage && (
-                            <p className="text-sm text-gray-300">
-                              Share: {investor.share_percentage}%
-                            </p>
-                          )}
-                          {investor.amount_invested && (
-                            <p className="text-sm text-gray-300">
-                              Amount: AED {investor.amount_invested}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Founder Information */}
             {project.founder && (
-              <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-yellow-600/30">
-                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-400">
-                  <Users className="text-yellow-500" />
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <Building2 className="text-purple-600" />
                   Founder
                 </h2>
-                <div className="bg-gray-700 p-4 rounded-lg border border-yellow-600/30">
-                  <p className="font-semibold text-white mb-2">
+                <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-4 rounded-lg border border-purple-200">
+                  <p className="font-semibold text-gray-800 mb-2">
                     {project.founder.full_name}
                   </p>
-                  <div className="text-sm text-gray-300">
+                  <div className="text-sm text-gray-700">
                     {project.founder.email && (
-                      <p className="truncate">Email: {project.founder.email}</p>
+                      <p className="truncate bg-white/60 rounded px-2 py-1">
+                        {project.founder.email}
+                      </p>
                     )}
                   </div>
                 </div>
               </div>
             )}
-
-            {/* Action Buttons */}
-            <div className="flex gap-4">
-              <button
-                onClick={handleSave}
-                className="flex-1 flex items-center justify-center gap-2 bg-gray-700 rounded-lg py-3 hover:bg-gray-600 transition-all text-gray-300 font-medium"
-              >
-                {saved ? (
-                  <>
-                    <BookmarkCheck size={18} /> Saved
-                  </>
-                ) : (
-                  <>
-                    <Bookmark size={18} /> Save
-                  </>
-                )}
-              </button>
-            </div>
           </div>
         </div>
       </div>

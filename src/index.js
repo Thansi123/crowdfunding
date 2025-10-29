@@ -1,17 +1,22 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import './index.css';
-import App from './App';
-import reportWebVitals from './reportWebVitals';
-import "./i18n"; 
+import React from "react";
+import ReactDOM from "react-dom/client";
+import "./index.css";
+import App from "./App";
+import reportWebVitals from "./reportWebVitals";
+import "./i18n";
 import axios from "axios";
 
-axios.defaults.baseURL = process.env.REACT_APP_BACKEND_URL ;
-axios.defaults.withCredentials=true
-axios.defaults.headers.common['X-API-KEY'] = process.env.REACT_APP_API_KEY;
+const API_BASE_URL =
+  process.env.REACT_APP_BACKEND_URL &&
+  process.env.REACT_APP_BACKEND_URL.trim() !== ""
+    ? `${process.env.REACT_APP_BACKEND_URL}/api`
+    : "https://eternalshares.7x7ae.com/api";
 
+axios.defaults.baseURL = API_BASE_URL;
+axios.defaults.withCredentials = true;
+axios.defaults.headers.common["X-API-KEY"] = process.env.REACT_APP_X_API_KEY;
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
     <App />

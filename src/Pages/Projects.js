@@ -12,7 +12,7 @@ function Projects() {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const Projects = await axios.get("/api/projects/all");
+        const Projects = await axios.get("/projects/all");
         console.log("savad projet", Projects.data.projects);
         setAllProjects(Projects.data.projects || []);
       } catch (error) {
@@ -29,7 +29,7 @@ function Projects() {
   };
 
   return (
-    <section className="p-6 mt-16 bg-gray-50">
+    <section className="p-10 mt-16 bg-gray-50 sm:pt-26">
       {/* Title */}
       <h2 className="text-3xl md:text-4xl font-extrabold text-center text-gray-900 mb-2">
         Explore <span className="text-yellow-600">Opportunities</span>
@@ -50,7 +50,7 @@ function Projects() {
       </div>
 
       {/* Projects Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto ">
         {allProjects.length > 0 ? (
           allProjects.map((p, index) => {
             const percent = 0;

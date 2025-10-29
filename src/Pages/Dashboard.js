@@ -127,61 +127,7 @@ const InvestorDashboard = () => {
 
   // Enhanced investments data with multiple projects
   const [investments, setInvestments] = useState([]);
-  /*{
-      id: 1,
-      projectName: "QiTaah",
-      amount: 75000,
-      date: "2024-03-15",
-      sharePercentage: 5,
-      currentValue: 82500,
-      return: 10,
-      status: "Active",
-      category: "Technology",
-      stage: "Seed",
-      meetingLink: "https://meet.google.com/oqd-muyp-ttm",
-      description: "AI-driven platform redefining real estate with proprietary Spider Web and Spider Mapping technologies.",
-      progress: 75,
-      nextProfit: "Oct 15, 2025",
-      monthlyProfit: 10000,
-      netProfit: 450
-    },
-    {
-      id: 2,
-      projectName: "Project B",
-      amount: 50000,
-      date: "2024-02-10",
-      sharePercentage: 4,
-      currentValue: 54000,
-      return: 8,
-      status: "Active",
-      category: "Real Estate",
-      stage: "Series A",
-      meetingLink: "https://meet.google.com/abc-defg-hij",
-      description: "Luxury residential development in Downtown Dubai.",
-      progress: 90,
-      nextProfit: "Nov 1, 2025",
-      monthlyProfit: 7500,
-      netProfit: 270
-    },
-    {
-      id: 3,
-      projectName: "Project C",
-      amount: 25000,
-      date: "2024-01-20",
-      sharePercentage: 3,
-      currentValue: 26000,
-      return: 4,
-      status: "Active",
-      category: "Technology",
-      stage: "Seed",
-      description: "Fintech solution for cross-border payments.",
-      progress: 60,
-      nextProfit: "Dec 1, 2025",
-      monthlyProfit: 5000,
-      netProfit: 135
-    }
-  ]);
-*/
+ 
   // Financial Documents Data
   const [financialDocuments, setFinancialDocuments] = useState([
     {
@@ -1161,6 +1107,7 @@ const InvestorDashboard = () => {
       console.log("🔄 Auto-fetching dashboard data...");
       const response = await AuthApiService.getInvestorDashboard();
       console.log("✅ Dashboard API response:", response);
+  
 
       setDashboardData({
         loading: false,
@@ -1630,7 +1577,7 @@ const InvestorDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-16">
+    <div className="min-h-screen bg-gray-50 pt-16 mt-6">
       {/* Mobile Header */}
       <header className="lg:hidden bg-white shadow-sm border-b border-gray-200 fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
@@ -1750,14 +1697,14 @@ const InvestorDashboard = () => {
             </div>
 
             {/* Quick Stats */}
-       
-        <div>
-<QuickStats 
-  investments={investments} 
-  refreshTrigger={investmentsData.lastUpdated}
-/>
-        </div>
-</div>
+
+            <div>
+              <QuickStats
+                investments={investments}
+                refreshTrigger={investmentsData.lastUpdated}
+              />
+            </div>
+          </div>
           {/* Main Content */}
           <div className="flex-1 min-w-0">
             {/* Page Header */}
@@ -1787,9 +1734,12 @@ const InvestorDashboard = () => {
                   {dashboardData.loading ? (
                     <div className="text-center py-8">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                      <p className="text-gray-600">Loading available projects...</p>
+                      <p className="text-gray-600">
+                        Loading available projects...
+                      </p>
                     </div>
-                  ) : !dashboardData.data?.projects || dashboardData.data.projects.length === 0 ? (
+                  ) : !dashboardData.data?.projects ||
+                    dashboardData.data.projects.length === 0 ? (
                     <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
                       <PieChart
                         size={40}
@@ -1803,18 +1753,25 @@ const InvestorDashboard = () => {
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {dashboardData.data.projects.map((project) => {
-                        const totalRaised = parseFloat(project.total_amount_raised) || 0;
-                        const totalRaising = parseFloat(project.total_amount_raising) || 0;
-                        console.log("savad new pring",totalRaising,totalRaised)
+                        const totalRaised =
+                          parseFloat(project.total_amount_raised) || 0;
+                        const totalRaising =
+                          parseFloat(project.total_amount_raising) || 0;
+                        console.log(
+                          "savad new pring",
+                          totalRaising,
+                          totalRaised
+                        );
                         const progress =
                           totalRaising > 0
                             ? Math.round((totalRaised / totalRaising) * 100)
                             : 0;
 
                         // Check if user already invested in this project
-                        const userInvestment = investmentsData.data?.investments?.find(
-                          (inv) => inv.project_id === project.project_id
-                        );
+                        const userInvestment =
+                          investmentsData.data?.investments?.find(
+                            (inv) => inv.project_id === project.project_id
+                          );
 
                         return (
                           <div
@@ -1826,20 +1783,22 @@ const InvestorDashboard = () => {
                               <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-yellow-300 mx-auto mb-3">
                                 {project.project_logo ? (
                                   <img
-                                       src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
-                                  alt={project.project_name}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.target.style.display = "none";
-                                    e.target.nextElementSibling.style.display =
-                                      "flex";
-                                  }}
+                                    src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
+                                    alt={project.project_name}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      e.target.style.display = "none";
+                                      e.target.nextElementSibling.style.display =
+                                        "flex";
+                                    }}
                                   />
                                 ) : null}
                                 <div
                                   className="w-16 h-16 bg-yellow-500 rounded-xl flex items-center justify-center"
                                   style={{
-                                    display: project.project_logo ? "none" : "flex",
+                                    display: project.project_logo
+                                      ? "none"
+                                      : "flex",
                                   }}
                                 >
                                   <span className="text-white text-lg font-bold">
@@ -1863,13 +1822,17 @@ const InvestorDashboard = () => {
                             <div className="p-4 bg-gray-50">
                               <div className="grid grid-cols-2 gap-3 mb-3">
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">Raised</div>
+                                  <div className="text-xs text-gray-600">
+                                    Raised
+                                  </div>
                                   <div className="text-sm font-bold text-green-600">
                                     AED {totalRaised.toLocaleString()}
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">Progress</div>
+                                  <div className="text-xs text-gray-600">
+                                    Progress
+                                  </div>
                                   <div className="text-sm font-bold text-blue-600">
                                     {progress}%
                                   </div>
@@ -1891,35 +1854,42 @@ const InvestorDashboard = () => {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-sm">
                                   <div>
-                                    <div className="text-xs text-blue-600">Initial</div>
+                                    <div className="text-xs text-blue-600">
+                                      Initial
+                                    </div>
                                     <div className="font-bold text-blue-900">
-                                      AED {userInvestment.initial_amount.toLocaleString()}
+                                      AED{" "}
+                                      {userInvestment.initial_amount.toLocaleString()}
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="text-xs text-blue-600">Your Share</div>
+                                    <div className="text-xs text-blue-600">
+                                      Your Share
+                                    </div>
                                     <div className="font-bold text-blue-900">
                                       {userInvestment.total_share.toFixed(2)}%
                                     </div>
                                   </div>
                                 </div>
-                                {userInvestment.additional_investments?.length > 0 && (
+                                {userInvestment.additional_investments?.length >
+                                  0 && (
                                   <div className="mt-2 text-xs text-blue-700">
-                                    + {userInvestment.additional_investments.length} additional payment(s)
+                                    +{" "}
+                                    {
+                                      userInvestment.additional_investments
+                                        .length
+                                    }{" "}
+                                    additional payment(s)
                                   </div>
                                 )}
                               </div>
                             )}
-
-                            
                           </div>
                         );
                       })}
                     </div>
                   )}
                 </div>
-
-              
               </div>
             )}
             {/* Portfolio Section */}
@@ -3719,7 +3689,6 @@ const InvestorDashboard = () => {
               </div>
             )}
 
-            
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
@@ -3731,9 +3700,12 @@ const InvestorDashboard = () => {
                   {dashboardData.loading ? (
                     <div className="text-center py-8">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                      <p className="text-gray-600">Loading available projects...</p>
+                      <p className="text-gray-600">
+                        Loading available projects...
+                      </p>
                     </div>
-                  ) : !dashboardData.data?.projects || dashboardData.data.projects.length === 0 ? (
+                  ) : !dashboardData.data?.projects ||
+                    dashboardData.data.projects.length === 0 ? (
                     <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
                       <PieChart
                         size={40}
@@ -3747,17 +3719,20 @@ const InvestorDashboard = () => {
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {dashboardData.data.projects.map((project) => {
-                        const totalRaised = parseFloat(project.total_amount_raised) || 0;
-                        const totalRaising = parseFloat(project.total_amount_raising) || 0;
+                        const totalRaised =
+                          parseFloat(project.total_amount_raised) || 0;
+                        const totalRaising =
+                          parseFloat(project.total_amount_raising) || 0;
                         const progress =
                           totalRaising > 0
                             ? Math.round((totalRaised / totalRaising) * 100)
                             : 0;
 
                         // Check if user already invested in this project
-                        const userInvestment = investmentsData.data?.investments?.find(
-                          (inv) => inv.project_id === project.project_id
-                        );
+                        const userInvestment =
+                          investmentsData.data?.investments?.find(
+                            (inv) => inv.project_id === project.project_id
+                          );
 
                         return (
                           <div
@@ -3769,20 +3744,22 @@ const InvestorDashboard = () => {
                               <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-yellow-300 mx-auto mb-3">
                                 {project.project_logo ? (
                                   <img
-                                       src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
-                                  alt={project.project_name}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.target.style.display = "none";
-                                    e.target.nextElementSibling.style.display =
-                                      "flex";
-                                  }}
+                                    src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
+                                    alt={project.project_name}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      e.target.style.display = "none";
+                                      e.target.nextElementSibling.style.display =
+                                        "flex";
+                                    }}
                                   />
                                 ) : null}
                                 <div
                                   className="w-16 h-16 bg-yellow-500 rounded-xl flex items-center justify-center"
                                   style={{
-                                    display: project.project_logo ? "none" : "flex",
+                                    display: project.project_logo
+                                      ? "none"
+                                      : "flex",
                                   }}
                                 >
                                   <span className="text-white text-lg font-bold">
@@ -3806,13 +3783,17 @@ const InvestorDashboard = () => {
                             <div className="p-4 bg-gray-50">
                               <div className="grid grid-cols-2 gap-3 mb-3">
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">Raised</div>
+                                  <div className="text-xs text-gray-600">
+                                    Raised
+                                  </div>
                                   <div className="text-sm font-bold text-green-600">
                                     AED {totalRaised.toLocaleString()}
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">Progress</div>
+                                  <div className="text-xs text-gray-600">
+                                    Progress
+                                  </div>
                                   <div className="text-sm font-bold text-blue-600">
                                     {progress}%
                                   </div>
@@ -3834,21 +3815,32 @@ const InvestorDashboard = () => {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-sm">
                                   <div>
-                                    <div className="text-xs text-blue-600">Initial</div>
+                                    <div className="text-xs text-blue-600">
+                                      Initial
+                                    </div>
                                     <div className="font-bold text-blue-900">
-                                      AED {userInvestment.initial_amount.toLocaleString()}
+                                      AED{" "}
+                                      {userInvestment.initial_amount.toLocaleString()}
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="text-xs text-blue-600">Your Share</div>
+                                    <div className="text-xs text-blue-600">
+                                      Your Share
+                                    </div>
                                     <div className="font-bold text-blue-900">
                                       {userInvestment.total_share.toFixed(2)}%
                                     </div>
                                   </div>
                                 </div>
-                                {userInvestment.additional_investments?.length > 0 && (
+                                {userInvestment.additional_investments?.length >
+                                  0 && (
                                   <div className="mt-2 text-xs text-blue-700">
-                                    + {userInvestment.additional_investments.length} additional payment(s)
+                                    +{" "}
+                                    {
+                                      userInvestment.additional_investments
+                                        .length
+                                    }{" "}
+                                    additional payment(s)
                                   </div>
                                 )}
                               </div>
@@ -3968,7 +3960,9 @@ const InvestorDashboard = () => {
                         projectId={paymentModal.projectId}
                         amount={paymentModal.amount}
                         userEmail={investor.email}
-                        isAdditionalInvestment={paymentModal.type === "additional"}
+                        isAdditionalInvestment={
+                          paymentModal.type === "additional"
+                        }
                         onSuccess={async (result) => {
                           console.log("✅ Payment Successful!", result);
 
@@ -4010,7 +4004,7 @@ const InvestorDashboard = () => {
                   </div>
                 )}
               </div>
-            )}  
+            )}
             {/* Settings Section */}
             {activeTab === "settings" && (
               <div className="space-y-6 animate-fade-in">

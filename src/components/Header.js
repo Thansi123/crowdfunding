@@ -4,24 +4,29 @@ import logo from "../assets/logo.png";
 
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(() => {
-    try {
-      const isLogged = localStorage.getItem("isLoggedIn");
-      const user = localStorage.getItem("user");
-      return Boolean(isLogged === "true" || user);
-    } catch {
-      return false;
-    }
+  const [loggedIn, setLoggedIn] = useState("");
+  const [users, setUsers] = useState({
+    name: "",
+    email: "",
+    role: "",
   });
 
   useEffect(() => {
     const syncAuth = () => {
       try {
         const isLogged = localStorage.getItem("isLoggedIn");
-        const user = localStorage.getItem("user");
-        setLoggedIn(Boolean(isLogged === "true" || user));
-      } catch {
+        const storedUser = localStorage.getItem("user");
+
+        setLoggedIn(isLogged === "true");
+        setUsers(
+          storedUser
+            ? JSON.parse(storedUser)
+            : { name: "", email: "", role: "" }
+        );
+      } catch (err) {
+        console.error("Error reading auth data:", err);
         setLoggedIn(false);
+        setUsers({ name: "", email: "", role: "" });
       }
     };
 
@@ -31,7 +36,7 @@ function Header() {
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50   ">
+    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50  ">
       <div className="w-full px-6 py-2 flex items-center justify-between">
         {/* Logo / Brand */}
         <Link
@@ -53,13 +58,28 @@ function Header() {
           <Link to="/" className="hover:text-yellow-600 transition">
             Home
           </Link>
-          <Link to="/projects" className="hover:text-yellow-600 transition">
-            Projects
-          </Link>
-          {loggedIn ? (
-            <Link to="/dashboard" className="hover:text-yellow-600 transition">
-              Dashboard
+          {loggedIn && users.role === "investor" && (
+            <Link to="/projects" className="hover:text-yellow-600 transition">
+              Projects
             </Link>
+          )}
+
+          {loggedIn ? (
+            users?.role === "founder" ? (
+              <Link
+                to="/founderDashboard"
+                className="hover:text-yellow-600 transition"
+              >
+                Founder Dashboard
+              </Link>
+            ) : (
+              <Link
+                to="/dashboard"
+                className="hover:text-yellow-600 transition"
+              >
+                Dashboard
+              </Link>
+            )
           ) : (
             <Link to="/login" className="hover:text-yellow-600 transition">
               Login
@@ -94,8 +114,12 @@ function Header() {
             Projects
           </Link>
           {loggedIn ? (
-            <Link to="/dashboard" onClick={() => setIsOpen(false)} className="hover:text-yellow-600">
-              Dashboard 
+            <Link
+              to="/dashboard"
+              onClick={() => setIsOpen(false)}
+              className="hover:text-yellow-600"
+            >
+              Dashboard
             </Link>
           ) : (
             <Link
