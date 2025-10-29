@@ -52,6 +52,10 @@ import RiskPolicy from "./Pages/RiskPolicy";
 import WhyInvest from "./Pages/WhyInvest";
 import WhyFounders from "./Pages/WhyFounders";
 
+import Support from "./Pages/Support.js";
+import QuickStats from "./Pages/QuickStats.js";
+
+
 function App() {
   return (
     <AlertProvider>
@@ -81,7 +85,9 @@ function App() {
 
             {/* Other Pages */}
             <Route path="/projects" element={<Projects />} />
+
           
+
             <Route path="/project-details/:id" element={<ProjectDetails />} />
             <Route path="/invest" element={<Invest />} />
             <Route path="/why-invest" element={<WhyInvest />} />
@@ -105,6 +111,20 @@ function App() {
               }
             />
             
+
+            <Route
+  path="/dashboard/quick-stats"
+  element={
+    <ProtectedRoute>
+      <QuickStats />
+    </ProtectedRoute>
+  }
+/>
+
+
+
+
+
             {/* 🔽 ADD THIS ROUTE for Founder Dashboard */}
             <Route
               path="/founderDashboard"
@@ -126,6 +146,8 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/accessibility" element={<Accessibility />} />
+            <Route path="/support" element={<Support/>}/>
+
 
             {/* 🔽 NEW ROUTES - Add these routes */}
             <Route path="/faq" element={<FAQ />} />

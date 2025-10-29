@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 function FAQ() {
   const [activeCategories, setActiveCategories] = useState([]);
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [visibleItems, setVisibleItems] = useState([]);
-
   const faqData = [
     {
       category: "General Questions",
@@ -300,7 +300,6 @@ function FAQ() {
     setActiveQuestion(null);
     setSearchTerm("");
   };
-
   // Auto-expand category if only one remains after search
   useEffect(() => {
     if (searchTerm && filteredData.length === 1) {
@@ -323,6 +322,7 @@ function FAQ() {
     return () => clearTimeout(timer);
   }, [filteredData]);
 
+  const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto pt-24">
@@ -468,7 +468,7 @@ function FAQ() {
               Our support team is here to help you with any additional questions about our platform and services.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
-              <button className="px-8 py-3 bg-white text-amber-600 rounded-xl hover:bg-amber-50 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+              <button className="px-8 py-3 bg-white text-amber-600 rounded-xl hover:bg-amber-50 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-1" onClick={() => navigate("/support")}>
                 Contact Support
               </button>
               <button className="px-8 py-3 bg-black text-white rounded-xl hover:bg-gray-800 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-1 border-2 border-gray-700">

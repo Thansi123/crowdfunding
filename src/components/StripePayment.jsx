@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   CardElement,
@@ -7,6 +7,7 @@ import {
   Elements,
 } from "@stripe/react-stripe-js";
 import AuthApiService from "../api/AuthApiService";
+import { useState } from "react";
 
 const stripePromise = loadStripe(process.env.REACT_APP_TEST);
 

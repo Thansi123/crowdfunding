@@ -34,6 +34,7 @@ import {
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
+import QuickStats from "./QuickStats";
 
 const InvestorDashboard = () => {
   const [currentUser, setCurrentUser] = useState(null);
@@ -1749,33 +1750,14 @@ const InvestorDashboard = () => {
             </div>
 
             {/* Quick Stats */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 animate-fade-in">
-              <h3 className="font-semibold mb-4 text-gray-800">Quick Stats</h3>
-              <div className="space-y-3">
-                <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-100">
-                  <div className="text-yellow-800 font-semibold text-lg">
-                    AED {investor.totalInvested.toLocaleString()}
-                  </div>
-                  <div className="text-sm text-yellow-600">Total Invested</div>
-                </div>
-                <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
-                  <div className="text-blue-800 font-semibold text-lg">
-                    {investor.totalProjects} Projects
-                  </div>
-                  <div className="text-sm text-blue-600">
-                    Active Investments
-                  </div>
-                </div>
-                <div className="bg-green-50 p-3 rounded-lg border border-green-100">
-                  <div className="text-green-800 font-semibold text-lg">
-                    {totalReturn}%
-                  </div>
-                  <div className="text-sm text-green-600">Total Return</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+       
+        <div>
+<QuickStats 
+  investments={investments} 
+  refreshTrigger={investmentsData.lastUpdated}
+/>
+        </div>
+</div>
           {/* Main Content */}
           <div className="flex-1 min-w-0">
             {/* Page Header */}
@@ -1940,7 +1922,6 @@ const InvestorDashboard = () => {
               
               </div>
             )}
-
             {/* Portfolio Section */}
             {activeTab === "portfolio" && (
               <div className="space-y-6 animate-fade-in">
