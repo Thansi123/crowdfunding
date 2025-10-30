@@ -6,6 +6,7 @@ import axios from "axios";
 
 function Projects() {
   const [stage, setStage] = useState("");
+  const [loading, setLoading] = useState(true);
   const [allProjects, setAllProjects] = useState([]);
   const navigate = useNavigate();
 
@@ -14,9 +15,12 @@ function Projects() {
       try {
         const Projects = await axios.get("/projects/all");
         console.log("savad projet", Projects.data.projects);
+        setLoading(false);
         setAllProjects(Projects.data.projects || []);
       } catch (error) {
         console.log(error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -24,9 +28,20 @@ function Projects() {
   }, []);
 
   const handleProjectClick = (project) => {
-    console.log(project)
+    console.log(project);
     navigate(`/project-details/${project.project_id}`);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading Projects...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section className="p-10 mt-16 bg-gray-50 sm:pt-26">
@@ -61,7 +76,6 @@ function Projects() {
               >
                 {/* Banner */}
                 <div className="relative">
-                  
                   <img
                     src={
                       p.banner_path

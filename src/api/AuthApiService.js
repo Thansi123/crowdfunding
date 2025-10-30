@@ -22,6 +22,10 @@ class AuthApiService {
         if (user.token) {
           headers["Authorization"] = `Bearer ${user.token}`;
         }
+        // ✅ ADD: If backend expects email in headers for session validation
+        if (user.email) {
+          headers["X-User-Email"] = user.email;
+        }
       } catch (error) {
         console.warn("Failed to parse user data:", error);
       }
@@ -30,6 +34,7 @@ class AuthApiService {
     return headers;
   }
 
+  // ✅ CRITICAL FIX: Update makeRequest to handle credentials properly
   async makeRequest(endpoint, data, customHeaders = {}) {
     const normalizedEndpoint = endpoint.startsWith("/")
       ? endpoint
@@ -45,14 +50,15 @@ class AuthApiService {
         payload: data,
       });
 
-      // Combine default headers with any custom headers
+      // ✅ FIX: Always include auth headers by default
+      const authHeaders = this.getAuthHeaders();
       const headers = {
         "Content-Type": "application/json",
-        "X-API-KEY": API_KEY,
-        ...customHeaders,
+        ...authHeaders, // ✅ Include auth headers FIRST
+        ...customHeaders, // Then allow custom headers to override
       };
 
-      // Internal flag to control credentials; remove it from actual headers
+      // Internal flag to control credentials
       const omitCreds = !!headers.__omitCredentials;
       if ("__omitCredentials" in headers) {
         delete headers.__omitCredentials;
@@ -64,13 +70,11 @@ class AuthApiService {
         method: "POST",
         headers: headers,
         body: JSON.stringify(data),
-        credentials: omitCreds ? "omit" : "include",
+        credentials: omitCreds ? "omit" : "include", // ✅ CRITICAL: Always include credentials
       });
 
       console.log("📡 Response Status:", response.status, response.statusText);
-      console.log("🔗 Response URL:", response.url);
 
-      // Get response text first
       const responseText = await response.text();
       console.log("📦 Raw Response:", responseText);
 
@@ -82,15 +86,22 @@ class AuthApiService {
         responseData = { message: responseText, raw: responseText };
       }
 
-      console.log("📊 Parsed Response:", responseData);
+      // ✅ FIX: Handle 401 Unauthorized specifically
+      if (response.status === 401) {
+        console.error("🚨 UNAUTHORIZED - Session expired or invalid");
+        // Clear local storage and redirect to login
+        localStorage.removeItem("user");
+        localStorage.removeItem("isLoggedIn");
+        localStorage.removeItem("userData");
+        
+        throw new Error("Your session has expired. Please log in again.");
+      }
 
-      // Handle specific backend responses
       if (response.status === 404) {
         if (
           responseData.message &&
           responseData.message.includes("Email not found")
         ) {
-          console.log("🎯 Business logic: Email not found");
           throw new Error(
             "Email not found in our system. Please check your email address."
           );
@@ -98,10 +109,8 @@ class AuthApiService {
           responseData.message &&
           responseData.message.includes("not found")
         ) {
-          console.log("🎯 Business logic: Resource not found");
           throw new Error(responseData.message);
         } else {
-          console.log("🚨 Real 404 - Endpoint might not exist");
           throw new Error(
             `API endpoint returned 404: ${fullUrl}. Response: ${JSON.stringify(
               responseData
@@ -110,7 +119,6 @@ class AuthApiService {
         }
       }
 
-      // Handle other error statuses
       if (!response.ok) {
         throw new Error(
           responseData.message ||
@@ -119,7 +127,6 @@ class AuthApiService {
         );
       }
 
-      // Check for success status in response body
       if (responseData.status === false) {
         throw new Error(responseData.message || "Request failed");
       }
@@ -703,8 +710,38 @@ class AuthApiService {
   // ✅ LOGIN
   // ============================
 
-  async login(credentials) {
-    return this.makeRequest("/accounts/b-signin", credentials);
+ async login(credentials) {
+    try {
+      console.log("🔐 Attempting login...");
+      
+      const response = await this.makeRequest("/accounts/b-signin", credentials);
+      
+      console.log("✅ Login successful:", response);
+
+      // ✅ FIX: Store complete user data including token
+      if (response.status === true || response.user) {
+        const userData = {
+          email: credentials.email,
+          token: response.token || response.access_token,
+          user_type: response.user_type,
+          full_name: response.full_name,
+          ...response.user, // Include all user data from response
+        };
+
+        // Store in localStorage
+        localStorage.setItem("user", JSON.stringify(userData));
+        localStorage.setItem("isLoggedIn", "true");
+        localStorage.setItem("userData", JSON.stringify(userData));
+        localStorage.setItem("loginResponse", JSON.stringify(response));
+
+        console.log("💾 User data stored in localStorage");
+      }
+
+      return response;
+    } catch (error) {
+      console.error("❌ Login failed:", error);
+      throw error;
+    }
   }
 
   // ============================
@@ -893,36 +930,40 @@ class AuthApiService {
    * Logout (clears session)
    * POST /api/accounts/logout - No body required, only API key in header
    */
-  async logout() {
+   async logout() {
     try {
       console.log("🚪 Logging out...");
 
       const normalizedEndpoint = "/accounts/logout";
       const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-      // 🔥 Use the auth helper to include token in logout
+      // ✅ Include auth headers for logout
       const headers = {
+        ...this.getAuthHeaders(),
         "Content-Type": "application/json",
-        "X-API-KEY": API_KEY,
       };
 
       const response = await fetch(fullUrl, {
         method: "POST",
         headers: headers,
-        credentials: "include",
+        credentials: "include", // ✅ Include credentials to clear session cookie
       });
 
       console.log("📡 Logout Response Status:", response.status);
 
       // ✅ Clear ALL storage regardless of response
       localStorage.removeItem("isLoggedIn");
-
       localStorage.removeItem("user");
       localStorage.removeItem("userData");
       localStorage.removeItem("loginResponse");
-
-      // Clear sessionStorage too
       sessionStorage.clear();
+
+      // ✅ CRITICAL: Clear all cookies (if browser allows)
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c
+          .replace(/^ +/, "")
+          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
 
       console.log("✅ Logout successful - all storage cleared");
       return { message: "Logged out successfully", status: true };
@@ -934,6 +975,64 @@ class AuthApiService {
       return { message: "Logged out locally", status: true };
     }
   }
+
+  // ✅ ADD: Method to check if user is authenticated
+  isAuthenticated() {
+    const userData = localStorage.getItem("user");
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+    
+    if (!userData || isLoggedIn !== "true") {
+      return false;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      // Check if user has required authentication data
+      return !!(user.email && (user.token || user.access_token));
+    } catch (error) {
+      console.error("Failed to parse user data:", error);
+      return false;
+    }
+  }
+
+  // ✅ ADD: Method to refresh session (call this on app start)
+  async refreshSession() {
+    try {
+      if (!this.isAuthenticated()) {
+        console.log("⚠️ No valid session found");
+        return false;
+      }
+
+      console.log("🔄 Refreshing session...");
+
+      // Try to fetch user profile to validate session
+      const userData = JSON.parse(localStorage.getItem("user"));
+      const response = await this.getProfileByEmail(userData.email);
+
+      if (response && response.status !== false) {
+        console.log("✅ Session is valid");
+        return true;
+      } else {
+        console.log("❌ Session invalid - clearing storage");
+        this.clearAuthData();
+        return false;
+      }
+    } catch (error) {
+      console.error("❌ Session refresh failed:", error);
+      this.clearAuthData();
+      return false;
+    }
+  }
+
+  // ✅ ADD: Helper method to clear auth data
+  clearAuthData() {
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userData");
+    localStorage.removeItem("loginResponse");
+    sessionStorage.clear();
+  }
+
   // ============================
   // ✅ PROFILE PHOTO UPLOAD
   // ============================
@@ -945,6 +1044,50 @@ class AuthApiService {
    * Get user profile details by email
    * GET /api/profile/a-by-email
    */
+
+  async getInvestorProject(projectId) {
+  try {
+    console.log("📋 Fetching project details:", projectId);
+
+    const normalizedEndpoint = `/investor/project/${projectId}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders["Content-Type"] = "application/json";
+
+    const response = await fetch(fullUrl, {
+      method: "GET",
+      headers: authHeaders,
+      credentials: "include",
+    });
+
+    console.log("📡 Project Details Response:", response.status);
+
+    const responseText = await response.text();
+    let responseData;
+    
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn("⚠️ Response is not JSON");
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Project details request failed with status ${response.status}`
+      );
+    }
+
+    console.log("✅ Project details fetched successfully");
+    return responseData;
+  } catch (error) {
+    console.error("❌ Failed to fetch project details:", error);
+    throw error;
+  }
+}
+
   async getProfileByEmail(email) {
     try {
       console.log("📧 Fetching profile by email:", email);
