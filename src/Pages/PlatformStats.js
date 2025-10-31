@@ -1,22 +1,16 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Users, DollarSign, Layers, TrendingUp } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
-import AuthApiService from "../api/AuthApiService"; // Adjust import path as needed
+import AuthApiService from "../api/AuthApiService";
 
 const COLORS = [
-  "#FACC15", // bright yellow (golden)
-  "#EAB308", // deep golden yellow
-  "#CA8A04", // dark mustard
-  "#FDE047", // light yellow
-  "#1E293B", // slate/blackish
-  "#000000", // pure black
-  "#A16207", // bronze/golden brown
+  "#FACC15", "#EAB308", "#CA8A04", "#FDE047", "#1E293B", "#000000", "#A16207",
 ];
 
-// ✅ helper function to format numbers like 1K, 2.5M, 1B
+// ✅ Helper function to format numbers
 const formatNumber = (num) => {
   if (!num && num !== 0) return "0";
-  
+
   if (num >= 1_000_000_000) {
     return (num / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "B";
   } else if (num >= 1_000_000) {
@@ -43,46 +37,18 @@ const mapStageNames = (apiStages) => {
   };
 
   return Object.keys(apiStages)
-    .filter(stageKey => apiStages[stageKey] > 0) // Only include stages with counts > 0
+    .filter(stageKey => apiStages[stageKey] > 0)
     .map(stageKey => ({
-      name: stageMapping[stageKey] || stageKey, // Use mapped name or fallback to original
+      name: stageMapping[stageKey] || stageKey,
       value: apiStages[stageKey],
       originalKey: stageKey
     }));
 };
 
-// ✅ Function to calculate total investors across all projects
-const calculateTotalInvestors = async (projects) => {
-  let totalInvestors = 0;
-  
-  try {
-    // Fetch investor counts for all projects in parallel
-    const investorPromises = projects.map(async (project) => {
-      try {
-        const response = await AuthApiService.getProjectInvestors(project.id || project.project_id);
-        return response.total_investor || 0;
-      } catch (error) {
-        console.warn(`❌ Failed to fetch investors for project ${project.id}:`, error.message);
-        return 0; // Return 0 if API call fails for a project
-      }
-    });
-
-    const investorCounts = await Promise.all(investorPromises);
-    totalInvestors = investorCounts.reduce((sum, count) => sum + count, 0);
-    
-    console.log('💰 Calculated total investors:', totalInvestors);
-    
-  } catch (error) {
-    console.error('❌ Error calculating total investors:', error);
-  }
-  
-  return totalInvestors;
-};
-
 function PlatformStats() {
   const [stats, setStats] = useState({
     founders: 0,
-    investors: 0, // This will now show total investors across all projects
+    investors: 0,
     raised: 0,
     stages: 0,
   });
@@ -93,35 +59,26 @@ function PlatformStats() {
   const [totalProjects, setTotalProjects] = useState(0);
   const sectionRef = useRef(null);
 
-  // Fetch data from API
+  // Fetch data from API (without getProjects)
   useEffect(() => {
     const fetchStats = async () => {
       try {
         setLoading(true);
         console.log('🔄 Fetching platform statistics from API...');
-        
-        // Fetch all required data
-        const [humanCountsResponse, stageCountsResponse, projectsResponse] = await Promise.all([
+
+        // Fetch only the APIs that work - remove getProjects()
+        const [humanCountsResponse, stageCountsResponse] = await Promise.all([
           AuthApiService.getHumanCounts(),
-          AuthApiService.getStageCounts(),
-          AuthApiService.getProjects() // Get all projects to calculate total investors
+          AuthApiService.getStageCounts()
         ]);
 
         console.log('📊 Human Counts API Response:', humanCountsResponse);
         console.log('📈 Stage Counts API Response:', stageCountsResponse);
-        console.log('📋 Projects API Response:', projectsResponse);
-
-        // Extract projects array
-        const projects = projectsResponse.projects || projectsResponse.data || [];
-        console.log('📦 Projects found:', projects.length);
-
-        // Calculate total investors across all projects
-        const totalInvestorsAcrossProjects = await calculateTotalInvestors(projects);
 
         // Map human counts API response to our component state
         const apiStats = {
-          founders: humanCountsResponse.founders || humanCountsResponse.founder || projects.length || 0,
-          investors: totalInvestorsAcrossProjects || humanCountsResponse.investors || 0, // Use calculated total investors
+          founders: humanCountsResponse.founders || humanCountsResponse.founder || 0,
+          investors: humanCountsResponse.investors || 0,
           raised: humanCountsResponse.amount_raised || humanCountsResponse.amount_pilson || humanCountsResponse.raised || 0,
           stages: 0, // Will be calculated below from stage counts
         };
@@ -168,14 +125,12 @@ function PlatformStats() {
         console.log('📊 Mapped stage data:', stagesData);
         console.log('🔢 Total stages count:', totalStagesCount);
         console.log('📦 Total projects from stages:', totalProjectsFromStages);
-        console.log('📋 Total projects from API:', projects.length);
 
         // Update the stages count in stats - use totalStagesCount (number of stage types)
         apiStats.stages = totalStagesCount;
 
-        // Set total projects count (use the higher value between API projects and stage counts)
-        const finalTotalProjects = Math.max(projects.length, totalProjectsFromStages);
-        setTotalProjects(finalTotalProjects);
+        // Set total projects count from stage counts (since we removed getProjects)
+        setTotalProjects(totalProjectsFromStages);
 
         // Set initial stats (will be animated later)
         setStats(apiStats);
@@ -186,21 +141,21 @@ function PlatformStats() {
         console.error('❌ Error fetching stats:', err);
         setError(err.message);
         setLoading(false);
-        
+
         // Fallback to sample data
         const fallbackStages = [
           { name: "Pre-Seed", value: 4 },
           { name: "Seed", value: 2 },
           { name: "Ideation", value: 3 },
         ];
-        
+
         const fallbackStats = {
           founders: 9,
-          investors: 27, // Sample investor count
+          investors: 27,
           raised: 0,
           stages: fallbackStages.length,
         };
-        
+
         setStats(fallbackStats);
         setStageCounts(fallbackStages);
         setTotalProjects(fallbackStages.reduce((sum, stage) => sum + stage.value, 0));
@@ -300,7 +255,7 @@ function PlatformStats() {
             <div>
               <TrendingUp className="text-yellow-600 mx-auto mb-2" />
               <p className="font-semibold text-xl">{stats.investors}</p>
-              <p className="text-sm text-gray-500">Total Investors</p>
+              <p className="text-sm text-gray-500">Investors</p>
             </div>
             <div>
               <DollarSign className="text-yellow-600 mx-auto mb-2" />
@@ -315,22 +270,17 @@ function PlatformStats() {
               <p className="text-sm text-gray-500">Stages</p>
             </div>
           </div>
-          
+
           {/* Additional summary */}
           <div className="mt-6 pt-6 border-t border-gray-200">
-            <div className="grid grid-cols-2 gap-4 text-center">
+            <div className="text-center">
               <div>
                 <p className="font-semibold text-lg">{totalProjects}</p>
                 <p className="text-sm text-gray-500">Total Projects</p>
               </div>
-              <div>
-                <p className="font-semibold text-lg">
-                  {totalProjects > 0 ? (stats.investors / totalProjects).toFixed(1) : 0}
-                </p>
-                <p className="text-sm text-gray-500">Avg Investors/Project</p>
-              </div>
             </div>
           </div>
+
         </div>
 
         {/* Pie Chart */}
@@ -360,7 +310,7 @@ function PlatformStats() {
                     />
                   ))}
                 </Pie>
-                <Tooltip 
+                <Tooltip
                   formatter={(value, name) => [`${value} projects`, name]}
                 />
               </PieChart>

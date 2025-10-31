@@ -153,7 +153,7 @@ function Home() {
             </button>
           </div>
         </div>
-      </motion.div>
+      </motion.div>   
     </section>
   );
 }

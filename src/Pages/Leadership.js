@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import asifImg from "../assets/asif.jpg";
+import asifImg from "../assets/asifaa.jpg";
 import anyasrireddy from "../assets/anyasrireddy.jpg";
 import amanulla from "../assets/amanullahali.jpg";
 import AuthApiService from "../api/AuthApiService"; // Adjust path as needed
@@ -10,6 +10,7 @@ function Leadership() {
   const [investors, setInvestors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showAllInvestors, setShowAllInvestors] = useState(false);
 
   // Core team members (static data)
   const teamMembers = [
@@ -35,11 +36,11 @@ function Leadership() {
     const fetchInvestors = async () => {
       try {
         setLoading(true);
-        console.log("🔄 Fetching investors data...");
+        console.log(' Fetching investors data...');
 
         const response = await AuthApiService.getInvestorsShowcase();
 
-        console.log("📊 API Response:", response);
+        console.log(' API Response:', response);
 
         // Handle the response structure: { investors: [], status: true }
         let investorsData = [];
@@ -52,11 +53,9 @@ function Leadership() {
           investorsData = response;
         }
 
-        console.log(
-          `✅ Found ${investorsData.length} investors:`,
-          investorsData
-        );
+        console.log(`✅ Found ${investorsData.length} investors:`, investorsData);
         setInvestors(investorsData);
+
       } catch (err) {
         console.error("❌ Error fetching investors:", err);
         setError(err.message || "Failed to load investor data");
@@ -119,9 +118,24 @@ function Leadership() {
     const baseUrl = "https://eternalshares.7x7ae.com";
     const imageUrl = `${baseUrl}/api/uploads/${filename}`;
 
-    console.log("🖼️ Image URL:", imageUrl);
+    console.log('Image URL:', imageUrl);
 
     return imageUrl;
+  };
+
+  // Get limited investors for initial display (first 3)
+  const getLimitedInvestors = () => {
+    return investors.slice(0, 3);
+  };
+
+  // Get investors to display based on showAllInvestors state
+  const getDisplayInvestors = () => {
+    return showAllInvestors ? investors : getLimitedInvestors();
+  };
+
+  // Toggle view all investors
+  const toggleViewAllInvestors = () => {
+    setShowAllInvestors(!showAllInvestors);
   };
 
   // Render investor cards
@@ -159,34 +173,53 @@ function Leadership() {
       );
     }
 
-    return investors.map((investor, index) => (
-      <div
-        key={index}
-        className="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 hover:scale-105 transform group overflow-hidden border border-gray-100 flex flex-col h-full"
-      >
-        {/* Image Container - CHANGED: object-contain instead of object-cover */}
-        <div className="relative overflow-hidden bg-gray-100 flex-shrink-0 h-72">
-          <img
-            src={getProfileImageUrl(investor.profile_picture)}
-            alt={investor.name}
-            className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" // CHANGED: object-contain
-            onError={(e) => {
-              e.target.src =
-                "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80";
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+    const displayInvestors = getDisplayInvestors();
+
+    return (
+      <>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+          {displayInvestors.map((investor, index) => (
+            <div
+              key={index}
+              className="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 hover:scale-105 transform group overflow-hidden border border-gray-100 flex flex-col h-full"
+            >
+              {/* Circular Image Only - No Rectangle Container */}
+              <div className="flex items-center justify-center p-8 pb-6">
+                <div className="w-48 h-48 rounded-full overflow-hidden shadow-lg group-hover:shadow-xl transition-all duration-500 group-hover:scale-110">
+                  <img
+                    src={getProfileImageUrl(investor.profile_picture)}
+                    alt={investor.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80";
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 flex-grow flex flex-col text-center">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">
+                  {investor.name}
+                </h3>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Content */}
-        <div className="p-6 flex-grow flex flex-col">
-          <h3 className="text-xl font-bold text-gray-800 mb-2">
-            {investor.name}
-          </h3>
-          <p className="text-yellow-600 font-semibold mb-4">Investor</p>
-        </div>
-      </div>
-    ));
+        {/* View All Button - Only show if there are more than 3 investors */}
+        {investors.length > 3 && (
+          <div className="text-center mt-12">
+            <button
+              onClick={toggleViewAllInvestors}
+              className="bg-yellow-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-yellow-700 transition duration-300"
+            >
+              {showAllInvestors ? 'Show Less' : `View All Investors (${investors.length})`}
+            </button>
+          </div>
+        )}
+      </>
+    );
   };
 
   // Render team members (static data)
@@ -197,21 +230,22 @@ function Leadership() {
         className="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 hover:scale-105 transform group overflow-hidden border border-gray-100 flex flex-col h-full"
       >
         {/* Image Container */}
-        <div className="relative overflow-hidden bg-gray-100 flex-shrink-0 h-72">
-          <img
-            src={member.image}
-            alt={member.name}
-            className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-            onError={(e) => {
-              e.target.src =
-                "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80";
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        {/* Circular Image Only - No Rectangle Container */}
+        <div className="flex items-center justify-center p-8 pb-6">
+          <div className="w-48 h-48 rounded-full overflow-hidden shadow-lg group-hover:shadow-xl transition-all duration-500 group-hover:scale-110">
+            <img
+              src={member.image}
+              alt={member.name}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.target.src = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80";
+              }}
+            />
+          </div>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex-grow flex flex-col">
+        <div className="p-6 flex-grow flex flex-col text-center">
           <h3 className="text-xl font-bold text-gray-800 mb-2">
             {member.name}
           </h3>
@@ -226,62 +260,6 @@ function Leadership() {
 
   return (
     <div className="bg-gray-50">
-      {/* Leadership Section */}
-      <section className="p-6 text-center bg-gray-50">
-        <h2 className="text-2xl md:text-4xl font-bold text-gray-800 mb-6">
-          Leadership
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-6xl mx-auto">
-          {/* Founders Card */}
-          <div className="bg-white shadow-lg rounded-lg p-8 flex flex-col justify-between h-full hover:scale-105 transition-transform duration-300">
-            <div>
-              <h3 className="text-xl md:text-2xl font-semibold text-gray-800 mb-4">
-                For Founders
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Share your vision and lead your startup journey with the support
-                of investors. Gain access to a network of mentors, resources,
-                and funding opportunities to bring your ideas to life.
-              </p>
-              <p className="text-gray-600">
-                Take the first step towards building a successful venture with
-                expert guidance and a community dedicated to innovation.
-              </p>
-            </div>
-            <button
-              onClick={handleClick}
-              className="mt-6 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-6 py-3 rounded-lg shadow-lg hover:opacity-90 transition duration-300"
-            >
-              Start Project
-            </button>
-          </div>
-
-          {/* Investors Card */}
-          <div className="bg-white shadow-lg rounded-lg p-8 flex flex-col justify-between h-full hover:scale-105 transition-transform duration-300">
-            <div>
-              <h3 className="text-xl md:text-2xl font-semibold text-gray-800 mb-4">
-                For Investors
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Lead the future by investing in innovative and verified
-                projects. Explore a curated selection of startups with high
-                growth potential and detailed insights.
-              </p>
-              <p className="text-gray-600">
-                Diversify your portfolio with opportunities vetted by industry
-                experts, ensuring sustainable returns and impactful investments.
-              </p>
-            </div>
-            <button
-              onClick={ handleInvest}
-              className="mt-6 bg-gradient-to-r from-gray-800 to-yellow-600 text-white px-6 py-3 rounded-lg shadow-lg hover:opacity-90 transition duration-300"
-            >
-              Invest Now
-            </button>
-          </div>
-        </div>
-      </section>
-
       {/* Team Members Section */}
       <section className="py-16 bg-white">
         <div className="container mx-auto px-6">
@@ -290,9 +268,8 @@ function Leadership() {
               Meet Our Leadership Team
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Experienced professionals dedicated to driving innovation and
-              creating opportunities for founders and investors in the UAE
-              market.
+              Experienced professionals dedicated to driving innovation and creating
+              opportunities for founders and investors in the UAE market.
             </p>
           </div>
 
@@ -310,15 +287,12 @@ function Leadership() {
               Our Investors
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Meet the visionary investors who have successfully funded
-              innovative projects and are driving growth in the startup
-              ecosystem.
+              Meet the visionary investors who have successfully funded innovative
+              projects and are driving growth in the startup ecosystem.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
-            {renderInvestors()}
-          </div>
+          {renderInvestors()}
         </div>
       </section>
 
@@ -331,20 +305,12 @@ function Leadership() {
                 Join Our Growing Community
               </h3>
               <p className="text-gray-200 mb-6 max-w-2xl mx-auto">
-                Whether you're a founder with a vision or an investor seeking
-                opportunities, our team is here to support your journey to
-                success.
+                Whether you're a founder with a vision or an investor seeking opportunities,
+                our team is here to support your journey to success.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <button
-                  onClick={ handleClick}
-                  className="bg-white text-gray-800 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition duration-300"
-                >
-                  Start Your Project
-                </button>
-                <button
-                  onClick={ handleInvest}
-                  type="button"
+                  onClick={() => navigate("/projects")}
                   className="bg-transparent border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-gray-800 transition duration-300"
                 >
                   Explore Investments

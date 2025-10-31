@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from 'react-router-dom';
 
 function AdditionalSections() {
   const [activeCard, setActiveCard] = useState(0);
@@ -27,7 +28,7 @@ function AdditionalSections() {
     },
     {
       title: "No Upfront Fees",
-      icon: "💸", 
+      icon: "💸",
       color: "from-gray-900 to-yellow-600",
       gradient: "bg-gradient-to-br from-gray-50 to-yellow-50",
       border: "border-l-4 border-gray-900",
@@ -47,13 +48,13 @@ function AdditionalSections() {
     {
       title: "Full Support for Founders",
       icon: "🚀",
-      color: "from-yellow-600 to-gray-900", 
+      color: "from-yellow-600 to-gray-900",
       gradient: "bg-gradient-to-br from-yellow-50 to-gray-50",
       border: "border-l-4 border-yellow-500",
       content: "EternalShares provides comprehensive support: office space, incubation centers, research, and close monitoring to ensure 100% profit-making for founders.",
       features: [
         "Office space and incubation centers",
-        "Research and development support", 
+        "Research and development support",
         "Close monitoring and mentorship",
         "Zero failure guarantee for listed projects"
       ],
@@ -73,7 +74,7 @@ function AdditionalSections() {
       features: [
         "Close monitoring ensures success",
         "Transparent, ethical platform for all",
-        "Rigorous project vetting process", 
+        "Rigorous project vetting process",
         "100% success-focused approach"
       ],
       stats: [
@@ -123,7 +124,7 @@ function AdditionalSections() {
         </motion.div>
 
         {/* Main Content Card - Auto Playing */}
-        <motion.div 
+        <motion.div
           className="bg-white/90 backdrop-blur-lg rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 lg:p-12 shadow-xl sm:shadow-2xl border border-gray-200 mx-2 sm:mx-0 mb-8"
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -139,18 +140,18 @@ function AdditionalSections() {
               className="text-center"
             >
               {/* Icon with rotation */}
-              <motion.div 
+              <motion.div
                 className={`w-20 h-20 rounded-2xl bg-gradient-to-r ${sections[activeCard].color} flex items-center justify-center text-3xl text-white mx-auto mb-6 shadow-lg`}
                 whileHover={{ rotate: 360 }}
                 transition={{ duration: 0.6 }}
               >
                 {sections[activeCard].icon}
               </motion.div>
-              
+
               <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">
                 {sections[activeCard].title}
               </h3>
-              
+
               <p className="text-gray-700 text-base sm:text-lg lg:text-xl leading-relaxed max-w-3xl mx-auto mb-8">
                 {sections[activeCard].content}
               </p>
@@ -165,7 +166,7 @@ function AdditionalSections() {
                     transition={{ duration: 0.5, delay: index * 0.1 }}
                     className="flex items-start gap-3 bg-gray-50 rounded-xl p-4 text-left"
                   >
-                    <motion.div 
+                    <motion.div
                       className="w-6 h-6 rounded-full bg-yellow-500 flex items-center justify-center text-white text-sm mt-0.5 flex-shrink-0"
                       whileHover={{ scale: 1.2 }}
                     >
@@ -177,14 +178,14 @@ function AdditionalSections() {
               </div>
 
               {/* Stats Row */}
-              <motion.div 
+              <motion.div
                 className="flex justify-center gap-6 sm:gap-12 mt-8"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
               >
                 {sections[activeCard].stats.map((stat, index) => (
-                  <motion.div 
+                  <motion.div
                     key={index}
                     className="text-center"
                     whileHover={{ scale: 1.1 }}
@@ -211,7 +212,7 @@ function AdditionalSections() {
             >
               ←
             </motion.button>
-            
+
             {/* Progress Indicators */}
             <div className="flex gap-2">
               {sections.map((_, index) => (
@@ -221,11 +222,10 @@ function AdditionalSections() {
                     setActiveCard(index);
                     setIsAutoPlaying(false);
                   }}
-                  className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                    activeCard === index 
-                      ? 'bg-yellow-600 scale-125' 
+                  className={`w-3 h-3 rounded-full transition-all duration-300 ${activeCard === index
+                      ? 'bg-yellow-600 scale-125'
                       : 'bg-gray-300 hover:bg-gray-400'
-                  }`}
+                    }`}
                 />
               ))}
             </div>
@@ -242,7 +242,7 @@ function AdditionalSections() {
         </motion.div>
 
         {/* All Cards Grid (Static below) */}
-        <motion.div 
+        <motion.div
           className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8"
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -259,7 +259,7 @@ function AdditionalSections() {
               }}
             >
               <div className="flex items-start gap-4 sm:gap-6 mb-6">
-                <motion.div 
+                <motion.div
                   className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-r ${section.color} flex items-center justify-center text-2xl sm:text-3xl text-white shadow-lg flex-shrink-0`}
                   whileHover={{ rotate: 360 }}
                   transition={{ duration: 0.6 }}
@@ -307,13 +307,11 @@ function AdditionalSections() {
             <p className="text-lg sm:text-xl text-yellow-100 mb-6 max-w-2xl mx-auto">
               Start your journey with EternalShares and be part of the future of ethical investing
             </p>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="bg-white text-gray-900 px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300"
-            >
-              Get Started Today
-            </motion.button>
+            <Link to="/login">
+              <button className="bg-white text-gray-900 px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 active:scale-95">
+                Get Started Today
+              </button>
+            </Link>
           </motion.div>
         </motion.div>
       </div>
