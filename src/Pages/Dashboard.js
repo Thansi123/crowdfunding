@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Globe, RefreshCw } from "lucide-react";
+import React, { useState, useEffect} from "react";
+import { useNavigate } from "react-router-dom";
+import { RefreshCw } from "lucide-react";
 import {
   User,
   DollarSign,
@@ -35,6 +36,7 @@ import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
 import QuickStats from "./QuickStats";
+import Withdrawal from "./Withdrawal";
 
 const InvestorDashboard = () => {
   const [currentUser, setCurrentUser] = useState(null);
@@ -283,12 +285,12 @@ const InvestorDashboard = () => {
   ]);
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [withdrawalData, setWithdrawalData] = useState({
-    project: "",
-    amount: 0,
-    status: "Not Initiated",
-    timer: "N/A",
-  });
+  // const [withdrawalData, setWithdrawalData] = useState({
+  //   project: "",
+  //   amount: 0,
+  //   status: "Not Initiated",
+  //   timer: "N/A",
+  // });
 
   const [bankDetails, setBankDetails] = useState({
     bankName: "",
@@ -1334,37 +1336,7 @@ const InvestorDashboard = () => {
     }
   };
 
-  const requestWithdrawal = (project, amount) => {
-    if (!bankDetails.bankName) {
-      alert("Please add bank details first.");
-      return;
-    }
-    setWithdrawalData({
-      project,
-      amount,
-      status: "Pending Confirmation (24h hold)",
-      timer: "24:00:00",
-    });
-    setActiveTab("withdrawal");
-  };
-
-  const confirmWithdrawal = () => {
-    setWithdrawalData((prev) => ({
-      ...prev,
-      status: "Processing (3-5 Days)",
-    }));
-    alert("Withdrawal confirmed. Funds transferring.");
-  };
-
-  const cancelWithdrawal = () => {
-    setWithdrawalData({
-      project: "",
-      amount: 0,
-      status: "Not Initiated",
-      timer: "N/A",
-    });
-    setActiveTab("profits");
-  };
+  
 
   const saveBankDetails = () => {
     alert("Bank details saved securely.");
@@ -2980,7 +2952,7 @@ const InvestorDashboard = () => {
                   </h2>
 
                   {/* Profit Overview Table */}
-                  <div className="overflow-x-auto mb-8">
+                  {/* <div className="overflow-x-auto mb-8">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-gray-200">
@@ -3065,7 +3037,7 @@ const InvestorDashboard = () => {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </div> */}
 
                   {/* Transaction History */}
                   <div className="mb-8">
@@ -3199,129 +3171,60 @@ const InvestorDashboard = () => {
             )}
 
             {/* Withdrawal Section */}
-            {activeTab === "withdrawal" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
-                    Withdrawal Process
-                  </h2>
+           
+              {/* Withdrawal Section */}
+{activeTab === "withdrawal" && (
+  <div className="space-y-6 animate-fade-in">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
+        Fund Withdrawal
+      </h2>
+      
+      {/* Withdrawal Component */}
+      <Withdrawal />
+      
+      {/* Additional Withdrawal Information */}
+      <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <h3 className="text-lg font-semibold text-blue-800 mb-2">
+          💡 Withdrawal Information
+        </h3>
+        <ul className="text-sm text-blue-700 space-y-1">
+          <li>• Withdrawals are processed within 3-5 business days</li>
+          <li>• Minimum withdrawal amount: AED 100</li>
+          <li>• Bank transfer fees may apply</li>
+          <li>• Ensure your KYC is verified for faster processing</li>
+        </ul>
+      </div>
+      
+      {/* Quick Stats for Withdrawal */}
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+          <div className="text-green-800 font-semibold">Available Balance</div>
+          <div className="text-2xl font-bold text-green-600">
+            AED {investments.reduce((sum, inv) => sum + (inv.netProfit || 0), 0).toLocaleString()}
+          </div>
+        </div>
+        
+        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+          <div className="text-blue-800 font-semibold">Pending Withdrawals</div>
+          <div className="text-2xl font-bold text-blue-600">AED 0</div>
+        </div>
+        
+        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+          <div className="text-yellow-800 font-semibold">Last Withdrawal</div>
+          <div className="text-lg font-bold text-yellow-600">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
 
-                  <div className="space-y-6">
-                    {/* Bank Details */}
-                    <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
-                      <h3 className="text-lg font-semibold mb-4 text-gray-800">
-                        Step 1: Bank Details
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">
-                            Bank Name
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            placeholder="e.g., Emirates NBD"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">
-                            Account Number
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            placeholder="123456789"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">
-                            IBAN
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            placeholder="AE07 0331 2345 6789 0123 456"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm text-gray-600 mb-2">
-                            Swift Code
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            placeholder="EBILAEAD"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        onClick={saveBankDetails}
-                        className="mt-4 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm"
-                      >
-                        Save Bank Details
-                      </button>
-                    </div>
 
-                    {/* Current Request */}
-                    <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
-                      <h3 className="text-lg font-semibold mb-4 text-gray-800">
-                        Step 2: Current Request
-                      </h3>
-                      <div className="space-y-3">
-                        <p className="text-gray-700">
-                          Project:{" "}
-                          <span className="text-gray-800 font-semibold">
-                            {withdrawalData.project || "N/A"}
-                          </span>
-                        </p>
-                        <p className="text-gray-700">
-                          Amount:{" "}
-                          <span className="text-gray-800 font-semibold">
-                            AED {withdrawalData.amount}
-                          </span>
-                        </p>
-                        <p className="text-gray-700">
-                          Status:{" "}
-                          <span className="text-yellow-600 font-semibold">
-                            {withdrawalData.status}
-                          </span>
-                        </p>
-                        <p className="text-gray-700">
-                          Time Remaining:{" "}
-                          <span className="text-green-600 font-semibold">
-                            {withdrawalData.timer}
-                          </span>
-                        </p>
-                      </div>
 
-                      {withdrawalData.project && (
-                        <div className="flex space-x-3 mt-4">
-                          <button
-                            onClick={confirmWithdrawal}
-                            className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors shadow-sm"
-                          >
-                            Confirm & Process
-                          </button>
-                          <button
-                            onClick={cancelWithdrawal}
-                            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      )}
+            {/* Withdrawal */}
 
-                      <p className="text-sm text-gray-500 mt-4">
-                        <em>
-                          Process: Save bank → Request → Confirm (24h hold) →
-                          Process (3-5 days) → Transfer. Min AED 100.
-                        </em>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+       
+            
 
             {/* Meetings Section */}
             {activeTab === "meetings" && (
