@@ -240,13 +240,15 @@ function ProjectDetails() {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [projectStatus, setProjectStatus] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchProjectDetails = async () => {
       try {
         const response = await axios.get(`/projects/${id}`);
-        console.log(response.data.project);
+        console.log("savad", response.data.project);
         setProject(response.data.project);
         setLoading(false);
       } catch (error) {
@@ -258,6 +260,32 @@ function ProjectDetails() {
 
     fetchProjectDetails();
   }, [id]);
+
+  useEffect(() => {
+    const fetchProjectStatus = async () => {
+      if (!id) return;
+
+      try {
+        setStatusLoading(true);
+        const statusData = await AuthApiService.getProjectStatus(id);
+        console.log("Project Status from API:", statusData);
+        setProjectStatus(statusData);
+      } catch (error) {
+        console.error("Error fetching project status:", error);
+        setProjectStatus({
+          status: false,
+          total_amount_raised: 0,
+          total_amount_raising: project?.fund_raising_amount || "0",
+        });
+      } finally {
+        setStatusLoading(false);
+      }
+    };
+
+    if (project) {
+      fetchProjectStatus();
+    }
+  }, [id, project]);
 
   const [amount, setAmount] = useState("");
   const [downloads, setDownloads] = useState("");
@@ -318,13 +346,17 @@ function ProjectDetails() {
     );
   }
 
-  // Calculate total raised from investors array
-  const totalRaised =
-    project.investors?.reduce((sum, investor) => {
-      return sum + (parseFloat(investor.investment_amount) || 0);
-    }, 0) || 0;
+  // Calculate total raised from API status data
+  const totalRaised = projectStatus
+    ? parseFloat(projectStatus.total_amount_raised) || 0
+    : (project.investors?.reduce((sum, investor) => {
+        return sum + (parseFloat(investor.investment_amount) || 0);
+      }, 0) || 0);
 
-  const goal = parseFloat(project.fund_raising_amount) || 0;
+  const goal = projectStatus
+    ? parseFloat(projectStatus.total_amount_raising)
+    : parseFloat(project.fund_raising_amount) || 0;
+
   const percent = goal > 0 ? Math.min((totalRaised / goal) * 100, 100) : 0;
 
   const numericAmount = amount ? parseFloat(amount) : 0;
@@ -529,7 +561,7 @@ function ProjectDetails() {
               Funding Progress
             </span>
             <span className="text-yellow-600 font-bold text-lg">
-              {percent.toFixed(1)}% Funded
+              {statusLoading ? "Loading..." : `${percent.toFixed(1)}% Funded`}
             </span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-3 md:h-4">
@@ -539,9 +571,20 @@ function ProjectDetails() {
             ></div>
           </div>
           <div className="flex flex-col sm:flex-row justify-between mt-2 text-sm text-gray-600 gap-1">
-            <span>Raised: {totalRaised.toLocaleString()} AED</span>
+            <span>
+              Raised:{" "}
+              {statusLoading ? "..." : `${totalRaised.toLocaleString()} AED`}
+            </span>
             <span>Goal: {goal.toLocaleString()} AED</span>
           </div>
+
+          {/* Show API status indicator */}
+          {projectStatus?.status === true && (
+            <div className="mt-2 text-xs text-green-600 flex items-center gap-1">
+              <CheckCircle size={12} />
+              <span>Real-time funding data</span>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
@@ -790,7 +833,7 @@ function ProjectDetails() {
               )}
             </div>
 
-            {/* Investors Section - Moved to main content for better mobile layout */}
+            {/* Investors Section */}
             {project.investors && project.investors.length > 0 && (
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
@@ -830,6 +873,167 @@ function ProjectDetails() {
                           </span>
                         </div>
                       )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Additional Project Information */}
+            {(project.crowdfunding_share ||
+              project.crowdfunding_share_amount ||
+              project.profit_within_days ||
+              project.facebook_profile ||
+              project.instagram_profile ||
+              project.linkedin_profile ||
+              project.company_website) && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <Building2 className="text-indigo-600" />
+                  Additional Information
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {project.crowdfunding_share && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Share
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.crowdfunding_share}%
+                      </p>
+                    </div>
+                  )}
+
+                  {project.crowdfunding_share_amount && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Amount
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.crowdfunding_share_amount} AED
+                      </p>
+                    </div>
+                  )}
+
+                  {project.profit_within_days && (
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                      <p className="text-green-600 text-sm font-medium">
+                        Profit Within
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.profit_within_days} Days
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Social Media Links */}
+                {(project.facebook_profile ||
+                  project.instagram_profile ||
+                  project.linkedin_profile) && (
+                  <div className="mt-4">
+                    <h3 className="text-lg font-semibold mb-2 text-gray-800">
+                      Social Media
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {project.facebook_profile && (
+                        <a
+                          href={project.facebook_profile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
+                        >
+                          Facebook
+                        </a>
+                      )}
+                      {project.instagram_profile && (
+                        <a
+                          href={project.instagram_profile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-pink-100 text-pink-700 px-3 py-2 rounded-lg hover:bg-pink-200 transition-colors text-sm font-medium"
+                        >
+                          Instagram
+                        </a>
+                      )}
+                      {project.linkedin_profile && (
+                        <a
+                          href={project.linkedin_profile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
+                        >
+                          LinkedIn
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {project.company_website && (
+                  <a
+                    href={project.company_website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center justify-center w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-all font-medium shadow-md"
+                  >
+                    Visit Company Website{" "}
+                    <ExternalLink size={16} className="ml-2" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Fund Breakdown */}
+            {project.fund_breakdown && project.fund_breakdown.length > 0 && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <DollarSign className="text-green-600" />
+                  Fund Breakdown
+                </h2>
+                <div className="space-y-3">
+                  {project.fund_breakdown.map((stage, index) => (
+                    <div
+                      key={index}
+                      className="bg-gray-50 p-3 rounded-lg border border-gray-200"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-semibold text-gray-800">
+                          {stage.stage}
+                        </span>
+                        <span className="text-yellow-600 font-bold">
+                          {stage.amount} AED
+                        </span>
+                      </div>
+                      {stage.time_interval && (
+                        <p className="text-sm text-gray-600 mt-1">
+                          {stage.time_interval}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Problems Solving */}
+            {project.problems_solving && project.problems_solving.length > 0 && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <AlertTriangle className="text-orange-600" />
+                  Problems We Solve
+                </h2>
+                <div className="space-y-4">
+                  {project.problems_solving.map((problem, index) => (
+                    <div
+                      key={index}
+                      className="bg-orange-50 p-4 rounded-lg border border-orange-200"
+                    >
+                      <p className="font-semibold text-gray-800 mb-2">
+                        {problem.question}
+                      </p>
+                      <p className="text-gray-700">{problem.answer}</p>
                     </div>
                   ))}
                 </div>
@@ -906,9 +1110,9 @@ function ProjectDetails() {
                       </span>
                     </div>
                   )}
-                  <div className="text-xs text-gray-600 mt-2">
+                  {/* <div className="text-xs text-gray-600 mt-2">
                     (after 100% equity)
-                  </div>
+                  </div> */}
                 </div>
 
                 <button

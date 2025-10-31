@@ -57,6 +57,7 @@ import QuickStats from "./Pages/QuickStats.js";
 import ErrorPage from "./components/ErrorPage.jsx";
 
 function App() {
+  
   return (
     <AlertProvider>
       <Router>

@@ -1777,6 +1777,96 @@ class AuthApiService {
       }
     }
   }
+  /**
+ * Get project status bar (amount raising vs raised)
+ * GET /api/home/project/status?project_id={project_id}
+ */
+async getProjectStatus(projectId) {
+  try {
+    console.log("📊 Fetching project status...", projectId);
+
+    const normalizedEndpoint = "/home/project/status";
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
+
+    console.log("🔗 Project Status Request URL:", fullUrl);
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-API-KEY": API_KEY,
+    };
+
+    const response = await fetch(fullUrl, {
+      method: "GET",
+      headers: headers,
+      credentials: "include",
+    });
+
+    console.log(
+      "📡 Project Status Response Status:",
+      response.status,
+      response.statusText
+    );
+
+    const responseText = await response.text();
+    console.log("📦 Raw Project Status Response:", responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn("⚠️ Project Status response is not JSON, using raw text");
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log("📊 Parsed Project Status Response:", responseData);
+
+    // Handle specific response codes
+    if (response.status === 400) {
+      throw new Error(responseData.message || "Missing project_id parameter");
+    }
+
+    if (response.status === 404) {
+      throw new Error(responseData.message || "Project not found");
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+          responseData.error ||
+          `Project status request failed with status ${response.status}`
+      );
+    }
+
+    console.log("✅ Project status fetched successfully");
+    return responseData;
+  } catch (error) {
+    console.error("❌ Failed to fetch project status:", error);
+
+    // Provide user-friendly error messages
+    if (
+      error.message.includes("Missing project_id") ||
+      error.message.includes("400")
+    ) {
+      throw new Error("Project ID is required to fetch status.");
+    } else if (
+      error.message.includes("Project not found") ||
+      error.message.includes("404")
+    ) {
+      throw new Error("Project not found. Please check the project ID.");
+    } else if (
+      error.message.includes("NetworkError") ||
+      error.message.includes("Failed to fetch")
+    ) {
+      throw new Error(
+        "Network connection failed. Please check your internet connection."
+      );
+    } else {
+      throw new Error(
+        error.message || "Failed to load project status. Please try again."
+      );
+    }
+  }
+}
 
   // ============================
   // ✅ PROJECTS ENDPOINTS
