@@ -37,7 +37,7 @@ function Header() {
 
   return (
     <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50  ">
-      <div className="w-full px-6 py-2 flex items-center justify-between">
+      <div className="w-full px-6  flex items-center justify-between">
         {/* Logo / Brand */}
         <Link
           to="/"
@@ -46,7 +46,7 @@ function Header() {
           <img
             alt="logo"
             src={logo}
-            className="w-8 h-8 sm:w-10 sm:h-10 md:w-14 md:h-14 lg:w-20 lg:h-20 object-contain"
+            className="w-8 h-6 sm:w-10 sm:h-8 md:w-14 md:h-12 lg:w-20 lg:h-[74px] object-contain"
           />
           <span className="text-lg sm:text-xl md:text-2xl lg:text-3xl">
             EternalShares

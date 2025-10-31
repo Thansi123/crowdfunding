@@ -393,8 +393,7 @@ function ProjectDetails() {
     const investorShare = investorPool * (profitShare / 100);
 
     return investorShare;
-  };
-
+  }
   const monthlyProfit = calculateMonthlyProfit();
 
   const toggleSection = (section) => {

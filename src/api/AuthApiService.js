@@ -42,13 +42,7 @@ class AuthApiService {
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
     try {
-      console.log("🔧 API Request Details:", {
-        url: fullUrl,
-        endpoint: normalizedEndpoint,
-        baseURL: this.baseURL,
-        environment: process.env.NODE_ENV,
-        payload: data,
-      });
+    
 
       // ✅ FIX: Always include auth headers by default
       const authHeaders = this.getAuthHeaders();
@@ -64,7 +58,6 @@ class AuthApiService {
         delete headers.__omitCredentials;
       }
 
-      console.log("📋 Request Headers:", headers);
 
       const response = await fetch(fullUrl, {
         method: "POST",
@@ -73,10 +66,8 @@ class AuthApiService {
         credentials: omitCreds ? "omit" : "include", // ✅ CRITICAL: Always include credentials
       });
 
-      console.log("📡 Response Status:", response.status, response.statusText);
 
       const responseText = await response.text();
-      console.log("📦 Raw Response:", responseText);
 
       let responseData;
       try {

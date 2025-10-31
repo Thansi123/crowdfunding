@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 
 function AdditionalSections() {
   const [activeCard, setActiveCard] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const navigate=useNavigate();
 
   const sections = [
     {
@@ -308,6 +310,7 @@ function AdditionalSections() {
               Start your journey with EternalShares and be part of the future of ethical investing
             </p>
             <motion.button
+              onClick={()=>navigate("/login")}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="bg-white text-gray-900 px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300"

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 
 function OurVision() {
   const [activeVision, setActiveVision] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const navigate=useNavigate();
 
   const visionData = {
     main: {
@@ -367,6 +369,7 @@ function OurVision() {
               viewport={{ once: true }}
             >
               <motion.button
+               onClick={()=>navigate("/login")}
                 whileHover={{ scale: 1.05, boxShadow: "0 10px 30px rgba(255, 255, 255, 0.3)" }}
                 whileTap={{ scale: 0.95 }}
                 className="bg-white text-gray-900 px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300"
