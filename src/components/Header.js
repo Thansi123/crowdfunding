@@ -4,7 +4,7 @@ import logo from "../assets/logo.png";
 
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
-  const [loggedIn, setLoggedIn] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
   const [users, setUsers] = useState({
     name: "",
     email: "",
@@ -18,11 +18,17 @@ function Header() {
         const storedUser = sessionStorage.getItem("user");
 
         setLoggedIn(isLogged === "true");
-        setUsers(
-          storedUser
-            ? JSON.parse(storedUser)
-            : { name: "", email: "", role: "" }
-        );
+        
+        if (storedUser) {
+          const userData = JSON.parse(storedUser);
+          setUsers({
+            name: userData.full_name || userData.name || "",
+            email: userData.email || "",
+            role: userData.user_type || userData.role || "",
+          });
+        } else {
+          setUsers({ name: "", email: "", role: "" });
+        }
       } catch (err) {
         console.error("Error reading auth data:", err);
         setLoggedIn(false);
@@ -30,18 +36,28 @@ function Header() {
       }
     };
 
-    window.addEventListener("storage", syncAuth);
+    // Initial sync
     syncAuth();
-    return () => window.removeEventListener("storage", syncAuth);
+
+    // Listen for storage events (works across tabs)
+    window.addEventListener("storage", syncAuth);
+
+    // ✅ CRITICAL FIX: Listen for custom auth event (works in same tab)
+    window.addEventListener("authChange", syncAuth);
+
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("authChange", syncAuth);
+    };
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50  ">
-      <div className="w-full px-6  flex items-center justify-between">
+    <header className="fixed top-0 left-0 w-full bg-white shadow-md z-50">
+      <div className="w-full px-6 flex items-center justify-between">
         {/* Logo / Brand */}
         <Link
           to="/"
-          className="flex items-center gap-2  font-bold text-gray-900"
+          className="flex items-center gap-2 font-bold text-gray-900"
         >
           <img
             alt="logo"
@@ -71,6 +87,13 @@ function Header() {
               >
                 Founder Dashboard
               </Link>
+            ) : users?.role === "investor" ? (
+              <Link
+                to="/dashboard"
+                className="hover:text-yellow-600 transition"
+              >
+                Investor Dashboard
+              </Link>
             ) : (
               <Link
                 to="/dashboard"
@@ -90,6 +113,7 @@ function Header() {
         <button
           className="md:hidden text-gray-700"
           onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle menu"
         >
           ☰
         </button>
@@ -113,13 +137,23 @@ function Header() {
             Projects
           </Link>
           {loggedIn ? (
-            <Link
-              to="/dashboard"
-              onClick={() => setIsOpen(false)}
-              className="hover:text-yellow-600"
-            >
-              Dashboard
-            </Link>
+            users?.role === "founder" ? (
+              <Link
+                to="/founderDashboard"
+                onClick={() => setIsOpen(false)}
+                className="hover:text-yellow-600"
+              >
+                Founder Dashboard
+              </Link>
+            ) : (
+              <Link
+                to="/dashboard"
+                onClick={() => setIsOpen(false)}
+                className="hover:text-yellow-600"
+              >
+                Dashboard
+              </Link>
+            )
           ) : (
             <Link
               to="/login"

@@ -22,71 +22,75 @@ function Login() {
     if (error) setError("");
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError("");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
 
-  try {
-    const response = await AuthApiService.login({
-      email: formData.email,
-      password: formData.password,
-    });
-
-    console.log("✅ Login response:", response);
-
-    // Fetch profile to get authoritative role
-    let resolvedRole = formData.role;
     try {
-      const profile = await AuthApiService.getProfileByEmail(formData.email);
-      const backendRole =
-        profile?.data?.user_type ||
-        profile?.user_type ||
-        response?.data?.user_type ||
-        response?.user_type;
-      if (backendRole && typeof backendRole === "string") {
-        resolvedRole = backendRole.toLowerCase();
+      const response = await AuthApiService.login({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      console.log("✅ Login response:", response);
+
+      // Fetch profile to get authoritative role
+      let resolvedRole = formData.role;
+      try {
+        const profile = await AuthApiService.getProfileByEmail(formData.email);
+        const backendRole =
+          profile?.data?.user_type ||
+          profile?.user_type ||
+          response?.data?.user_type ||
+          response?.user_type;
+        if (backendRole && typeof backendRole === "string") {
+          resolvedRole = backendRole.toLowerCase();
+        }
+      } catch (roleErr) {
+        console.warn("Could not fetch profile for role");
       }
-    } catch (roleErr) {
-      console.warn("Could not fetch profile for role");
+
+      // ✅ FIX: For cookie-based auth, store user info WITHOUT expecting a token
+      const userData = {
+        name: response.full_name || formData.email.split("@")[0],
+        email: formData.email,
+        role: resolvedRole,
+        user_type: response.user_type,
+        // Don't store token - session is in cookie
+        ...response.user // Include any additional user data from response
+      };
+
+      sessionStorage.setItem("isLoggedIn", "true");
+      sessionStorage.setItem("user", JSON.stringify(userData));
+      sessionStorage.setItem("userData", JSON.stringify(userData));
+      sessionStorage.setItem("loginResponse", JSON.stringify(response));
+
+      // ✅ CRITICAL FIX: Dispatch custom event to update Header in same tab
+      window.dispatchEvent(new Event("authChange"));
+
+      console.log("✅ Login successful - Session cookie set");
+      console.log("📦 User data stored:", userData);
+      console.log("🔔 Auth change event dispatched");
+
+      setIsLoading(false);
+
+      // Redirect based on resolved role
+      if (resolvedRole === "founder") {
+        navigate("/founderDashboard", { replace: true });
+      } else {
+        const from = location.state?.from?.pathname || "/dashboard";
+        navigate(from, { replace: true });
+      }
+    } catch (error) {
+      console.error("❌ Login error:", error);
+      setError(
+        error.message ||
+          "Login failed. Please check your credentials and try again."
+      );
+      setIsLoading(false);
     }
-
-    // ✅ FIX: For cookie-based auth, store user info WITHOUT expecting a token
-    const userData = {
-      name: response.full_name || formData.email.split("@")[0],
-      email: formData.email,
-      role: resolvedRole,
-      user_type: response.user_type,
-      // Don't store token - session is in cookie
-      ...response.user // Include any additional user data from response
-    };
-
-    sessionStorage.setItem("isLoggedIn", "true");
-    sessionStorage.setItem("user", JSON.stringify(userData));
-    sessionStorage.setItem("userData", JSON.stringify(userData));
-    sessionStorage.setItem("loginResponse", JSON.stringify(response));
-
-    console.log("✅ Login successful - Session cookie set");
-    console.log("📦 User data stored:", userData);
-
-    setIsLoading(false);
-
-    // Redirect based on resolved role
-    if (resolvedRole === "founder") {
-      navigate("/founderDashboard", { replace: true });
-    } else {
-      const from = location.state?.from?.pathname || "/dashboard";
-      navigate(from, { replace: true });
-    }
-  } catch (error) {
-    console.error("❌ Login error:", error);
-    setError(
-      error.message ||
-        "Login failed. Please check your credentials and try again."
-    );
-    setIsLoading(false);
-  }
-};
+  };
 
   return (
     <section className="min-h-screen bg-gradient-to-br from-gray-900 via-yellow-900 to-yellow-800 pt-24 pb-8 px-4 sm:px-6 lg:px-8">
