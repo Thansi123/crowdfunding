@@ -160,7 +160,7 @@ const WhyInvest = () => {
 
   const handleProject = () => {
     try {
-      const storedUser = localStorage.getItem("user");
+      const storedUser = sessionStorage.getItem("user");
       const user = storedUser ? JSON.parse(storedUser) : null;
 
       if (!user) {
@@ -180,7 +180,7 @@ const WhyInvest = () => {
 
   const handleInvest = () => {
     try {
-      const storedUser = localStorage.getItem("user");
+      const storedUser = sessionStorage.getItem("user");
       const user = storedUser ? JSON.parse(storedUser) : null;
 
       if (!user) {

@@ -14,8 +14,8 @@ function Header() {
   useEffect(() => {
     const syncAuth = () => {
       try {
-        const isLogged = localStorage.getItem("isLoggedIn");
-        const storedUser = localStorage.getItem("user");
+        const isLogged = sessionStorage.getItem("isLoggedIn");
+        const storedUser = sessionStorage.getItem("user");
 
         setLoggedIn(isLogged === "true");
         setUsers(
@@ -58,11 +58,10 @@ function Header() {
           <Link to="/" className="hover:text-yellow-600 transition">
             Home
           </Link>
-          {loggedIn && users.role === "investor" && (
-            <Link to="/projects" className="hover:text-yellow-600 transition">
-              Projects
-            </Link>
-          )}
+
+          <Link to="/projects" className="hover:text-yellow-600 transition">
+            Projects
+          </Link>
 
           {loggedIn ? (
             users?.role === "founder" ? (

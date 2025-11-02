@@ -92,7 +92,7 @@ function StagePage() {
     console.log("Stage form submitted:", formData);
 
     // Fake save
-    localStorage.setItem("stageData", JSON.stringify(formData));
+    sessionStorage.setItem("stageData", JSON.stringify(formData));
 
     // ✅ Redirect to dashboard after submit
     navigate("/login");

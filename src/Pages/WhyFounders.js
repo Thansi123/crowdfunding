@@ -292,24 +292,7 @@ const WhyFounders = () => {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-2xl mx-auto">
-              {[
-                { number: "100+", label: "Projects Funded" },
-                { number: "50M+", label: "Capital Raised" },
-                { number: "10K+", label: "Global Investors" },
-                { number: "24h", label: "Fast Listing" },
-              ].map((stat, index) => (
-                <div
-                  key={index}
-                  className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 hover:bg-white/20 transition-all duration-300"
-                >
-                  <div className="text-2xl md:text-3xl font-bold text-yellow-300">
-                    {stat.number}
-                  </div>
-                  <div className="text-sm text-gray-300">{stat.label}</div>
-                </div>
-              ))}
-            </div>
+            
           </div>
         </div>
       </section>
@@ -490,10 +473,8 @@ const WhyFounders = () => {
 
               {/* Success Metric */}
               <div className="bg-gradient-to-r from-yellow-400 to-amber-500 rounded-2xl p-6 text-center text-white shadow-2xl mt-8">
-                <div className="text-3xl font-bold mb-2">95%</div>
-                <div className="text-lg font-semibold">
-                  Success Rate for Vetted Projects
-                </div>
+                <div className="text-3xl font-bold mb-2">100%</div>
+                <div className="text-lg font-semibold">Success Rate for Vetted Projects</div>
               </div>
             </div>
           </div>

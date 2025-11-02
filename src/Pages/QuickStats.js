@@ -53,8 +53,8 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
       setLoading(true);
       setError(null);
       
-      const token = localStorage.getItem('token');
-      const userData = localStorage.getItem('user');
+      const token = sessionStorage.getItem('token');
+      const userData = sessionStorage.getItem('user');
       
       console.log("🔄 QuickStats: Starting load...", {
         hasToken: !!token,
@@ -118,7 +118,7 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
         // Final fallback: try localStorage or mock data
         console.log("🔄 QuickStats: Using fallback data");
         try {
-          const investmentsData = localStorage.getItem('investments');
+          const investmentsData = sessionStorage.getItem('investments');
           if (investmentsData) {
             const investmentsFromStorage = JSON.parse(investmentsData);
             const calculatedStats = calculateStatsFromInvestments(investmentsFromStorage);

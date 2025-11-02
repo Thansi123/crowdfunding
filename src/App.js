@@ -13,6 +13,7 @@ import PlatformStats from "./Pages/PlatformStats";
 import JoinMovement from "./Pages/JoinMovement";
 import AdditionalSections from "./Pages/AdditionalSections.js";
 import Leadership from "./Pages/Leadership";
+import InactivityHandler from "./Pages/HandleInactive.jsx";
 
 // Other Pages
 import Projects from "./Pages/Projects";
@@ -55,6 +56,7 @@ import WhyFounders from "./Pages/WhyFounders";
 import Support from "./Pages/Support.js";
 import QuickStats from "./Pages/QuickStats.js";
 import ErrorPage from "./components/ErrorPage.jsx";
+import Withdrawal from "./Pages/Withdrawal.js";
 
 function App() {
   
@@ -65,6 +67,7 @@ function App() {
         {/* <DisableShortcuts /> */}
 
         <div className="font-sans bg-white text-gray-800  ">
+        {/* <InactivityHandler/> */}
           <Header />
 
           <Routes>
@@ -109,6 +112,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
+           <Route path="/withdrawal" element={<Withdrawal/>}/>
 
             <Route
               path="/dashboard/quick-stats"

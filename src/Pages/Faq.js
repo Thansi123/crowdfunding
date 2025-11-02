@@ -471,9 +471,7 @@ function FAQ() {
               <button className="px-8 py-3 bg-white text-amber-600 rounded-xl hover:bg-amber-50 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-1" onClick={() => navigate("/support")}>
                 Contact Support
               </button>
-              <button className="px-8 py-3 bg-black text-white rounded-xl hover:bg-gray-800 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-1 border-2 border-gray-700">
-                Schedule Call
-              </button>
+              
             </div>
           </div>
         </div>

@@ -7,7 +7,7 @@ function Home() {
 
   const handleClick = () => {
     try {
-      const storedUser = localStorage.getItem("user");
+      const storedUser = sessionStorage.getItem("user");
       const user = storedUser ? JSON.parse(storedUser) : null;
 
       if (!user) {
@@ -27,7 +27,7 @@ function Home() {
 
   const handleInvest = () => {
     try {
-      const storedUser = localStorage.getItem("user");
+      const storedUser = sessionStorage.getItem("user");
       const user = storedUser ? JSON.parse(storedUser) : null;
 
       if (!user) {
@@ -153,7 +153,7 @@ function Home() {
             </button>
           </div>
         </div>
-      </motion.div>
+      </motion.div>   
     </section>
   );
 }

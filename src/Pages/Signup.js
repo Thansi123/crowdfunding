@@ -549,6 +549,14 @@ function Signup() {
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
+      // ✅ HANDLE OTP INPUT - ADD THIS SECTION
+  if (name === "otp") {
+    // Only allow numbers and limit to 6 digits
+    const cleanOtp = value.replace(/\D/g, '').slice(0, 6);
+    setFormData(prev => ({ ...prev, otp: cleanOtp }));
+    return; // Important: return early so other logic doesn't run
+  }
+
     if (files) {
       const file = files[0];
       if (file) {
@@ -700,7 +708,7 @@ function Signup() {
   // Verify OTP
   const handleVerifyOtp = async () => {
     if (!formData.otp) {
-      setErrors(prev => ({ ...prev, otp: 'OTP is required' }));
+      // setErrors(prev => ({ ...prev, otp: 'OTP is required' }));
       return;
     }
 
@@ -931,18 +939,13 @@ function Signup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!emailVerified) {
-      setSubmitError('Please verify your email first');
-      return;
-    }
-
+  
     setIsSubmitting(true);
     setErrors({});
     setSubmitError('');
-
+  
     console.log('🚀 Starting form submission...');
-
+  
     // Basic form validation
     const basicErrors = validateForm();
     if (Object.keys(basicErrors).length > 0) {
@@ -951,63 +954,81 @@ function Signup() {
       setIsSubmitting(false);
       return;
     }
-
+  
     try {
       // Run validations but don't block on API failures
       const validationResults = await Promise.allSettled([
         validateDOB(),
         validatePhone(),
       ]);
-
+  
       console.log('📊 Validation results:', validationResults);
-
+  
       // Check if client-side validations pass
       const dobClientValid = validateDOBClientSide(formData.dob).isValid;
       const phoneClientValid = validatePhoneClientSide(formData.mobile, formData.countryCode).isValid;
-
+  
       console.log('✅ Client-side DOB valid:', dobClientValid);
       console.log('✅ Client-side Phone valid:', phoneClientValid);
-
+  
       if (dobClientValid && phoneClientValid) {
-        // ✅ FIX: Create proper mobile format for registration
         const cleanPhone = formData.mobile.replace(/\D/g, '');
         const countryCodeWithoutPlus = formData.countryCode.replace('+', '');
         const fullMobileNumber = countryCodeWithoutPlus + cleanPhone;
-
-        // ✅ FIX: Create clean registration data with ALL required fields
+  
         const registrationData = {
           user_type: formData.userType,
           full_name: formData.fullName.trim(),
-          dob: formatDateToYYYYMMDD(formData.dob), // Make sure this is YYYY-MM-DD
+          dob: formatDateToYYYYMMDD(formData.dob),
           gender: formData.gender,
           nationality: formData.nationality.trim(),
           country: formData.country,
           country_phone_code: formData.countryCode,
-          mobile: formData.mobile.replace(/\D/g, '').replace(/^0+/, ''), // Clean mobile: no spaces, no leading 0
+          mobile: formData.mobile.replace(/\D/g, '').replace(/^0+/, ''),
           email: formData.email.trim(),
           password: formData.password,
           residency_type: formData.residencyType || "Resident",
-          profilePhoto: formData.profilePhoto // This will be converted to 'photo' field
+          profilePhoto: formData.profilePhoto
         };
-
+  
         console.log('🔍 DEBUG Complete Registration Payload:', {
           ...registrationData,
           profilePhoto: formData.profilePhoto ? `File: ${formData.profilePhoto.name}` : 'No file'
         });
-
+  
         console.log('✅ Proceeding with registration. Data:', registrationData);
-
+  
         // Try registration
         try {
           const registrationResult = await AuthApiService.register(registrationData);
           console.log('🎉 Registration successful:', registrationResult);
+          
+          // ✅ Clear verification data after successful registration
+          sessionStorage.removeItem('email_verified');
+          sessionStorage.removeItem('verified_email');
+          
           alert("Signup successful! Your account has been created.");
           navigate('/login');
         } catch (regError) {
           console.error('💥 Registration API failed:', regError);
-
-          // Provide specific error messages based on the error
-          if (regError.message.includes('500') || regError.message.includes('Internal Server Error')) {
+  
+          // ✅ SPECIFIC HANDLING FOR EMAIL VERIFICATION ERROR
+          if (regError.message.includes('EMAIL_VERIFICATION_REQUIRED') || 
+              regError.message.includes('email not verified') || 
+              regError.message.includes('verification')) {
+            
+            setSubmitError('Email verification required. Please complete OTP verification first.');
+            
+            // Reset to verification step
+            setVerificationStep(1);
+            setEmailVerified(false);
+            setOtpSent(false);
+            
+            // Clear any stored verification data
+            sessionStorage.removeItem('email_verified');
+            sessionStorage.removeItem('verified_email');
+            
+          } else if (regError.message.includes('500') || regError.message.includes('Internal Server Error')) {
             setSubmitError('Registration service is temporarily unavailable. Please try again in a few minutes.');
           } else if (regError.message.includes('already exists') || regError.message.includes('duplicate')) {
             setSubmitError('This email or phone number is already registered. Please use different credentials.');
@@ -1017,7 +1038,7 @@ function Signup() {
             setSubmitError(regError.message || 'Registration failed. Please check your information and try again.');
           }
         }
-
+  
       } else {
         console.log('❌ Client-side validations failed');
         setSubmitError('Please fix the validation errors before submitting.');
@@ -1029,7 +1050,7 @@ function Signup() {
       setIsSubmitting(false);
     }
   };
-
+  
   const ValidationIcon = ({ field }) => {
     const status = validationStates[field];
 

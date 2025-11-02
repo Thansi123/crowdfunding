@@ -3,7 +3,7 @@ import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 function ProtectedRoute({ children, requiredRole }) {
-  const isLoggedIn = localStorage.getItem("isLoggedIn");
+  const isLoggedIn = sessionStorage.getItem("isLoggedIn");
   const location = useLocation();
 
   if (!isLoggedIn) {
@@ -13,7 +13,7 @@ function ProtectedRoute({ children, requiredRole }) {
 
   if (requiredRole) {
     try {
-      const stored = localStorage.getItem("user");
+      const stored = sessionStorage.getItem("user");
       const user = stored ? JSON.parse(stored) : null;
       const role = user?.role;
       if (!role || role !== requiredRole) {

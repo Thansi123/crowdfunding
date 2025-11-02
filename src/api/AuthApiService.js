@@ -1,3 +1,5 @@
+import axios from "axios";
+
 // src/api/AuthApiService.js
 const API_BASE_URL =
   process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== ""
@@ -7,11 +9,11 @@ const API_KEY = process.env.REACT_APP_X_API_KEY;
 
 class AuthApiService {
   constructor() {
-    this.baseURL = API_BASE_URL;
+    this.baseURL = API_BASE_URL // ✅ ALWAYS USE BACKEND
   }
 
   getAuthHeaders() {
-    const userData = localStorage.getItem("user");
+    const userData = sessionStorage.getItem("user");
     let headers = {
       "X-API-KEY": API_KEY,
     };
@@ -36,9 +38,12 @@ class AuthApiService {
 
   // ✅ CRITICAL FIX: Update makeRequest to handle credentials properly
   async makeRequest(endpoint, data, customHeaders = {}) {
-    const normalizedEndpoint = endpoint.startsWith("/")
-      ? endpoint
-      : `/${endpoint}`;
+    console.log('🔍 DEBUG makeRequest - Entry point');
+    console.log('🔍 DEBUG - endpoint:', endpoint);
+    console.log('🔍 DEBUG - data:', JSON.stringify(data, null, 2));
+    console.log('🔍 DEBUG - customHeaders:', customHeaders);
+    
+    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
     try {
@@ -52,21 +57,22 @@ class AuthApiService {
         ...customHeaders, // Then allow custom headers to override
       };
 
-      // Internal flag to control credentials
-      const omitCreds = !!headers.__omitCredentials;
-      if ("__omitCredentials" in headers) {
-        delete headers.__omitCredentials;
-      }
-
-
+  
+      console.log('📋 Request Headers:', headers);
+  
+      // ✅ CRITICAL: ALWAYS include credentials to maintain session
       const response = await fetch(fullUrl, {
         method: "POST",
         headers: headers,
         body: JSON.stringify(data),
-        credentials: omitCreds ? "omit" : "include", // ✅ CRITICAL: Always include credentials
+        credentials: 'include', // ✅ THIS IS THE KEY FIX
       });
 
-
+  
+      console.log('📡 Response Status:', response.status, response.statusText);
+      console.log('🔗 Response URL:', response.url);
+      
+      // Get response text first
       const responseText = await response.text();
 
       let responseData;
@@ -76,18 +82,10 @@ class AuthApiService {
         console.warn("⚠️ Response is not JSON, using raw text");
         responseData = { message: responseText, raw: responseText };
       }
-
-      // ✅ FIX: Handle 401 Unauthorized specifically
-      if (response.status === 401) {
-        console.error("🚨 UNAUTHORIZED - Session expired or invalid");
-        // Clear local storage and redirect to login
-        localStorage.removeItem("user");
-        localStorage.removeItem("isLoggedIn");
-        localStorage.removeItem("userData");
-        
-        throw new Error("Your session has expired. Please log in again.");
-      }
-
+  
+      console.log('📊 Parsed Response:', responseData);
+  
+      // Handle specific backend responses
       if (response.status === 404) {
         if (
           responseData.message &&
@@ -109,7 +107,8 @@ class AuthApiService {
           );
         }
       }
-
+  
+      // Handle other error statuses
       if (!response.ok) {
         throw new Error(
           responseData.message ||
@@ -117,12 +116,13 @@ class AuthApiService {
             `Request failed with status ${response.status}`
         );
       }
-
+  
+      // Check for success status in response body
       if (responseData.status === false) {
         throw new Error(responseData.message || "Request failed");
       }
-
-      console.log("✅ API Success");
+  
+      console.log('✅ API Success');
       return responseData;
     } catch (error) {
       console.error("❌ API Request Failed:", {
@@ -219,7 +219,7 @@ class AuthApiService {
       };
 
       // Add Authorization header if user is logged in
-      const userData = localStorage.getItem("user");
+      const userData = sessionStorage.getItem("user");
       if (userData) {
         try {
           const user = JSON.parse(userData);
@@ -287,17 +287,13 @@ class AuthApiService {
    */
   async sendSignupOTP(email) {
     try {
-      console.log("📧 Sending signup OTP to:", email);
-
-      const response = await this.makeRequest(
-        "/otp/a-email/send",
-        {
-          email: email,
-        },
-        { __omitCredentials: true }
-      );
-
-      console.log("✅ Signup OTP sent successfully");
+      console.log('📧 Sending signup OTP to:', email);
+      
+      const response = await this.makeRequest('/otp/a-email/send', { 
+        email: email 
+      });
+      
+      console.log('✅ Signup OTP sent successfully');
       return response;
     } catch (error) {
       console.error("❌ Failed to send signup OTP:", error.message);
@@ -331,17 +327,13 @@ class AuthApiService {
    */
   async resendSignupOTP(email) {
     try {
-      console.log("🔄 Resending signup OTP to:", email);
-
-      const response = await this.makeRequest(
-        "/otp/b-email/resend",
-        {
-          email: email,
-        },
-        { __omitCredentials: true }
-      );
-
-      console.log("✅ Signup OTP resent successfully");
+      console.log('🔄 Resending signup OTP to:', email);
+      
+      const response = await this.makeRequest('/otp/b-email/resend', { 
+        email: email 
+      });
+      
+      console.log('✅ Signup OTP resent successfully');
       return response;
     } catch (error) {
       console.error("❌ Failed to resend signup OTP:", error.message);
@@ -373,42 +365,21 @@ class AuthApiService {
    */
   async verifySignupOTP(email, otp) {
     try {
-      console.log("🔐 Verifying signup OTP for:", email);
-
-      const response = await this.makeRequest(
-        "/otp/c-email/verify",
-        {
-          email: email,
-          otp: otp,
-        },
-        { __omitCredentials: true }
-      );
-
-      console.log("✅ Signup OTP verified successfully");
+      console.log('🔐 Verifying signup OTP for:', email);
+      
+      const response = await this.makeRequest('/otp/c-email/verify', {
+        email: email,
+        otp: otp
+      });
+      
+      console.log('✅ Signup OTP verified successfully');
+      sessionStorage.setItem('email_verified', 'true');
+      sessionStorage.setItem('verified_email', email);
       return response;
     } catch (error) {
-      console.error("❌ Failed to verify signup OTP:", error.message);
-
-      if (
-        error.message.includes("invalid") ||
-        error.message.includes("incorrect")
-      ) {
-        throw new Error(
-          "Invalid verification code. Please check the code and try again."
-        );
-      } else if (error.message.includes("expired")) {
-        throw new Error(
-          "Verification code has expired. Please request a new code."
-        );
-      } else if (error.message.includes("not found")) {
-        throw new Error(
-          "No verification request found for this email. Please request a new code."
-        );
-      } else {
-        throw new Error(
-          error.message || "Verification failed. Please try again."
-        );
-      }
+      console.error('❌ Failed to verify signup OTP:', error.message);
+      throw error;
+      
     }
   }
 
@@ -418,8 +389,24 @@ class AuthApiService {
 
   async register(userData) {
     try {
-      console.log("🚀 Starting registration process...", userData);
+      console.log('🚀 Starting registration process...', userData);
 
+      // ✅ ADD EMAIL VERIFICATION CHECK HERE
+    const verifiedEmail = sessionStorage.getItem('verified_email');
+    const emailVerifiedFlag = sessionStorage.getItem('email_verified');
+
+    console.log('🔍 Email verification status check:', {
+      verifiedEmail,
+      emailVerifiedFlag,
+      userEmail: userData.email
+    });
+
+
+     // ✅ STRICT VERIFICATION CHECK
+     if (!verifiedEmail || verifiedEmail !== userData.email || emailVerifiedFlag !== 'true') {
+      throw new Error('EMAIL_VERIFICATION_REQUIRED: Please verify your email with OTP first before registration.');
+    }
+      
       // Prepare the data according to API documentation
       const registrationPayload = {
         user_type: userData.user_type,
@@ -458,62 +445,66 @@ class AuthApiService {
 
   // ✅ SIGNUP with Profile Photo (multipart form data)
   // ✅ SIGNUP with Profile Photo (multipart form data)
-  // ✅ SIGNUP with Profile Photo (multipart form data) - UPDATED TO MATCH API
-  async registerWithPhoto(userData) {
-    try {
-      console.log("🖼️ Starting registration with photo...");
+// ✅ SIGNUP with Profile Photo (multipart form data) - UPDATED TO MATCH API
+async registerWithPhoto(userData) {
+  try {
+    console.log('🖼️ Starting registration with photo...');
 
-      const formData = new FormData();
+     // ✅ ADD THE SAME VERIFICATION CHECK HERE
+     const verifiedEmail = sessionStorage.getItem('verified_email');
+     const emailVerifiedFlag = sessionStorage.getItem('email_verified');
 
-      // ✅ APPEND EXACT FIELD NAMES AS REQUIRED BY API
-      formData.append("user_type", userData.user_type);
-      formData.append("full_name", userData.full_name);
-      formData.append("dob", userData.dob); // Already in YYYY-MM-DD format
-      formData.append("gender", userData.gender);
-      formData.append("nationality", userData.nationality);
-      formData.append("country", userData.country);
-      formData.append("country_phone_code", userData.country_phone_code);
+     console.log('🔍 Email verification status:', {
+      verifiedEmail,
+      emailVerifiedFlag,
+      userEmail: userData.email
+    });
 
-      // ✅ MOBILE: Local number only (no leading 0, no spaces)
-      const cleanMobile = userData.mobile.replace(/\D/g, "").replace(/^0+/, "");
-      formData.append("mobile", cleanMobile);
+    if (!verifiedEmail || verifiedEmail !== userData.email || emailVerifiedFlag !== 'true') {
+      throw new Error('EMAIL_VERIFICATION_REQUIRED: Please verify your email with OTP first before registration.');
+    }
+    
+    const formData = new FormData();
+    
+    // ✅ APPEND EXACT FIELD NAMES AS REQUIRED BY API
+    formData.append('user_type', userData.user_type);
+    formData.append('full_name', userData.full_name);
+    formData.append('dob', userData.dob); // Already in YYYY-MM-DD format
+    formData.append('gender', userData.gender);
+    formData.append('nationality', userData.nationality);
+    formData.append('country', userData.country);
+    formData.append('country_phone_code', userData.country_phone_code);
+    
+    // ✅ MOBILE: Local number only (no leading 0, no spaces)
+    const cleanMobile = userData.mobile.replace(/\D/g, '').replace(/^0+/, '');
+    formData.append('mobile', cleanMobile);
+    
+    formData.append('email', userData.email);
+    formData.append('password', userData.password);
+    formData.append('residency_type', userData.residency_type || "Resident");
 
-      formData.append("email", userData.email);
-      formData.append("password", userData.password);
-      formData.append("residency_type", userData.residency_type || "Resident");
-
-      // ✅ PHOTO: Handle both File objects and blob URLs
-      if (userData.profilePhoto) {
-        let photoFile;
-
-        if (userData.profilePhoto instanceof File) {
-          // It's already a File object
-          photoFile = userData.profilePhoto;
-        } else if (
-          typeof userData.profilePhoto === "string" &&
-          userData.profilePhoto.startsWith("blob:")
-        ) {
-          // It's a blob URL - convert to File
-          console.log("🔄 Converting blob URL to File...");
-          photoFile = await this.blobUrlToFile(
-            userData.profilePhoto,
-            "profile-photo.jpg"
-          );
-        }
-
-        if (photoFile) {
-          formData.append("photo", photoFile);
-          console.log(
-            "📸 Photo appended:",
-            photoFile.name,
-            photoFile.type,
-            photoFile.size
-          );
-        }
-      } else {
-        console.warn("⚠️ No profile photo found - this field is REQUIRED");
-        throw new Error("Profile photo is required");
+    
+    // ✅ PHOTO: Handle both File objects and blob URLs
+    if (userData.profilePhoto) {
+      let photoFile;
+      
+      if (userData.profilePhoto instanceof File) {
+        // It's already a File object
+        photoFile = userData.profilePhoto;
+      } else if (typeof userData.profilePhoto === 'string' && userData.profilePhoto.startsWith('blob:')) {
+        // It's a blob URL - convert to File
+        console.log('🔄 Converting blob URL to File...');
+        photoFile = await this.blobUrlToFile(userData.profilePhoto, 'profile-photo.jpg');
       }
+      
+      if (photoFile) {
+        formData.append('photo', photoFile);
+        console.log('📸 Photo appended:', photoFile.name, photoFile.type, photoFile.size);
+      }
+    } else {
+      console.warn('⚠️ No profile photo found - this field is REQUIRED');
+      throw new Error('Profile photo is required');
+    }
 
       const fullUrl = `${this.baseURL}/accounts/a-signup`;
 
@@ -528,15 +519,19 @@ class AuthApiService {
         );
       }
 
-      const response = await fetch(fullUrl, {
-        method: "POST",
-        headers: {
-          "X-API-KEY": API_KEY,
-          // Don't set Content-Type for FormData - browser will set it with boundary
-        },
-        body: formData,
-        credentials: "include",
-      });
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': API_KEY,
+        // Don't set Content-Type for FormData - browser will set it with boundary
+      },
+      body: formData,
+      credentials: 'include',
+    });
+
+    console.log('🍪 Response Headers:');
+    console.log('- Set-Cookie:', response.headers.get('set-cookie'));
+    console.log('- Session-ID:', response.headers.get('session-id'));
 
       console.log(
         "📡 Photo Upload Response Status:",
@@ -610,37 +605,25 @@ class AuthApiService {
 
   // a) Validate Date of Birth (must be 18+)
   async validateDOB(dob) {
-    return this.makeRequest(
-      "/auth/a-dob-validate",
-      { dob },
-      { __omitCredentials: true }
-    );
+    return this.makeRequest('/auth/a-dob-validate', { dob });
   }
 
   // b) Check if an email exists in the system
   async checkEmail(email) {
-    return this.makeRequest(
-      "/auth/b-email-check",
-      { email },
-      { __omitCredentials: true }
-    );
+    return this.makeRequest('/auth/b-email-check', { email });
   }
 
   // c) Check if a phone number exists in the system
-  // c) Check if a phone number exists in the system
-  async checkPhone(phone) {
-    // The API expects the full international format with country code
-    // Format: {"mobile": "971501234567"} (country code + number without +)
-    const mobileWithCountryCode = phone; // You'll need to pass the full number with country code
-
-    return this.makeRequest(
-      "/auth/c-phone-check",
-      {
-        mobile: mobileWithCountryCode,
-      },
-      { __omitCredentials: true }
-    );
-  }
+ // c) Check if a phone number exists in the system
+async checkPhone(phone) {
+  // The API expects the full international format with country code
+  // Format: {"mobile": "971501234567"} (country code + number without +)
+  const mobileWithCountryCode = phone; // You'll need to pass the full number with country code
+  
+  return this.makeRequest('/auth/c-phone-check', { 
+    mobile: mobileWithCountryCode 
+  });
+}
   // Add this method to your AuthApiService for testing
   // Update this method in AuthApiService if you're using it
   // Update this method in AuthApiService if you're using it
@@ -720,10 +703,10 @@ class AuthApiService {
         };
 
         // Store in localStorage
-        localStorage.setItem("user", JSON.stringify(userData));
-        localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("userData", JSON.stringify(userData));
-        localStorage.setItem("loginResponse", JSON.stringify(response));
+        sessionStorage.setItem("user", JSON.stringify(userData));
+        sessionStorage.setItem("isLoggedIn", "true");
+        sessionStorage.setItem("userData", JSON.stringify(userData));
+        sessionStorage.setItem("loginResponse", JSON.stringify(response));
 
         console.log("💾 User data stored in localStorage");
       }
@@ -738,6 +721,46 @@ class AuthApiService {
   // ============================
   // ✅ FORGOT PASSWORD endpoints
   // ============================
+
+  // Submit Feedback
+/**
+ * Submit feedback to project founder
+ * POST /api/investor/feedback
+ */
+async submitFeedback(feedbackData) {
+  try {
+    console.log("📝 Submitting feedback...", feedbackData);
+
+    // Use the standard makeRequest method that all other endpoints use
+    const response = await this.makeRequest("/investor/feedback", feedbackData);
+
+    console.log("✅ Feedback submitted successfully");
+    return response;
+  } catch (error) {
+    console.error("❌ Failed to submit feedback:", error);
+
+    // Provide user-friendly error messages
+    if (
+      error.message.includes("Not logged in") ||
+      error.message.includes("unauthorized")
+    ) {
+      throw new Error("Please log in again to send feedback.");
+    } else if (error.message.includes("Project not found")) {
+      throw new Error("Project not found. Please check the project ID.");
+    } else if (
+      error.message.includes("NetworkError") ||
+      error.message.includes("Failed to fetch")
+    ) {
+      throw new Error(
+        "Network connection failed. Please check your internet connection."
+      );
+    } else {
+      throw new Error(
+        error.message || "Failed to send feedback. Please try again."
+      );
+    }
+  }
+} 
 
   async sendForgotPasswordOTP(email) {
     try {
@@ -943,10 +966,10 @@ class AuthApiService {
       console.log("📡 Logout Response Status:", response.status);
 
       // ✅ Clear ALL storage regardless of response
-      localStorage.removeItem("isLoggedIn");
-      localStorage.removeItem("user");
-      localStorage.removeItem("userData");
-      localStorage.removeItem("loginResponse");
+      sessionStorage.removeItem("isLoggedIn");
+      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("userData");
+      sessionStorage.removeItem("loginResponse");
       sessionStorage.clear();
 
       // ✅ CRITICAL: Clear all cookies (if browser allows)
@@ -969,8 +992,8 @@ class AuthApiService {
 
   // ✅ ADD: Method to check if user is authenticated
   isAuthenticated() {
-    const userData = localStorage.getItem("user");
-    const isLoggedIn = localStorage.getItem("isLoggedIn");
+    const userData = sessionStorage.getItem("user");
+    const isLoggedIn = sessionStorage.getItem("isLoggedIn");
     
     if (!userData || isLoggedIn !== "true") {
       return false;
@@ -997,7 +1020,7 @@ class AuthApiService {
       console.log("🔄 Refreshing session...");
 
       // Try to fetch user profile to validate session
-      const userData = JSON.parse(localStorage.getItem("user"));
+      const userData = JSON.parse(sessionStorage.getItem("user"));
       const response = await this.getProfileByEmail(userData.email);
 
       if (response && response.status !== false) {
@@ -1017,10 +1040,7 @@ class AuthApiService {
 
   // ✅ ADD: Helper method to clear auth data
   clearAuthData() {
-    localStorage.removeItem("isLoggedIn");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userData");
-    localStorage.removeItem("loginResponse");
+
     sessionStorage.clear();
   }
 
@@ -1657,7 +1677,7 @@ class AuthApiService {
       // If no email provided, try to get from localStorage
       let userEmail = email;
       if (!userEmail) {
-        const userData = localStorage.getItem("user");
+        const userData = sessionStorage.getItem("user");
         if (userData) {
           try {
             const user = JSON.parse(userData);
@@ -2584,88 +2604,11 @@ async getProjectStatus(projectId) {
   // ✅ GOOGLE MEET HISTORY ENDPOINT
   // ============================
 
-  /**
-   * Get Google Meet join history for investor
-   * GET /api/investor/meeting-history
-   */
-  async getMeetingHistory() {
-    try {
-      console.log("📋 Fetching Google Meet join history...");
+/**
+ * Get Google Meet join history for investor
+ * GET /api/investor/meeting-history
+ */
 
-      const normalizedEndpoint = "/investor/meeting-history";
-      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-
-      console.log("🔗 Meeting History Request URL:", fullUrl);
-
-      // Use auth headers to include token
-      const authHeaders = this.getAuthHeaders();
-      authHeaders["Content-Type"] = "application/json";
-
-      const response = await fetch(fullUrl, {
-        method: "GET",
-        headers: authHeaders,
-        credentials: "include",
-      });
-
-      console.log(
-        "📡 Meeting History Response Status:",
-        response.status,
-        response.statusText
-      );
-
-      const responseText = await response.text();
-      console.log("📦 Raw Meeting History Response:", responseText);
-
-      let responseData;
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch (parseError) {
-        console.warn("⚠️ Meeting History response is not JSON, using raw text");
-        responseData = { message: responseText, raw: responseText };
-      }
-
-      console.log("📊 Parsed Meeting History Response:", responseData);
-
-      if (!response.ok) {
-        throw new Error(
-          responseData.message ||
-            responseData.error ||
-            `Meeting history request failed with status ${response.status}`
-        );
-      }
-
-      if (responseData.status === false) {
-        throw new Error(
-          responseData.message || "Meeting history request failed"
-        );
-      }
-
-      console.log("✅ Meeting history fetched successfully");
-      return responseData;
-    } catch (error) {
-      console.error("❌ Failed to fetch meeting history:", error);
-
-      // Provide user-friendly error messages
-      if (
-        error.message.includes("NetworkError") ||
-        error.message.includes("Failed to fetch")
-      ) {
-        throw new Error(
-          "Network connection failed. Please check your internet connection."
-        );
-      } else if (
-        error.message.includes("401") ||
-        error.message.includes("unauthorized") ||
-        error.message.includes("Not logged in")
-      ) {
-        throw new Error("Please log in again to access your meeting history.");
-      } else {
-        throw new Error(
-          error.message || "Failed to load meeting history. Please try again."
-        );
-      }
-    }
-  }
 
   // ============================
   // ✅ INVESTOR SHOWCASE ENDPOINT
@@ -3130,7 +3073,7 @@ async getProjectStatus(projectId) {
       console.log("💰 Confirming payment...", paymentData);
 
       // Get user email from localStorage
-      const userData = localStorage.getItem("user");
+      const userData = sessionStorage.getItem("user");
       const userEmail = userData ? JSON.parse(userData).email : "";
 
       if (!userEmail) {
@@ -3240,7 +3183,7 @@ async getProjectStatus(projectId) {
       console.log("💰 Unified payment confirmation...", paymentData);
 
       // Get user email from localStorage
-      const userData = localStorage.getItem("user");
+      const userData = sessionStorage.getItem("user");
       const userEmail = userData ? JSON.parse(userData).email : "";
 
       if (!userEmail) {

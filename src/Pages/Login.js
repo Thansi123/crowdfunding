@@ -61,10 +61,10 @@ const handleSubmit = async (e) => {
       ...response.user // Include any additional user data from response
     };
 
-    localStorage.setItem("isLoggedIn", "true");
-    localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("userData", JSON.stringify(userData));
-    localStorage.setItem("loginResponse", JSON.stringify(response));
+    sessionStorage.setItem("isLoggedIn", "true");
+    sessionStorage.setItem("user", JSON.stringify(userData));
+    sessionStorage.setItem("userData", JSON.stringify(userData));
+    sessionStorage.setItem("loginResponse", JSON.stringify(response));
 
     console.log("✅ Login successful - Session cookie set");
     console.log("📦 User data stored:", userData);

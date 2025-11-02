@@ -51,7 +51,7 @@ function FounderDashboard() {
   }, []);
 
   const loadUserData = () => {
-    const userData = localStorage.getItem("user");
+    const userData = sessionStorage.getItem("user");
     if (userData) {
       setUser(JSON.parse(userData));
     }
@@ -61,7 +61,7 @@ function FounderDashboard() {
     try {
       setIsLoading(true);
 
-      const userData = localStorage.getItem("user");
+      const userData = sessionStorage.getItem("user");
       let userEmail = null;
 
       if (userData) {
