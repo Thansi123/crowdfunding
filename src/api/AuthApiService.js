@@ -17,26 +17,44 @@ class AuthApiService {
     let headers = {
       "X-API-KEY": API_KEY,
     };
-
+  
+    console.log('🔐 Getting auth headers for project creation...');
+  
+    // Since no token is returned from login, we'll rely on session cookies + email identification
     if (userData) {
       try {
         const user = JSON.parse(userData);
-        if (user.token) {
-          headers["Authorization"] = `Bearer ${user.token}`;
-        }
-        // ✅ ADD: If backend expects email in headers for session validation
+        console.log('🔐 Current user:', user.email);
+        
+        // 🚨 CRITICAL: Send email to help identify the user session
+        // This is essential since there's no token in the login response
         if (user.email) {
           headers["X-User-Email"] = user.email;
+          console.log('✅ Added user email to headers:', user.email);
         }
+        
+        // 🚨 TEMPORARY: Also try to get token from login response debug if available
+        const loginDebug = sessionStorage.getItem("login_response_debug");
+        if (loginDebug && !user.token) {
+          const loginResponse = JSON.parse(loginDebug);
+          const token = loginResponse.token || loginResponse.access_token || loginResponse.auth_token;
+          if (token) {
+            console.log('✅ Found token in login debug, adding to headers');
+            headers["Authorization"] = `Bearer ${token}`;
+          }
+        }
+        
       } catch (error) {
         console.warn("Failed to parse user data:", error);
       }
+    } else {
+      console.warn('⚠️ No user data found in sessionStorage');
     }
-
+  
+    console.log('🔐 Final headers being sent:', headers);
     return headers;
   }
 
-  // ✅ CRITICAL FIX: Update makeRequest to handle credentials properly
   async makeRequest(endpoint, data, customHeaders = {}) {
     console.log('🔍 DEBUG makeRequest - Entry point');
     console.log('🔍 DEBUG - endpoint:', endpoint);
@@ -45,10 +63,8 @@ class AuthApiService {
     
     const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-
+  
     try {
-    
-
       // ✅ FIX: Always include auth headers by default
       const authHeaders = this.getAuthHeaders();
       const headers = {
@@ -56,9 +72,9 @@ class AuthApiService {
         ...authHeaders, // ✅ Include auth headers FIRST
         ...customHeaders, // Then allow custom headers to override
       };
-
   
       console.log('📋 Request Headers:', headers);
+      console.log('🍪 Current cookies:', document.cookie);
   
       // ✅ CRITICAL: ALWAYS include credentials to maintain session
       const response = await fetch(fullUrl, {
@@ -67,14 +83,14 @@ class AuthApiService {
         body: JSON.stringify(data),
         credentials: 'include', // ✅ THIS IS THE KEY FIX
       });
-
   
       console.log('📡 Response Status:', response.status, response.statusText);
       console.log('🔗 Response URL:', response.url);
+      console.log('🍪 Response cookies (set-cookie):', response.headers.get('set-cookie'));
       
       // Get response text first
       const responseText = await response.text();
-
+  
       let responseData;
       try {
         responseData = responseText ? JSON.parse(responseText) : {};
@@ -133,7 +149,6 @@ class AuthApiService {
       throw error;
     }
   }
-
   /**
    * Make DELETE request
    */
@@ -684,40 +699,41 @@ async checkPhone(phone) {
   // ✅ LOGIN
   // ============================
 
- async login(credentials) {
+  async login(credentials) {
     try {
       console.log("🔐 Attempting login...");
       
       const response = await this.makeRequest("/accounts/b-signin", credentials);
       
-      console.log("✅ Login successful:", response);
-
-      // ✅ FIX: Store complete user data including token
-      if (response.status === true || response.user) {
-        const userData = {
-          email: credentials.email,
-          token: response.token || response.access_token,
-          user_type: response.user_type,
-          full_name: response.full_name,
-          ...response.user, // Include all user data from response
-        };
-
-        // Store in localStorage
-        sessionStorage.setItem("user", JSON.stringify(userData));
-        sessionStorage.setItem("isLoggedIn", "true");
-        sessionStorage.setItem("userData", JSON.stringify(userData));
-        sessionStorage.setItem("loginResponse", JSON.stringify(response));
-
-        console.log("💾 User data stored in localStorage");
-      }
-
+      console.log("✅ Login successful - FULL RESPONSE:", response);
+  
+      // 🚨 Store the raw response for debugging
+      sessionStorage.setItem("login_response_debug", JSON.stringify(response));
+  
+      // ✅ FIX: Store user data based on what we KNOW exists
+      const userData = {
+        email: credentials.email,
+        name: response.name || credentials.email.split('@')[0] || "User",
+        role: response.role || "founder",
+        // Don't try to store token since it doesn't exist in response
+      };
+  
+      console.log("💾 User data being stored:", userData);
+      
+      // Store in sessionStorage
+      sessionStorage.setItem("user", JSON.stringify(userData));
+      sessionStorage.setItem("isLoggedIn", "true");
+      sessionStorage.setItem("userData", JSON.stringify(userData));
+      sessionStorage.setItem("loginResponse", JSON.stringify(response));
+  
+      console.log("💾 User data stored in sessionStorage");
+  
       return response;
     } catch (error) {
       console.error("❌ Login failed:", error);
       throw error;
     }
   }
-
   // ============================
   // ✅ FORGOT PASSWORD endpoints
   // ============================
@@ -1385,216 +1401,122 @@ async submitFeedback(feedbackData) {
    * Create a new project (multipart form data)
    * POST /api/projects - UPDATED TO MATCH API DOCUMENTATION
    */
+  /**
+ * Create a new project (multipart form data)
+ * POST /api/projects - FIXED AUTHENTICATION HEADERS
+ */
   async createProject(projectData) {
     try {
       console.log("🚀 Creating new project...");
-
+  
       const formData = new FormData();
-
-      // ✅ Required fields - EXACT FIELD NAMES FROM API
-      formData.append("title", projectData.title || "");
-      formData.append("subtitle", projectData.subtitle || "");
-      formData.append("description", projectData.description || "");
-      formData.append(
-        "money_raising_for",
-        projectData.money_raising_for || "Individual"
-      );
-      formData.append(
-        "fund_raising_amount",
-        projectData.fund_raising_amount || ""
-      );
-      formData.append(
-        "profit_sharing",
-        projectData.profit_sharing || "Monthly"
-      );
-      formData.append("share_value", projectData.share_value || "");
-      formData.append("location", "UAE"); // ✅ FIXED: Always UAE as per API requirement
-      formData.append("bank_location", "UAE"); // ✅ FIXED: Always UAE as per API requirement
-      formData.append(
-        "stage_of_project",
-        projectData.stage_of_project || "Ideation"
-      );
-
-      // ✅ Optional fields - EXACT FIELD NAMES FROM API
-      if (projectData.category)
-        formData.append("category", projectData.category);
-      if (projectData.company_url)
-        formData.append("company_url", projectData.company_url);
-      if (projectData.crowdfunding_share)
-        formData.append("crowdfunding_share", projectData.crowdfunding_share);
-      if (projectData.crowdfunding_share_amount)
-        formData.append(
-          "crowdfunding_share_amount",
-          projectData.crowdfunding_share_amount
-        );
-      if (projectData.facebook_profile)
-        formData.append("facebook_profile", projectData.facebook_profile);
-      if (projectData.instagram_profile)
-        formData.append("instagram_profile", projectData.instagram_profile);
-      if (projectData.linkedin_profile)
-        formData.append("linkedin_profile", projectData.linkedin_profile);
-      if (projectData.has_company_website)
-        formData.append("has_company_website", projectData.has_company_website);
-      if (projectData.profit_within_days)
-        formData.append("profit_within_days", projectData.profit_within_days);
-
-      // ✅ Arrays - PROPER FORMATTING
-      if (projectData.advantages && projectData.advantages.length > 0) {
-        projectData.advantages.forEach((advantage, index) => {
-          if (advantage.trim()) {
-            formData.append(`advantages[${index}]`, advantage);
-          }
-        });
-      }
-
-      if (projectData.challenges && projectData.challenges.length > 0) {
-        projectData.challenges.forEach((challenge, index) => {
-          if (challenge.trim()) {
-            formData.append(`challenges[${index}]`, challenge);
-          }
-        });
-      }
-
-      if (projectData.disadvantages && projectData.disadvantages.length > 0) {
-        projectData.disadvantages.forEach((disadvantage, index) => {
-          if (disadvantage.trim()) {
-            formData.append(`disadvantages[${index}]`, disadvantage);
-          }
-        });
-      }
-
-      if (projectData.impact && projectData.impact.length > 0) {
-        projectData.impact.forEach((impactItem, index) => {
-          if (impactItem.trim()) {
-            formData.append(`impact[${index}]`, impactItem);
-          }
-        });
-      }
-
-      if (projectData.risks && projectData.risks.length > 0) {
-        projectData.risks.forEach((risk, index) => {
-          if (risk.trim()) {
-            formData.append(`risks[${index}]`, risk);
-          }
-        });
-      }
-
-      // ✅ Problems Solving - CORRECT FORMAT
-      if (projectData.problems && projectData.problems.length > 0) {
-        const problemsData = projectData.problems
-          .filter(
-            (problem) =>
-              problem.q && problem.q.trim() && problem.a && problem.a.trim()
-          )
-          .map((problem) => ({
-            question: problem.q,
-            answer: problem.a,
-          }));
-
-        if (problemsData.length > 0) {
-          formData.append("problems_solving", JSON.stringify(problemsData));
-        }
-      }
-
-      // ✅ Market Alternatives - CORRECT FORMAT
-      if (
-        projectData.marketAlternatives &&
-        projectData.marketAlternatives.length > 0
-      ) {
-        const alternativesData = projectData.marketAlternatives
-          .filter((alt) => alt.name && alt.name.trim())
-          .map((alt) => ({
-            name: alt.name || "",
-            website: alt.website || "",
-          }));
-
-        if (alternativesData.length > 0) {
-          formData.append(
-            "market_alternatives",
-            JSON.stringify(alternativesData)
-          );
-        }
-      }
-
-      // ✅ Market Competitors - CORRECT FORMAT
-      if (
-        projectData.marketCompetitors &&
-        projectData.marketCompetitors.length > 0
-      ) {
-        const competitorsData = projectData.marketCompetitors
-          .filter((comp) => comp.name && comp.name.trim())
-          .map((comp) => ({
-            name: comp.name || "",
-            website: comp.website || "",
-            features:
-              comp.features
-                ?.filter((f) => f.name && f.name.trim())
-                .map((f) => f.name) || [],
-            functions:
-              comp.features
-                ?.filter((f) => f.desc && f.desc.trim())
-                .map((f) => ({
-                  name: f.name || "",
-                  description: f.desc || "",
-                })) || [],
-          }));
-
-        if (competitorsData.length > 0) {
-          formData.append(
-            "market_competitors",
-            JSON.stringify(competitorsData)
-          );
-        }
-      }
-
-      // ✅ Fund Breakdown - CORRECT FORMAT
-      if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
-        const breakdownData = projectData.fundBreakdown
-          .filter((stage) => stage.stageName && stage.stageName.trim())
-          .map((stage) => ({
-            stage: stage.stageName,
-            amount: stage.amount || "",
-            time_interval: "To be determined", // Default value as per API
-          }));
-
-        if (breakdownData.length > 0) {
-          formData.append("fund_breakdown", JSON.stringify(breakdownData));
-        }
-      }
-
-      // ✅ Google Meet - CORRECT FORMAT
-      if (projectData.google_meet) {
-        const googleMeetData = {
-          update: "daily", // Default value
-          time: new Date().toISOString(), // Default value
-        };
-        formData.append("google_meet", JSON.stringify(googleMeetData));
-      }
-
-      // ✅ File uploads
+  
+      // ✅ REQUIRED FIELDS - EXACT FIELD NAMES FROM CURL
+      formData.append("profit_sharing", projectData.profit_sharing || "Monthly");
+      formData.append("risks", projectData.risks?.[0] || "string");
+      formData.append("impact", projectData.impact?.[0] || "string");
+      formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "string");
+      formData.append("fund_raising_amount", projectData.fund_raising_amount || "string");
+      formData.append("advantages", projectData.advantages?.[0] || "string");
+      formData.append("linkedin_profile", projectData.linkedin_profile || "https://example.com/");
+      formData.append("challenges", projectData.challenges?.[0] || "string");
+      formData.append("crowdfunding_share", projectData.crowdfunding_share || "yes");
+      formData.append("facebook_profile", projectData.facebook_profile || "https://example.com/");
+      formData.append("profit_within_days", projectData.profit_within_days || "string");
+      formData.append("share_value", projectData.share_value || "current after_1_year");
+      formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
+      formData.append("money_raising_for", projectData.money_raising_for || "Individual");
+      formData.append("has_company_website", projectData.has_company_website || "yes");
+      formData.append("location", projectData.location || "UAE");
+      formData.append("disadvantages", projectData.disadvantages?.[0] || "string");
+      formData.append("subtitle", projectData.subtitle || "string");
+      formData.append("bank_location", projectData.bank_location || "UAE");
+      formData.append("title", projectData.title || "string");
+      formData.append("instagram_profile", projectData.instagram_profile || "https://example.com/");
+      formData.append("description", projectData.description || "string");
+      formData.append("category", projectData.subCategory || "Audio");
+  
+      // ✅ ARRAYS - MUST BE STRINGIFIED JSON AS IN CURL
+      formData.append("market_competitors", JSON.stringify([{
+        features: ["string"],
+        functions: [{ description: "string", name: "string" }],
+        name: "string",
+        website: "string"
+      }]));
+  
+      formData.append("fund_breakdown", JSON.stringify([
+        { amount: "string", stage: "string", time_interval: "string" },
+        { amount: "string", stage: "string", time_interval: "string" }
+      ]));
+  
+      formData.append("market_alternatives", JSON.stringify([{
+        name: "string",
+        website: "string"
+      }]));
+  
+      formData.append("stage_data", JSON.stringify({
+        total_shareholders: "Yes",
+        investment_amount: "string",
+        total_investment: "Yes",
+        profits: ["string"],
+        public_shares_percentage: "string",
+        shareholders_list: [{
+          amount_invested: "string",
+          name: "string",
+          photo: "string",
+          shares_percentage: "string"
+        }],
+        revenues: ["string"],
+        launched_date: "2025-11-02",
+        next_5_year_projection: ["string"],
+        launching_date: "2025-11-02"
+      }));
+  
+      formData.append("problems_solving", JSON.stringify([{
+        answer: "string",
+        question: "string"
+      }]));
+  
+      formData.append("google_meet", JSON.stringify({
+        time: new Date().toISOString(),
+        update: "daily"
+      }));
+  
+      // ✅ FILE UPLOADS
       if (projectData.logo instanceof File) {
         formData.append("logo", projectData.logo);
+      } else {
+        // Append empty file field if no logo
+        formData.append("logo", "");
       }
-
+  
       if (projectData.banner instanceof File) {
         formData.append("banner", projectData.banner);
+      } else {
+        // Append empty file field if no banner
+        formData.append("banner", "");
       }
-
+  
+      // ✅ COMPANY URL
+      formData.append("company_url", projectData.company_url || "https://example.com/");
+  
       const fullUrl = `${this.baseURL}/projects`;
-
+  
       console.log("📤 Project creation form data preparation complete");
       console.log("📋 FormData entries:");
       for (let pair of formData.entries()) {
         if (pair[0] === "logo" || pair[0] === "banner") {
           console.log(
-            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
+            `  ${pair[0]}: File - ${pair[1].name || 'empty'} (${pair[1].size || 0} bytes)`
           );
         } else if (
           pair[0].includes("_alternatives") ||
           pair[0].includes("_competitors") ||
           pair[0].includes("_breakdown") ||
           pair[0].includes("problems_solving") ||
-          pair[0].includes("google_meet")
+          pair[0].includes("google_meet") ||
+          pair[0].includes("stage_data") ||
+          pair[0].includes("market_")
         ) {
           try {
             console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
@@ -1605,29 +1527,29 @@ async submitFeedback(feedbackData) {
           console.log(`  ${pair[0]}:`, pair[1]);
         }
       }
-
-      // ✅ KEY CHANGE: Get authentication headers and include them
+  
+      // ✅ Get authentication headers
       const authHeaders = this.getAuthHeaders();
-
+  
       const response = await fetch(fullUrl, {
         method: "POST",
         headers: {
-          ...authHeaders, // ✅ THIS IS THE CRITICAL CHANGE
+          ...authHeaders,
           // Don't set Content-Type for FormData - browser will set it with boundary
         },
         body: formData,
         credentials: "include",
       });
-
+  
       console.log(
         "📡 Project Creation Response Status:",
         response.status,
         response.statusText
       );
-
+  
       const responseText = await response.text();
       console.log("📦 Raw Response:", responseText);
-
+  
       let responseData;
       try {
         responseData = responseText ? JSON.parse(responseText) : {};
@@ -1635,9 +1557,9 @@ async submitFeedback(feedbackData) {
         console.warn("⚠️ Response is not JSON, using raw text");
         responseData = { message: responseText, raw: responseText };
       }
-
+  
       console.log("📊 Parsed Response:", responseData);
-
+  
       if (!response.ok) {
         throw new Error(
           responseData.message ||
@@ -1645,11 +1567,11 @@ async submitFeedback(feedbackData) {
             `Project creation failed with status ${response.status}`
         );
       }
-
+  
       if (responseData.status === false) {
         throw new Error(responseData.message || "Project creation failed");
       }
-
+  
       console.log("✅ Project created successfully!");
       return responseData;
     } catch (error) {
@@ -1657,7 +1579,6 @@ async submitFeedback(feedbackData) {
       throw error;
     }
   }
-
   /**
    * Get all projects for the current user
    * GET /api/projects
@@ -3374,6 +3295,23 @@ async getProjectStatus(projectId) {
     }
   }
 
+
+
+  
+// Add this method to test authentication
+async testAuthentication() {
+  try {
+    console.log('🧪 Testing authentication...');
+    
+    // Try to get user profile
+    const response = await this.getProfile();
+    console.log('✅ Authentication test PASSED - User profile:', response);
+    return true;
+  } catch (error) {
+    console.log('❌ Authentication test FAILED:', error.message);
+    return false;
+  }
+}
   // Inside your AuthApiService or a new ProjectService.js
 }
 

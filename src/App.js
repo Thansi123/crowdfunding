@@ -58,8 +58,9 @@ import QuickStats from "./Pages/QuickStats.js";
 import ErrorPage from "./components/ErrorPage.jsx";
 import Withdrawal from "./Pages/Withdrawal.js";
 
+
 function App() {
-  
+
   return (
     <AlertProvider>
       <Router>
@@ -94,6 +95,8 @@ function App() {
             <Route path="/invest" element={<Invest />} />
             <Route path="/why-invest" element={<WhyInvest />} />
             <Route path="/why-founders" element={<WhyFounders />} />
+
+
 
             {/* ✅ Protected Routes */}
             <Route
@@ -133,6 +136,10 @@ function App() {
               }
             />
 
+
+
+           
+
             <Route path="/admin-panel" element={<AdminPanel />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/behavior-report" element={<BehaviorReport />} />
@@ -152,7 +159,7 @@ function App() {
             <Route path="/copyright" element={<Copyright />} />
             <Route path="/scam-alert" element={<ScamAlert />} />
             <Route path="/risk-policy" element={<RiskPolicy />} />
-            <Route path="*" element ={<ErrorPage/>}/>
+            <Route path="*" element={<ErrorPage />} />
 
             {/* Stage Routes (dynamic) */}
             <Route path="/stage/:stageId" element={<StagePage />} />

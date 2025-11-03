@@ -306,34 +306,38 @@ function Signup() {
   }, [otpTimer]);
 
   // Simple DOB validation
-  const validateDOBClientSide = (dob) => {
-    if (!dob) return { isValid: false, message: 'Date of birth is required' };
+// Simplified DOB validation - Trust the API
+const validateDOBClientSide = (dob) => {
+  if (!dob) return { isValid: false, message: 'Date of birth is required' };
 
-    const birthDate = new Date(dob);
-    const today = new Date();
+  console.log('📅 Validating DOB client-side:', dob);
 
-    if (isNaN(birthDate.getTime())) {
-      return { isValid: false, message: 'Invalid date' };
-    }
+  // Basic format check
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+    return { isValid: false, message: 'Please use YYYY-MM-DD format or select from date picker' };
+  }
 
-    if (birthDate > today) {
-      return { isValid: false, message: 'Date cannot be in future' };
-    }
+  const birthDate = new Date(dob);
+  const today = new Date();
 
-    let age = today.getFullYear() - birthDate.getFullYear();
+  if (isNaN(birthDate.getTime())) {
+    return { isValid: false, message: 'Invalid date' };
+  }
 
-    // Adjust age if birthday hasn't occurred this year
-    if (today.getMonth() < birthDate.getMonth() ||
-      (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
+  if (birthDate > today) {
+    return { isValid: false, message: 'Date cannot be in future' };
+  }
 
-    if (age < 18) {
-      return { isValid: false, message: `Must be 18 years or older. Current age: ${age}` };
-    }
+  // Very basic age check - let API handle the exact validation
+  const age = today.getFullYear() - birthDate.getFullYear();
+  
+  if (age < 13) { // Just catch obviously wrong dates
+    return { isValid: false, message: 'Please check your date of birth' };
+  }
 
-    return { isValid: true, message: '' };
-  };
+  // If basic checks pass, trust the API for exact age validation
+  return { isValid: true, message: '' };
+};
 
   // Enhanced phone validation - All countries except Israel
   const validatePhoneClientSide = (phone, countryCode) => {
@@ -946,8 +950,14 @@ function Signup() {
   
     console.log('🚀 Starting form submission...');
   
-    // Basic form validation
+    // Basic form validation (remove strict DOB validation here)
     const basicErrors = validateForm();
+    
+    // Remove DOB error from basic validation - let API handle it
+    if (basicErrors.dob) {
+      delete basicErrors.dob;
+    }
+    
     if (Object.keys(basicErrors).length > 0) {
       console.log('❌ Form validation failed:', basicErrors);
       setErrors(basicErrors);
@@ -955,102 +965,64 @@ function Signup() {
       return;
     }
   
+    // Don't run client-side DOB validation - trust the API
+    const validationResults = await Promise.allSettled([
+      // Remove validateDOB() from here
+      validatePhone(),
+    ]);
+  
+    // Just check if DOB is provided
+    if (!formData.dob) {
+      setErrors(prev => ({ ...prev, dob: 'Date of birth is required' }));
+      setIsSubmitting(false);
+      return;
+    }
+  
+    // Proceed with registration...
     try {
-      // Run validations but don't block on API failures
-      const validationResults = await Promise.allSettled([
-        validateDOB(),
-        validatePhone(),
-      ]);
+      const cleanPhone = formData.mobile.replace(/\D/g, '');
+      const countryCodeWithoutPlus = formData.countryCode.replace('+', '');
+      const fullMobileNumber = countryCodeWithoutPlus + cleanPhone;
   
-      console.log('📊 Validation results:', validationResults);
+      const registrationData = {
+        user_type: formData.userType,
+        full_name: formData.fullName.trim(),
+        dob: formData.dob, // Use as-is, API expects YYYY-MM-DD
+        gender: formData.gender,
+        nationality: formData.nationality.trim(),
+        country: formData.country,
+        country_phone_code: formData.countryCode,
+        mobile: formData.mobile.replace(/\D/g, '').replace(/^0+/, ''),
+        email: formData.email.trim(),
+        password: formData.password,
+        residency_type: formData.residencyType || "Resident",
+        profilePhoto: formData.profilePhoto
+      };
   
-      // Check if client-side validations pass
-      const dobClientValid = validateDOBClientSide(formData.dob).isValid;
-      const phoneClientValid = validatePhoneClientSide(formData.mobile, formData.countryCode).isValid;
+      console.log('✅ Proceeding with registration. Data:', registrationData);
   
-      console.log('✅ Client-side DOB valid:', dobClientValid);
-      console.log('✅ Client-side Phone valid:', phoneClientValid);
-  
-      if (dobClientValid && phoneClientValid) {
-        const cleanPhone = formData.mobile.replace(/\D/g, '');
-        const countryCodeWithoutPlus = formData.countryCode.replace('+', '');
-        const fullMobileNumber = countryCodeWithoutPlus + cleanPhone;
-  
-        const registrationData = {
-          user_type: formData.userType,
-          full_name: formData.fullName.trim(),
-          dob: formatDateToYYYYMMDD(formData.dob),
-          gender: formData.gender,
-          nationality: formData.nationality.trim(),
-          country: formData.country,
-          country_phone_code: formData.countryCode,
-          mobile: formData.mobile.replace(/\D/g, '').replace(/^0+/, ''),
-          email: formData.email.trim(),
-          password: formData.password,
-          residency_type: formData.residencyType || "Resident",
-          profilePhoto: formData.profilePhoto
-        };
-  
-        console.log('🔍 DEBUG Complete Registration Payload:', {
-          ...registrationData,
-          profilePhoto: formData.profilePhoto ? `File: ${formData.profilePhoto.name}` : 'No file'
-        });
-  
-        console.log('✅ Proceeding with registration. Data:', registrationData);
-  
-        // Try registration
-        try {
-          const registrationResult = await AuthApiService.register(registrationData);
-          console.log('🎉 Registration successful:', registrationResult);
-          
-          // ✅ Clear verification data after successful registration
-          sessionStorage.removeItem('email_verified');
-          sessionStorage.removeItem('verified_email');
-          
-          alert("Signup successful! Your account has been created.");
-          navigate('/login');
-        } catch (regError) {
-          console.error('💥 Registration API failed:', regError);
-  
-          // ✅ SPECIFIC HANDLING FOR EMAIL VERIFICATION ERROR
-          if (regError.message.includes('EMAIL_VERIFICATION_REQUIRED') || 
-              regError.message.includes('email not verified') || 
-              regError.message.includes('verification')) {
-            
-            setSubmitError('Email verification required. Please complete OTP verification first.');
-            
-            // Reset to verification step
-            setVerificationStep(1);
-            setEmailVerified(false);
-            setOtpSent(false);
-            
-            // Clear any stored verification data
-            sessionStorage.removeItem('email_verified');
-            sessionStorage.removeItem('verified_email');
-            
-          } else if (regError.message.includes('500') || regError.message.includes('Internal Server Error')) {
-            setSubmitError('Registration service is temporarily unavailable. Please try again in a few minutes.');
-          } else if (regError.message.includes('already exists') || regError.message.includes('duplicate')) {
-            setSubmitError('This email or phone number is already registered. Please use different credentials.');
-          } else if (regError.message.includes('residency_type')) {
-            setSubmitError('Residency type is required. Please contact support.');
-          } else {
-            setSubmitError(regError.message || 'Registration failed. Please check your information and try again.');
-          }
-        }
-  
+      const registrationResult = await AuthApiService.register(registrationData);
+      console.log('🎉 Registration successful:', registrationResult);
+      
+      localStorage.removeItem('email_verified');
+      localStorage.removeItem('verified_email');
+      
+      alert("Signup successful! Your account has been created.");
+      navigate('/login');
+      
+    } catch (regError) {
+      console.error('💥 Registration API failed:', regError);
+      
+      // Handle specific API errors
+      if (regError.message.includes('age') || regError.message.includes('18')) {
+        setErrors(prev => ({ ...prev, dob: 'Must be 18 years or older' }));
       } else {
-        console.log('❌ Client-side validations failed');
-        setSubmitError('Please fix the validation errors before submitting.');
+        setSubmitError(regError.message || 'Registration failed. Please check your information.');
       }
-    } catch (error) {
-      console.error('💥 Unexpected error:', error);
-      setSubmitError('An unexpected error occurred. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
-  
   const ValidationIcon = ({ field }) => {
     const status = validationStates[field];
 

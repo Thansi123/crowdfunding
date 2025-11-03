@@ -141,7 +141,7 @@ const WhyInvest = () => {
     {
       title: "Earn Real Profits",
       description:
-        "Get 10-20%+ returns as projects succeed, far outpacing low interest rates and UAE's 1.6% avg. inflation.",
+        "Get 10-20%+ returns as projects succeed,  UAE's 1.6% avg. inflation.",
       icon: "💰",
       gradient: "from-green-400 to-emerald-500",
     },
@@ -216,11 +216,10 @@ const WhyInvest = () => {
               const element = document.getElementById(section);
               element?.scrollIntoView({ behavior: "smooth" });
             }}
-            className={`w-3 h-3 rounded-full transition-all duration-300 ${
-              activeSection === section
+            className={`w-3 h-3 rounded-full transition-all duration-300 ${activeSection === section
                 ? "bg-teal-500 scale-125"
                 : "bg-gray-300 hover:bg-teal-400"
-            }`}
+              }`}
           />
         ))}
       </div>
@@ -244,11 +243,10 @@ const WhyInvest = () => {
                   <a
                     key={item}
                     href={`${item.toLowerCase().replace(" ", "-")}.html`}
-                    className={`font-semibold transition-all duration-300 hover:text-teal-600 ${
-                      item === "Why Invest"
+                    className={`font-semibold transition-all duration-300 hover:text-teal-600 ${item === "Why Invest"
                         ? "text-teal-600 border-b-2 border-teal-600"
                         : "text-gray-700"
-                    }`}
+                      }`}
                   >
                     {item}
                   </a>
@@ -301,7 +299,7 @@ const WhyInvest = () => {
             <p className="text-xl md:text-2xl text-gray-200 mb-8 max-w-3xl mx-auto leading-relaxed">
               In the UAE, prices for food, rent, and fuel have risen{" "}
               <span className="font-bold text-teal-300">~30% since 2000</span>.
-              Savings and low interest rates (2-4%) can't keep up. With Eternal
+              Savings can't keep up. With Eternal
               Shares, invest in trusted projects, earn real profits, and live a
               life of financial freedom!
             </p>
@@ -317,26 +315,30 @@ const WhyInvest = () => {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-2xl mx-auto">
-              {[
-                { number: "30%", label: "UAE Inflation Since 2000" },
-                { number: "10-20%+", label: "Average Returns" },
-                { number: "2-4%", label: "Bank Interest Rates" },
-                { number: "100+", label: "Successful Projects" },
-              ].map((stat, index) => (
-                <div
-                  key={index}
-                  className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 hover:bg-white/20 transition-all duration-300"
-                >
-                  <div className="text-2xl md:text-3xl font-bold text-teal-300">
-                    {stat.number}
+            {/* Stats - Improved Centering */}
+            <div className="flex justify-center mb-12">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                {[
+                  { number: "30%", label: "UAE Inflation Since 2000" },
+                  { number: "10-20%+", label: "Average Returns" },
+                  { number: "100+", label: "Successful Projects" },
+                ].map((stat, index) => (
+                  <div
+                    key={index}
+                    className="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105 transform text-center"
+                  >
+                    <div className="text-2xl md:text-3xl font-bold text-teal-300 mb-2">
+                      {stat.number}
+                    </div>
+                    <div className="text-sm md:text-base text-gray-300 leading-tight">
+                      {stat.label}
+                    </div>
                   </div>
-                  <div className="text-sm text-gray-300">{stat.label}</div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+      </div>
       </section>
 
       {/* Inflation Timeline Section */}
@@ -368,15 +370,13 @@ const WhyInvest = () => {
             {inflationData.map((item, index) => (
               <div
                 key={index}
-                className={`relative flex items-center mb-12 ${
-                  index % 2 === 0 ? "lg:flex-row" : "lg:flex-row-reverse"
-                }`}
+                className={`relative flex items-center mb-12 ${index % 2 === 0 ? "lg:flex-row" : "lg:flex-row-reverse"
+                  }`}
               >
                 {/* Content Card */}
                 <div
-                  className={`w-full lg:w-5/12 transform transition-all duration-500 hover:scale-105 ${
-                    index % 2 === 0 ? "lg:pr-8" : "lg:pl-8"
-                  }`}
+                  className={`w-full lg:w-5/12 transform transition-all duration-500 hover:scale-105 ${index % 2 === 0 ? "lg:pr-8" : "lg:pl-8"
+                    }`}
                 >
                   <div className="bg-white rounded-2xl p-6 shadow-2xl border border-gray-100 hover:shadow-3xl transition-all duration-300">
                     <div className="flex items-center justify-between mb-4">
@@ -386,15 +386,14 @@ const WhyInvest = () => {
                         {item.year}
                       </div>
                       <div
-                        className={`text-2xl font-bold ${
-                          item.inflation === "+30%"
+                        className={`text-2xl font-bold ${item.inflation === "+30%"
                             ? "text-red-500"
                             : item.inflation === "+22%"
-                            ? "text-orange-500"
-                            : item.inflation === "+17%"
-                            ? "text-yellow-500"
-                            : "text-green-500"
-                        }`}
+                              ? "text-orange-500"
+                              : item.inflation === "+17%"
+                                ? "text-yellow-500"
+                                : "text-green-500"
+                          }`}
                       >
                         {item.inflation}
                       </div>
@@ -434,7 +433,7 @@ const WhyInvest = () => {
               </span>
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              UAE savings & deposits with 2-4% interest rates can't match 1.6%
+              UAE savings & deposits can't match 1.6%
               avg. inflation (rising to 3-5% peaks). Your money loses ~30% value
               since 2000!
             </p>
@@ -551,8 +550,7 @@ const WhyInvest = () => {
                 </h3>
               </div>
               <p className="text-red-700 leading-relaxed">
-                Low interest rates (2-4%) lose to UAE inflation's 1.6-5% yearly
-                rises. Your savings shrink, limiting your life.
+                Your savings shrink, limiting your life.
               </p>
             </div>
 
