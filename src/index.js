@@ -10,7 +10,7 @@ const API_BASE_URL =
   process.env.REACT_APP_BACKEND_URL &&
   process.env.REACT_APP_BACKEND_URL.trim() !== ""
     ? `${process.env.REACT_APP_BACKEND_URL}/api`
-    : "https://eternalshares.7x7ae.com/api";
+    : "https://connects.eternalshares.com/api";
 
 axios.defaults.baseURL = API_BASE_URL;
 axios.defaults.withCredentials = true;

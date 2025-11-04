@@ -1,10 +1,9 @@
-import axios from "axios";
 
 // src/api/AuthApiService.js
 const API_BASE_URL =
   process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== ""
     ? process.env.REACT_APP_API_URL
-    : "https://eternalshares.7x7ae.com/api";
+    : "https://connects.eternalshares.com/api";
 const API_KEY = process.env.REACT_APP_X_API_KEY;
 
 class AuthApiService {
@@ -2169,97 +2168,7 @@ async getProjectStatus(projectId) {
   /**
    * Get complete project view from investor dashboard
    * GET /api/investor/project/{project_id}
-   */
-  async getInvestorProject(projectId) {
-    try {
-      console.log("📋 Fetching investor project view:", projectId);
-
-      const normalizedEndpoint = `/investor/project/${projectId}`;
-      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-
-      console.log("🔗 Investor Project Request URL:", fullUrl);
-
-      // Get authentication headers
-      const authHeaders = this.getAuthHeaders();
-      authHeaders["Content-Type"] = "application/json";
-
-      const response = await fetch(fullUrl, {
-        method: "GET",
-        headers: authHeaders,
-        credentials: "include",
-      });
-
-      console.log(
-        "📡 Investor Project Response Status:",
-        response.status,
-        response.statusText
-      );
-
-      const responseText = await response.text();
-      console.log("📦 Raw Investor Project Response:", responseText);
-
-      let responseData;
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch (parseError) {
-        console.warn(
-          "⚠️ Investor Project response is not JSON, using raw text"
-        );
-        responseData = { message: responseText, raw: responseText };
-      }
-
-      console.log("📊 Parsed Investor Project Response:", responseData);
-
-      // Handle specific response codes
-      if (response.status === 400) {
-        throw new Error(responseData.message || "Missing project_id parameter");
-      }
-
-      if (response.status === 404) {
-        throw new Error(
-          responseData.message || "Project not found in investor dashboard"
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          responseData.message ||
-            responseData.error ||
-            `Project request failed with status ${response.status}`
-        );
-      }
-
-      console.log("✅ Investor project fetched successfully");
-      return responseData;
-    } catch (error) {
-      console.error("❌ Failed to fetch investor project:", error);
-
-      // Provide user-friendly error messages
-      if (
-        error.message.includes("Missing project_id") ||
-        error.message.includes("400")
-      ) {
-        throw new Error("Project ID is required to fetch project details.");
-      } else if (
-        error.message.includes("Project not found") ||
-        error.message.includes("404")
-      ) {
-        throw new Error("Project not found in your dashboard.");
-      } else if (
-        error.message.includes("NetworkError") ||
-        error.message.includes("Failed to fetch")
-      ) {
-        throw new Error(
-          "Network connection failed. Please check your internet connection."
-        );
-      } else {
-        throw new Error(
-          error.message || "Failed to fetch project details. Please try again."
-        );
-      }
-    }
-  }
-  /**
+   
    * Add project to investor dashboard
    * GET /api/investor/add_project?project_id={project_id}
    */
@@ -2382,11 +2291,7 @@ async getProjectStatus(projectId) {
         credentials: "include",
       });
 
-      console.log(
-        "📡 Dashboard Response Status:",
-        response.status,
-        response.statusText
-      );
+  
 
       const responseText = await response.text();
       console.log("📦 Raw Dashboard Response:", responseText);
@@ -3295,23 +3200,191 @@ async getProjectStatus(projectId) {
     }
   }
 
-
-
-  
-// Add this method to test authentication
-async testAuthentication() {
+  async getTransactionsByEmail(fromDate = '', toDate = '') {
   try {
-    console.log('🧪 Testing authentication...');
-    
-    // Try to get user profile
-    const response = await this.getProfile();
-    console.log('✅ Authentication test PASSED - User profile:', response);
-    return true;
+    console.log('📊 Fetching transactions by email...');
+
+    const userData = sessionStorage.getItem('user');
+    const userEmail = userData ? JSON.parse(userData).email : null;
+
+    if (!userEmail) {
+      throw new Error('User email not found. Please log in again.');
+    }
+
+    const normalizedEndpoint = '/investor/transactions/email';
+    let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    // Add query parameters if provided
+    const params = new URLSearchParams();
+    if (fromDate) params.append('from_date', fromDate);
+    if (toDate) params.append('to_date', toDate);
+
+    if (params.toString()) {
+      fullUrl += `?${params.toString()}`;
+    }
+
+    console.log('🔗 Transactions Request URL:', fullUrl);
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    console.log('📡 Transactions Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Transactions response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Transactions Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+          `Transactions request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Transactions request failed');
+    }
+
+    console.log('✅ Transactions fetched successfully');
+    return responseData;
   } catch (error) {
-    console.log('❌ Authentication test FAILED:', error.message);
-    return false;
+    console.error('❌ Failed to fetch transactions:', error);
+
+    if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else if (
+      error.message.includes('401') ||
+      error.message.includes('unauthorized')
+    ) {
+      throw new Error('Please log in again to access transactions.');
+    } else {
+      throw new Error(
+        error.message || 'Failed to load transactions. Please try again.'
+      );
+    }
   }
 }
+
+/**
+ * Get transactions for a specific project with optional date filters
+ * GET /api/investor/transactions/project?project_id={id}&from_date=YYYY-MM-DD&to_date=YYYY-MM-DD
+ */
+async getTransactionsByProject(projectId, fromDate = '', toDate = '') {
+  try {
+    console.log('📊 Fetching project transactions...', projectId);
+
+    if (!projectId) {
+      throw new Error('Project ID is required');
+    }
+
+    const normalizedEndpoint = '/investor/transactions/project';
+    let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    // Add query parameters
+    const params = new URLSearchParams();
+    params.append('project_id', projectId);
+    if (fromDate) params.append('from_date', fromDate);
+    if (toDate) params.append('to_date', toDate);
+
+    fullUrl += `?${params.toString()}`;
+
+    console.log('🔗 Project Transactions Request URL:', fullUrl);
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    console.log('📡 Project Transactions Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Project Transactions response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Project Transactions Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 400) {
+      throw new Error(responseData.message || 'Missing project_id parameter');
+    }
+
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Project not found');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+          `Project transactions request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(
+        responseData.message || 'Project transactions request failed'
+      );
+    }
+
+    console.log('✅ Project transactions fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch project transactions:', error);
+
+    if (
+      error.message.includes('Missing project_id') ||
+      error.message.includes('400')
+    ) {
+      throw new Error('Project ID is required to fetch transactions.');
+    } else if (
+      error.message.includes('Project not found') ||
+      error.message.includes('404')
+    ) {
+      throw new Error('Project not found. Please check the project ID.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message ||
+          'Failed to load project transactions. Please try again.'
+      );
+    }
+  }
+}
+
   // Inside your AuthApiService or a new ProjectService.js
 }
 
