@@ -248,7 +248,6 @@ function ProjectDetails() {
     const fetchProjectDetails = async () => {
       try {
         const response = await axios.get(`/projects/${id}`);
-        console.log("savad", response.data.project);
         setProject(response.data.project);
         setLoading(false);
       } catch (error) {
@@ -792,6 +791,29 @@ function ProjectDetails() {
                 </div>
               )}
 
+               {/* Problems Solving */}
+            {project.problems_solving && project.problems_solving.length > 0 && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <AlertTriangle className="text-orange-600" />
+                  Problems We Solve
+                </h2>
+                <div className="space-y-4">
+                  {project.problems_solving.map((problem, index) => (
+                    <div
+                      key={index}
+                      className="bg-orange-50 p-4 rounded-lg border border-orange-200"
+                    >
+                      <p className="font-semibold text-gray-800 mb-2">
+                        {problem.question}
+                      </p>
+                      <p className="text-gray-700">{problem.answer}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
               {/* Updates */}
               {project.google_meet && (
                 <div className="mb-6">
@@ -1011,28 +1033,7 @@ function ProjectDetails() {
               </div>
             )}
 
-            {/* Problems Solving */}
-            {project.problems_solving && project.problems_solving.length > 0 && (
-              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
-                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <AlertTriangle className="text-orange-600" />
-                  Problems We Solve
-                </h2>
-                <div className="space-y-4">
-                  {project.problems_solving.map((problem, index) => (
-                    <div
-                      key={index}
-                      className="bg-orange-50 p-4 rounded-lg border border-orange-200"
-                    >
-                      <p className="font-semibold text-gray-800 mb-2">
-                        {problem.question}
-                      </p>
-                      <p className="text-gray-700">{problem.answer}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+           
           </div>
 
           {/* Sidebar */}

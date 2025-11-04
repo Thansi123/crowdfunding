@@ -540,7 +540,6 @@ const InvestorDashboard = () => {
         credentials: "include",
       });
 
-      console.log("transaction response savad:", response);
 
       const responseText = await response.text();
       let responseData;
@@ -617,7 +616,6 @@ const InvestorDashboard = () => {
         credentials: "include",
       });
 
-      console.log("transaction savad Response Status:", response);
 
       const responseText = await response.text();
       let responseData;
@@ -2891,491 +2889,579 @@ const InvestorDashboard = () => {
 
             {/* Profits Section */}
 
-            {activeTab === "profits" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-6 text-gray-800">
-                    Transaction History
-                  </h2>
+           {activeTab === "profits" && (
+  <div className="space-y-6 animate-fade-in">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h2 className="text-2xl font-bold mb-6 text-gray-800">
+        Transaction History
+      </h2>
 
-                  {/* Tab Selection */}
-                  <div className="mb-6 border-b border-gray-200">
-                    <div className="flex space-x-4">
-                      <button
-                        onClick={() => setTransactionView("all")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "all"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
-                      >
-                        All Transactions
-                      </button>
-                      <button
-                        onClick={() => setTransactionView("by-project")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "by-project"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
-                      >
-                        By Project
-                      </button>
-                    </div>
-                  </div>
+      {/* Tab Selection */}
+      <div className="mb-6 border-b border-gray-200">
+        <div className="flex space-x-4">
+          <button
+            onClick={() => setTransactionView("all")}
+            className={`pb-3 px-4 font-medium transition-colors ${
+              transactionView === "all"
+                ? "border-b-2 border-yellow-500 text-yellow-600"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            All Transactions
+          </button>
+          <button
+            onClick={() => setTransactionView("by-project")}
+            className={`pb-3 px-4 font-medium transition-colors ${
+              transactionView === "by-project"
+                ? "border-b-2 border-yellow-500 text-yellow-600"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            By Project
+          </button>
+        </div>
+      </div>
 
-                  {/* All Transactions View */}
-                  {transactionView === "all" && (
-                    <div className="space-y-4">
-                      {/* Date Filters */}
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                        <h3 className="font-semibold text-gray-700 mb-3">
-                          Filter by Date
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              From Date
-                            </label>
-                            <input
-                              type="date"
-                              value={allTransactionsFilters.fromDate}
-                              onChange={(e) =>
-                                setAllTransactionsFilters((prev) => ({
-                                  ...prev,
-                                  fromDate: e.target.value,
-                                }))
-                              }
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              To Date
-                            </label>
-                            <input
-                              type="date"
-                              value={allTransactionsFilters.toDate}
-                              onChange={(e) =>
-                                setAllTransactionsFilters((prev) => ({
-                                  ...prev,
-                                  toDate: e.target.value,
-                                }))
-                              }
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                          </div>
-                          <div className="flex items-end">
-                            <button
-                              onClick={fetchAllTransactions}
-                              disabled={allTransactionsData.loading}
-                              className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-                            >
-                              {allTransactionsData.loading ? (
-                                <>
-                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                  Loading...
-                                </>
-                              ) : (
-                                "Apply Filter"
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Transactions Table */}
-                      <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
-                        {allTransactionsData.loading ? (
-                          <div className="text-center py-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                            <p className="text-gray-600">
-                              Loading transactions...
-                            </p>
-                          </div>
-                        ) : allTransactionsData.error ? (
-                          <div className="text-center py-8 text-red-600">
-                            <p>{allTransactionsData.error}</p>
-                            <button
-                              onClick={fetchAllTransactions}
-                              className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
-                            >
-                              Retry
-                            </button>
-                          </div>
-                        ) : !allTransactionsData.data?.transactions ||
-                          allTransactionsData.data.transactions.length === 0 ? (
-                          <div className="text-center py-8 text-gray-500">
-                            <FileText
-                              size={40}
-                              className="mx-auto mb-2 text-gray-300"
-                            />
-                            <p>No transactions found</p>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                              <table className="w-full">
-                                <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
-                                  <tr>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Date
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Type
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Amount (AED)
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Project
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {allTransactionsData.data.transactions.map(
-                                    (transaction) => (
-                                      <tr
-                                        key={transaction.id}
-                                        className="border-b border-gray-100 hover:bg-white transition-colors"
-                                      >
-                                        <td className="p-4 text-gray-700 text-sm">
-                                          {new Date(
-                                            transaction.date
-                                          ).toLocaleDateString("en-GB", {
-                                            year: "numeric",
-                                            month: "short",
-                                            day: "numeric",
-                                          })}
-                                        </td>
-                                        <td className="p-4 text-sm">
-                                          <span
-                                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                              transaction.type ===
-                                              "Profit Withdrawal"
-                                                ? "bg-green-100 text-green-700"
-                                                : "bg-blue-100 text-blue-700"
-                                            }`}
-                                          >
-                                            {transaction.type}
-                                          </span>
-                                        </td>
-                                        <td
-                                          className={`p-4 font-semibold text-sm ${
-                                            transaction.amount >= 0
-                                              ? "text-green-600"
-                                              : "text-blue-600"
-                                          }`}
-                                        >
-                                          {transaction.amount >= 0 ? "+" : ""}
-                                          {transaction.amount.toLocaleString()}
-                                        </td>
-                                        <td className="p-4 text-gray-700 text-sm">
-                                          {transaction.project_name || "N/A"}
-                                        </td>
-                                      </tr>
-                                    )
-                                  )}
-                                </tbody>
-                              </table>
-                            </div>
-
-                            {/* Summary Stats */}
-                            <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Total Transactions
-                                </div>
-                                <div className="text-lg font-bold text-gray-800">
-                                  {allTransactionsData.data.transactions.length}
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Total Credits
-                                </div>
-                                <div className="text-lg font-bold text-green-600">
-                                  AED{" "}
-                                  {allTransactionsData.data.transactions
-                                    .filter((t) => t.amount >= 0)
-                                    .reduce((sum, t) => sum + t.amount, 0)
-                                    .toLocaleString()}
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Total Debits
-                                </div>
-                                <div className="text-lg font-bold text-blue-600">
-                                  AED{" "}
-                                  {Math.abs(
-                                    allTransactionsData.data.transactions
-                                      .filter((t) => t.amount < 0)
-                                      .reduce((sum, t) => sum + t.amount, 0)
-                                  ).toLocaleString()}
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* By Project View */}
-                  {transactionView === "by-project" && (
-                    <div className="space-y-4">
-                      {/* Project & Date Filters */}
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                        <h3 className="font-semibold text-gray-700 mb-3">
-                          Filter by Project & Date
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              Select Project
-                            </label>
-                            <select
-                              value={projectTransactionsFilters.projectId}
-                              onChange={(e) =>
-                                setProjectTransactionsFilters((prev) => ({
-                                  ...prev,
-                                  projectId: e.target.value,
-                                }))
-                              }
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            >
-                              <option value="">Choose a project...</option>
-                              {investments.map((inv) => (
-                                <option key={inv.id} value={inv.id}>
-                                  {inv.projectName}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              From Date
-                            </label>
-                            <input
-                              type="date"
-                              value={projectTransactionsFilters.fromDate}
-                              onChange={(e) =>
-                                setProjectTransactionsFilters((prev) => ({
-                                  ...prev,
-                                  fromDate: e.target.value,
-                                }))
-                              }
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-1">
-                              To Date
-                            </label>
-                            <input
-                              type="date"
-                              value={projectTransactionsFilters.toDate}
-                              onChange={(e) =>
-                                setProjectTransactionsFilters((prev) => ({
-                                  ...prev,
-                                  toDate: e.target.value,
-                                }))
-                              }
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                          </div>
-                          <div className="flex items-end">
-                            <button
-                              onClick={fetchProjectTransactions}
-                              disabled={
-                                projectTransactionsData.loading ||
-                                !projectTransactionsFilters.projectId
-                              }
-                              className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-                            >
-                              {projectTransactionsData.loading ? (
-                                <>
-                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                  Loading...
-                                </>
-                              ) : (
-                                "Apply Filter"
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Project Transactions Table */}
-                      <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
-                        {projectTransactionsData.loading ? (
-                          <div className="text-center py-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                            <p className="text-gray-600">
-                              Loading project transactions...
-                            </p>
-                          </div>
-                        ) : projectTransactionsData.error ? (
-                          <div className="text-center py-8 text-red-600">
-                            <p>{projectTransactionsData.error}</p>
-                            <button
-                              onClick={fetchProjectTransactions}
-                              className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
-                            >
-                              Retry
-                            </button>
-                          </div>
-                        ) : !projectTransactionsFilters.projectId ? (
-                          <div className="text-center py-8 text-gray-500">
-                            <Target
-                              size={40}
-                              className="mx-auto mb-2 text-gray-300"
-                            />
-                            <p>Please select a project to view transactions</p>
-                          </div>
-                        ) : !projectTransactionsData.data?.transactions ||
-                          projectTransactionsData.data.transactions.length ===
-                            0 ? (
-                          <div className="text-center py-8 text-gray-500">
-                            <FileText
-                              size={40}
-                              className="mx-auto mb-2 text-gray-300"
-                            />
-                            <p>No transactions found for this project</p>
-                          </div>
-                        ) : (
-                          <>
-                            {/* Project Header */}
-                            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 text-white">
-                              <h3 className="text-lg font-semibold">
-                                {projectTransactionsData.data.project_name ||
-                                  investments.find(
-                                    (i) =>
-                                      i.id ===
-                                      projectTransactionsFilters.projectId
-                                  )?.projectName}
-                              </h3>
-                              <p className="text-sm text-blue-100">
-                                Transaction History
-                              </p>
-                            </div>
-
-                            <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                              <table className="w-full">
-                                <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
-                                  <tr>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Date
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Type
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Amount (AED)
-                                    </th>
-                                    <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                                      Status
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {projectTransactionsData.data.transactions.map(
-                                    (transaction) => (
-                                      <tr
-                                        key={transaction.id}
-                                        className="border-b border-gray-100 hover:bg-white transition-colors"
-                                      >
-                                        <td className="p-4 text-gray-700 text-sm">
-                                          {new Date(
-                                            transaction.date
-                                          ).toLocaleDateString("en-GB", {
-                                            year: "numeric",
-                                            month: "short",
-                                            day: "numeric",
-                                          })}
-                                        </td>
-                                        <td className="p-4 text-sm">
-                                          <span
-                                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                              transaction.type ===
-                                              "Profit Withdrawal"
-                                                ? "bg-green-100 text-green-700"
-                                                : "bg-blue-100 text-blue-700"
-                                            }`}
-                                          >
-                                            {transaction.type}
-                                          </span>
-                                        </td>
-                                        <td
-                                          className={`p-4 font-semibold text-sm ${
-                                            transaction.amount >= 0
-                                              ? "text-green-600"
-                                              : "text-blue-600"
-                                          }`}
-                                        >
-                                          {transaction.amount >= 0 ? "+" : ""}
-                                          {transaction.amount.toLocaleString()}
-                                        </td>
-                                        <td className="p-4 text-sm">
-                                          <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
-                                            Completed
-                                          </span>
-                                        </td>
-                                      </tr>
-                                    )
-                                  )}
-                                </tbody>
-                              </table>
-                            </div>
-
-                            {/* Project Summary */}
-                            <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Transactions
-                                </div>
-                                <div className="text-lg font-bold text-gray-800">
-                                  {
-                                    projectTransactionsData.data.transactions
-                                      .length
-                                  }
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Total Credits
-                                </div>
-                                <div className="text-lg font-bold text-green-600">
-                                  AED{" "}
-                                  {projectTransactionsData.data.transactions
-                                    .filter((t) => t.amount >= 0)
-                                    .reduce((sum, t) => sum + t.amount, 0)
-                                    .toLocaleString()}
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-sm text-gray-600">
-                                  Total Debits
-                                </div>
-                                <div className="text-lg font-bold text-blue-600">
-                                  AED{" "}
-                                  {Math.abs(
-                                    projectTransactionsData.data.transactions
-                                      .filter((t) => t.amount < 0)
-                                      .reduce((sum, t) => sum + t.amount, 0)
-                                  ).toLocaleString()}
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
+      {/* All Transactions View */}
+      {transactionView === "all" && (
+        <div className="space-y-4">
+          {/* Date Filters */}
+          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+            <h3 className="font-semibold text-gray-700 mb-3">
+              Filter by Date
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-sm text-gray-600 mb-1">
+                  From Date
+                </label>
+                <input
+                  type="date"
+                  value={allTransactionsFilters.fromDate}
+                  onChange={(e) =>
+                    setAllTransactionsFilters((prev) => ({
+                      ...prev,
+                      fromDate: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                />
               </div>
-            )}
+              <div>
+                <label className="block text-sm text-gray-600 mb-1">
+                  To Date
+                </label>
+                <input
+                  type="date"
+                  value={allTransactionsFilters.toDate}
+                  onChange={(e) =>
+                    setAllTransactionsFilters((prev) => ({
+                      ...prev,
+                      toDate: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={fetchAllTransactions}
+                  disabled={allTransactionsData.loading}
+                  className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
+                >
+                  {allTransactionsData.loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Loading...
+                    </>
+                  ) : (
+                    "Apply Filter"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Transactions Table */}
+          <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+            {allTransactionsData.loading ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading transactions...</p>
+              </div>
+            ) : allTransactionsData.error ? (
+              <div className="text-center py-8 text-red-600">
+                <p>{allTransactionsData.error}</p>
+                <button
+                  onClick={fetchAllTransactions}
+                  className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (() => {
+                // Process all transactions from API response
+                const allTransactions = [];
+                
+                // Add initial and additional investments
+                if (allTransactionsData.data?.investments) {
+                  allTransactionsData.data.investments.forEach((investment) => {
+                    // Get project name
+                    const project = dashboardData.data?.projects?.find(
+                      (p) => p.project_id === investment.project_id
+                    );
+                    const projectName = project?.project_name || 
+                      `Project ${investment.project_id.substring(0, 8)}`;
+
+                    // Add initial investment
+                    allTransactions.push({
+                      id: `initial-${investment.project_id}`,
+                      date: investment.initial_date,
+                      type: "Initial Investment",
+                      amount: -investment.initial_amount, // Negative for outgoing
+                      project_id: investment.project_id,
+                      project_name: projectName,
+                    });
+
+                    // Add additional investments
+                    investment.additional_investments.forEach((additional, index) => {
+                      allTransactions.push({
+                        id: `additional-${investment.project_id}-${index}`,
+                        date: additional.date,
+                        type: "Additional Investment",
+                        amount: -additional.amount, // Negative for outgoing
+                        project_id: investment.project_id,
+                        project_name: projectName,
+                      });
+                    });
+                  });
+                }
+
+                // Add profit withdrawals
+                if (allTransactionsData.data?.transactions) {
+                  allTransactionsData.data.transactions.forEach((transaction) => {
+                    allTransactions.push({
+                      id: transaction.id,
+                      date: transaction.date,
+                      type: transaction.type,
+                      amount: transaction.amount, // Positive for incoming
+                      project_id: transaction.project_id,
+                      project_name: transaction.project_name,
+                    });
+                  });
+                }
+
+                // Sort by date (most recent first)
+                allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                return allTransactions.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <FileText size={40} className="mx-auto mb-2 text-gray-300" />
+                    <p>No transactions found, Once you fill and apply filter transaction will show</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                      <table className="w-full">
+                        <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
+                          <tr>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Date
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Type
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Amount (AED)
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Project
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {allTransactions.map((transaction) => (
+                            <tr
+                              key={transaction.id}
+                              className="border-b border-gray-100 hover:bg-white transition-colors"
+                            >
+                              <td className="p-4 text-gray-700 text-sm">
+                                {new Date(transaction.date).toLocaleDateString("en-GB", {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </td>
+                              <td className="p-4 text-sm">
+                                <span
+                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                    transaction.type === "Profit Withdrawal"
+                                      ? "bg-green-100 text-green-700"
+                                      : transaction.type === "Initial Investment"
+                                      ? "bg-blue-100 text-blue-700"
+                                      : "bg-purple-100 text-purple-700"
+                                  }`}
+                                >
+                                  {transaction.type}
+                                </span>
+                              </td>
+                              <td
+                                className={`p-4 font-semibold text-sm ${
+                                  transaction.amount >= 0
+                                    ? "text-green-600"
+                                    : "text-red-600"
+                                }`}
+                              >
+                                {transaction.amount >= 0 ? "+" : ""}
+                                {Math.abs(transaction.amount).toLocaleString()}
+                              </td>
+                              <td className="p-4 text-gray-700 text-sm">
+                                {transaction.project_name || "N/A"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Summary Stats */}
+                    <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Total Transactions
+                        </div>
+                        <div className="text-lg font-bold text-gray-800">
+                          {allTransactions.length}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Total Invested
+                        </div>
+                        <div className="text-lg font-bold text-red-600">
+                          AED{" "}
+                          {Math.abs(
+                            allTransactions
+                              .filter((t) => t.amount < 0)
+                              .reduce((sum, t) => sum + t.amount, 0)
+                          ).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Total Withdrawn
+                        </div>
+                        <div className="text-lg font-bold text-green-600">
+                          AED{" "}
+                          {allTransactions
+                            .filter((t) => t.amount >= 0)
+                            .reduce((sum, t) => sum + t.amount, 0)
+                            .toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+          </div>
+        </div>
+      )}
+
+      {/* By Project View */}
+      {transactionView === "by-project" && (
+        <div className="space-y-4">
+          {/* Project & Date Filters */}
+          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+            <h3 className="font-semibold text-gray-700 mb-3">
+              Filter by Project & Date
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-sm text-gray-600 mb-1">
+                  Select Project
+                </label>
+                <select
+                  value={projectTransactionsFilters.projectId}
+                  onChange={(e) =>
+                    setProjectTransactionsFilters((prev) => ({
+                      ...prev,
+                      projectId: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                >
+                  <option value="">Choose a project...</option>
+                  {investmentsData.data?.investments?.map((inv) => {
+                    const project = dashboardData.data?.projects?.find(
+                      (p) => p.project_id === inv.project_id
+                    );
+                    return (
+                      <option key={inv.project_id} value={inv.project_id}>
+                        {project?.project_name || 
+                          `Project ${inv.project_id.substring(0, 8)}`}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 mb-1">
+                  From Date
+                </label>
+                <input
+                  type="date"
+                  value={projectTransactionsFilters.fromDate}
+                  onChange={(e) =>
+                    setProjectTransactionsFilters((prev) => ({
+                      ...prev,
+                      fromDate: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 mb-1">
+                  To Date
+                </label>
+                <input
+                  type="date"
+                  value={projectTransactionsFilters.toDate}
+                  onChange={(e) =>
+                    setProjectTransactionsFilters((prev) => ({
+                      ...prev,
+                      toDate: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={fetchProjectTransactions}
+                  disabled={
+                    projectTransactionsData.loading ||
+                    !projectTransactionsFilters.projectId
+                  }
+                  className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
+                >
+                  {projectTransactionsData.loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Loading...
+                    </>
+                  ) : (
+                    "Apply Filter"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Project Transactions Table */}
+          <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+            {projectTransactionsData.loading ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+                <p className="text-gray-600">
+                  Loading project transactions...
+                </p>
+              </div>
+            ) : projectTransactionsData.error ? (
+              <div className="text-center py-8 text-red-600">
+                <p>{projectTransactionsData.error}</p>
+                <button
+                  onClick={fetchProjectTransactions}
+                  className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : !projectTransactionsFilters.projectId ? (
+              <div className="text-center py-8 text-gray-500">
+                <Target size={40} className="mx-auto mb-2 text-gray-300" />
+                <p>Please select a project to view transactions</p>
+              </div>
+            ) : (() => {
+                // Process project-specific transactions
+                const projectTransactions = [];
+                
+                // Find the selected investment
+                const selectedInvestment = investmentsData.data?.investments?.find(
+                  (inv) => inv.project_id === projectTransactionsFilters.projectId
+                );
+
+                if (selectedInvestment) {
+                  const project = dashboardData.data?.projects?.find(
+                    (p) => p.project_id === selectedInvestment.project_id
+                  );
+                  const projectName = project?.project_name || 
+                    `Project ${selectedInvestment.project_id.substring(0, 8)}`;
+
+                  // Add initial investment
+                  projectTransactions.push({
+                    id: `initial-${selectedInvestment.project_id}`,
+                    date: selectedInvestment.initial_date,
+                    type: "Initial Investment",
+                    amount: -selectedInvestment.initial_amount,
+                    project_name: projectName,
+                  });
+
+                  // Add additional investments
+                  selectedInvestment.additional_investments.forEach((additional, index) => {
+                    projectTransactions.push({
+                      id: `additional-${selectedInvestment.project_id}-${index}`,
+                      date: additional.date,
+                      type: "Additional Investment",
+                      amount: -additional.amount,
+                      project_name: projectName,
+                    });
+                  });
+                }
+
+                // Add profit withdrawals for this project
+                if (projectTransactionsData.data?.transactions) {
+                  projectTransactionsData.data.transactions.forEach((transaction) => {
+                    projectTransactions.push({
+                      id: transaction.id,
+                      date: transaction.date,
+                      type: transaction.type,
+                      amount: transaction.amount,
+                      project_name: transaction.project_name,
+                    });
+                  });
+                }
+
+                // Sort by date (most recent first)
+                projectTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                return projectTransactions.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <FileText size={40} className="mx-auto mb-2 text-gray-300" />
+                    <p>No transactions found for this project</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Project Header */}
+                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 text-white">
+                      <h3 className="text-lg font-semibold">
+                        {projectTransactions[0]?.project_name}
+                      </h3>
+                      <p className="text-sm text-blue-100">
+                        Transaction History
+                      </p>
+                    </div>
+
+                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                      <table className="w-full">
+                        <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
+                          <tr>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Date
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Type
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Amount (AED)
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                              Status
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {projectTransactions.map((transaction) => (
+                            <tr
+                              key={transaction.id}
+                              className="border-b border-gray-100 hover:bg-white transition-colors"
+                            >
+                              <td className="p-4 text-gray-700 text-sm">
+                                {new Date(transaction.date).toLocaleDateString("en-GB", {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </td>
+                              <td className="p-4 text-sm">
+                                <span
+                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                    transaction.type === "Profit Withdrawal"
+                                      ? "bg-green-100 text-green-700"
+                                      : transaction.type === "Initial Investment"
+                                      ? "bg-blue-100 text-blue-700"
+                                      : "bg-purple-100 text-purple-700"
+                                  }`}
+                                >
+                                  {transaction.type}
+                                </span>
+                              </td>
+                              <td
+                                className={`p-4 font-semibold text-sm ${
+                                  transaction.amount >= 0
+                                    ? "text-green-600"
+                                    : "text-red-600"
+                                }`}
+                              >
+                                {transaction.amount >= 0 ? "+" : ""}
+                                {Math.abs(transaction.amount).toLocaleString()}
+                              </td>
+                              <td className="p-4 text-sm">
+                                <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                                  Completed
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Project Summary */}
+                    <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Transactions
+                        </div>
+                        <div className="text-lg font-bold text-gray-800">
+                          {projectTransactions.length}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Total Invested
+                        </div>
+                        <div className="text-lg font-bold text-red-600">
+                          AED{" "}
+                          {Math.abs(
+                            projectTransactions
+                              .filter((t) => t.amount < 0)
+                              .reduce((sum, t) => sum + t.amount, 0)
+                          ).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-sm text-gray-600">
+                          Total Withdrawn
+                        </div>
+                        <div className="text-lg font-bold text-green-600">
+                          AED{" "}
+                          {projectTransactions
+                            .filter((t) => t.amount >= 0)
+                            .reduce((sum, t) => sum + t.amount, 0)
+                            .toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+)}
 
             {/* Withdrawal Section */}
 
@@ -3574,7 +3660,10 @@ const InvestorDashboard = () => {
                       </span>
                     </h3>
 
-                    {kycStatus.message && (
+
+                  
+                    {kycStatus.success ?(
+                    kycStatus.message && (
                       <div
                         className={`p-3 rounded-lg mb-4 ${
                           kycStatus.success
@@ -3584,14 +3673,8 @@ const InvestorDashboard = () => {
                       >
                         {kycStatus.message}
                       </div>
-                    )}
-
-                    <p className="text-gray-600 mb-6">
-                      Complete your KYC verification by providing the required
-                      details.
-                    </p>
-
-                    <div className="space-y-8">
+                    )) : (
+                       <div className="space-y-8">
                       {/* Personal Information Section */}
                       <div>
                         <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
@@ -3621,7 +3704,7 @@ const InvestorDashboard = () => {
                               Passport Expiry Date * (DD/MM/YYYY)
                             </label>
                             <input
-                              type="text"
+                              type="date"
                               className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                               placeholder="DD/MM/YYYY"
                               required
@@ -3802,7 +3885,7 @@ const InvestorDashboard = () => {
                                 Nominee Date of Birth * (DD/MM/YYYY)
                               </label>
                               <input
-                                type="text"
+                                type="date"
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="DD/MM/YYYY"
                                 required
@@ -3927,6 +4010,9 @@ const InvestorDashboard = () => {
                         )}
                       </button>
                     </div>
+
+                    )}
+                   
                   </div>
                 </div>
               </div>
@@ -3948,7 +4034,7 @@ const InvestorDashboard = () => {
               </div>
             )}
 
-            {activeTab === "investments" && (
+      {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -3962,50 +4048,46 @@ const InvestorDashboard = () => {
                         Loading available projects...
                       </p>
                     </div>
-                  ) : !investmentsData.data?.investments ||
-                    investmentsData.data.investments.length === 0 ? (
+                  ) : !dashboardData.data?.projects ||
+                    dashboardData.data.projects.length === 0 ? (
                     <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
                       <PieChart
                         size={40}
                         className="mx-auto mb-3 text-gray-300"
                       />
-                      <p className="text-gray-600">No investments found</p>
+                      <p className="text-gray-600">No projects available for investment</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {investmentsData.data.investments.map(
-                        (investment, index) => {
-                          // Get project details if needed
-                          const projectDetails =
-                            dashboardData.data?.projects?.find(
-                              (p) => p.project_id === investment.project_id
-                            );
+                      {dashboardData.data.projects.map(
+                        (project, index) => {
+                          // Check if user already has an investment in this project
+                          const existingInvestment = investmentsData.data?.investments?.find(
+                            (inv) => inv.project_id === project.project_id
+                          );
 
-                          const totalInvested =
-                            investment.initial_amount +
-                            investment.additional_investments.reduce(
-                              (sum, add) => sum + add.amount,
-                              0
-                            );
+                          const totalRaised = parseFloat(project.total_amount_raised) || 0;
+                          const totalRaising = parseFloat(project.total_amount_raising) || 0;
+                          const progress = totalRaising > 0 ? Math.round((totalRaised / totalRaising) * 100) : 0;
 
                           return (
                             <div
-                              key={investment.project_id || index}
+                              key={project.project_id || index}
                               className="bg-white rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-lg"
                             >
                               {/* Project Header */}
                               <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 border-b border-blue-200">
                                 <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-blue-300 mx-auto mb-3">
-                                  {projectDetails?.project_logo ? (
+                                  {project.project_logo ? (
                                     <img
-                                      src={`${process.env.REACT_APP_BACKEND_URL}/api/${projectDetails.project_logo}`}
+                                      src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
                                       alt="Project"
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
                                     <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center">
                                       <span className="text-white text-lg font-bold">
-                                        {investment.project_id
+                                        {(project.project_name || project.project_id)
                                           .substring(0, 2)
                                           .toUpperCase()}
                                       </span>
@@ -4013,78 +4095,91 @@ const InvestorDashboard = () => {
                                   )}
                                 </div>
                                 <h3 className="text-lg font-bold text-center text-gray-800 mb-1">
-                                  {projectDetails?.project_name ||
-                                    `Project ${investment.project_id.substring(
-                                      0,
-                                      8
-                                    )}`}
+                                  {project.project_name || `Project ${project.project_id.substring(0, 8)}`}
                                 </h3>
+                                <p className="text-sm text-center text-blue-600">
+                                  Target: AED {totalRaising.toLocaleString()}
+                                </p>
                               </div>
 
-                              {/* Your Investment Section */}
-                              <div className="p-4 bg-blue-50 border-b border-blue-200">
-                                <div className="text-sm font-semibold text-blue-800 mb-3">
-                                  Your Investment
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                    <div className="text-xs text-blue-600">
-                                      Initial
-                                    </div>
-                                    <div className="text-sm font-bold text-blue-900">
-                                      AED{" "}
-                                      {investment.initial_amount.toLocaleString()}
+                              {/* Project Stats */}
+                              <div className="p-4 bg-gray-50 border-b border-gray-200">
+                                <div className="grid grid-cols-2 gap-3 mb-3">
+                                  <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                                    <div className="text-xs text-gray-600">Raised</div>
+                                    <div className="text-sm font-bold text-green-600">
+                                      AED {totalRaised.toLocaleString()}
                                     </div>
                                   </div>
-                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                    <div className="text-xs text-blue-600">
-                                      Your Share
-                                    </div>
-                                    <div className="text-sm font-bold text-blue-900">
-                                      {investment.total_share.toFixed(2)}%
+                                  <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                                    <div className="text-xs text-gray-600">Progress</div>
+                                    <div className="text-sm font-bold text-blue-600">
+                                      {progress}%
                                     </div>
                                   </div>
                                 </div>
-                                {/* Investment History Button */}
-                                {(investment.additional_investments.length >
-                                  0 ||
-                                  investment.initial_amount > 0) && (
-                                  <div className="mt-3">
-                                    <button
-                                      onClick={() =>
-                                        setHistoryModal({
-                                          show: true,
-                                          data: [
-                                            {
-                                              amount: investment.initial_amount,
-                                              date: investment.initial_date,
-                                              type: "Initial",
-                                            },
-                                            ...investment.additional_investments.map(
-                                              (add) => ({
-                                                amount: add.amount,
-                                                date: add.date,
-                                                type: "Additional",
-                                              })
-                                            ),
-                                          ],
-                                          projectName:
-                                            projectDetails?.project_name ||
-                                            "Investment History",
-                                        })
-                                      }
-                                      className="text-sm text-blue-700 font-medium hover:underline"
-                                    >
-                                      View Investment History
-                                    </button>
-                                  </div>
-                                )}
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                  <div
+                                    className="bg-blue-500 h-2 rounded-full transition-all"
+                                    style={{ width: `${progress}%` }}
+                                  ></div>
+                                </div>
                               </div>
 
-                              {/* Add More Investment */}
+                              {/* Existing Investment (if any) */}
+                              {existingInvestment && (
+                                <div className="p-4 bg-blue-50 border-b border-blue-200">
+                                  <div className="text-sm font-semibold text-blue-800 mb-3">
+                                    Your Current Investment
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                                      <div className="text-xs text-blue-600">Total</div>
+                                      <div className="text-sm font-bold text-blue-900">
+                                        AED {(existingInvestment.initial_amount + 
+                                          existingInvestment.additional_investments.reduce((sum, add) => sum + add.amount, 0))
+                                          .toLocaleString()}
+                                      </div>
+                                    </div>
+                                    <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                                      <div className="text-xs text-blue-600">Share</div>
+                                      <div className="text-sm font-bold text-blue-900">
+                                        {existingInvestment.total_share.toFixed(2)}%
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() =>
+                                      setHistoryModal({
+                                        show: true,
+                                        data: [
+                                          {
+                                            amount: existingInvestment.initial_amount,
+                                            date: existingInvestment.initial_date,
+                                            type: "Initial",
+                                          },
+                                          ...existingInvestment.additional_investments.map(
+                                            (add) => ({
+                                              amount: add.amount,
+                                              date: add.date,
+                                              type: "Additional",
+                                            })
+                                          ),
+                                        ],
+                                        projectName: project.project_name || "Investment History",
+                                      })
+                                    }
+                                    className="text-sm text-blue-700 font-medium hover:underline mt-2"
+                                  >
+                                    View Investment History
+                                  </button>
+                                </div>
+                              )}
+
+                              {/* Make/Add Investment */}
                               <div className="p-4 bg-gray-50">
                                 <div className="text-sm font-semibold text-gray-700 mb-2">
-                                  Add to Investment
+                                  {existingInvestment ? "Add More to Investment" : "Make Initial Investment"}
                                 </div>
                                 <div className="flex gap-2">
                                   <input
@@ -4092,28 +4187,28 @@ const InvestorDashboard = () => {
                                     placeholder="Amount (AED)"
                                     className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     min="1"
-                                    id={`add-investment-${investment.project_id}`}
+                                    id={`investment-${project.project_id}`}
                                   />
                                   <button
                                     onClick={() => {
                                       const amount = document.getElementById(
-                                        `add-investment-${investment.project_id}`
+                                        `investment-${project.project_id}`
                                       ).value;
                                       if (amount && parseFloat(amount) > 0) {
                                         setPaymentModal({
                                           show: true,
-                                          projectId: investment.project_id,
+                                          projectId: project.project_id,
                                           amount: amount,
-                                          projectName:
-                                            projectDetails?.project_name ||
-                                            investment.project_id,
-                                          type: "additional",
+                                          projectName: project.project_name || project.project_id,
+                                          type: existingInvestment ? "additional" : "initial",
                                         });
+                                      } else {
+                                        alert("Please enter a valid amount");
                                       }
                                     }}
                                     className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
                                   >
-                                    Add
+                                    {existingInvestment ? "Add" : "Invest"}
                                   </button>
                                 </div>
                               </div>
