@@ -62,7 +62,7 @@ function Header() {
           <img
             alt="logo"
             src={logo}
-            className="w-8 h-6 sm:w-10 sm:h-8 md:w-14 md:h-12 lg:w-20 lg:h-[74px] object-contain"
+            className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-[74px] object-contain"
           />
           <span className="text-lg sm:text-xl md:text-2xl lg:text-3xl">
             EternalShares

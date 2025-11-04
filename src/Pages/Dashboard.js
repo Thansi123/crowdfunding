@@ -2027,286 +2027,317 @@ const InvestorDashboard = () => {
                     </div>
                   )}
                 </div>
+{/* Project Details Modal */}
+{showProjectModal && projectDetails.data && projectDetails.data.project && (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      {/* Header - Sticky */}
+      <div className="sticky top-0 bg-white border-b border-gray-200 p-4 sm:p-6 flex justify-between items-center z-10 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          {projectDetails.data.project.logo_path && (
+            <img
+              src={`${process.env.REACT_APP_BACKEND_URL}/api/${projectDetails.data.project.logo_path}`}
+              alt="Logo"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white object-cover flex-shrink-0"
+              onError={(e) => {
+                e.target.style.display = 'none';
+              }}
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-800 truncate">
+              {projectDetails.data.project.title || "Project Details"}
+            </h3>
+            {projectDetails.data.project.subtitle && (
+              <p className="text-sm text-gray-600 truncate">
+                {projectDetails.data.project.subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={() => setShowProjectModal(false)}
+          className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors p-1"
+        >
+          <X size={24} />
+        </button>
+      </div>
 
-                {/* Project Details Modal */}
-                {/* Project Details Modal */}
-                {showProjectModal &&
-                  projectDetails.data &&
-                  projectDetails.data.project && (
-                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                      <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-                        <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex justify-between items-center z-10">
-                          <h3 className="text-xl font-semibold text-gray-800">
-                            {projectDetails.data.project.title ||
-                              "Project Details"}
-                          </h3>
-                          <button
-                            onClick={() => setShowProjectModal(false)}
-                            className="text-gray-400 hover:text-gray-600 transition-colors"
-                          >
-                            <X size={24} />
-                          </button>
-                        </div>
-
-                        <div className="p-6">
-                          {/* Project Header */}
-                          <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl p-6 text-white mb-6">
-                            <div className="flex items-center gap-4 mb-4">
-                              {projectDetails.data.project.logo_path && (
-                                <img
-                                  src={`${process.env.REACT_APP_BACKEND_URL}/api/${projectDetails.data.project.logo_path}`}
-                                  alt="Logo"
-                                  className="w-16 h-16 rounded-lg bg-white object-cover"
-                                  onError={(e) => {
-                                    e.target.style.display = "none";
-                                  }}
-                                />
-                              )}
-                              <div className="flex-1">
-                                <h2 className="text-2xl font-bold mb-1">
-                                  {projectDetails.data.project.title}
-                                </h2>
-                                {projectDetails.data.project.subtitle && (
-                                  <p className="text-yellow-100 text-lg">
-                                    {projectDetails.data.project.subtitle}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-
-                            {projectDetails.data.project.description && (
-                              <p className="text-white/90 text-sm leading-relaxed">
-                                {projectDetails.data.project.description}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Basic Information Grid */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <div className="flex items-center gap-2 mb-2">
-                                <DollarSign
-                                  className="text-yellow-600"
-                                  size={20}
-                                />
-                                <h4 className="font-semibold text-yellow-800">
-                                  Financial Details
-                                </h4>
-                              </div>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Fundraising Goal:
-                                  </span>
-                                  <span className="font-semibold text-gray-800">
-                                    AED{" "}
-                                    {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
-                                      "0"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Share Value:
-                                  </span>
-                                  <span className="font-semibold text-gray-800">
-                                    AED{" "}
-                                    {projectDetails.data.project.share_value?.toLocaleString() ||
-                                      "0"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Profit Sharing:
-                                  </span>
-                                  <span className="font-semibold text-gray-800 capitalize">
-                                    {projectDetails.data.project.profit_sharing?.toLowerCase() ||
-                                      "N/A"}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Target className="text-blue-600" size={20} />
-                                <h4 className="font-semibold text-blue-800">
-                                  Project Info
-                                </h4>
-                              </div>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">Stage:</span>
-                                  <span className="font-semibold text-gray-800">
-                                    {projectDetails.data.project
-                                      .stage_of_project || "N/A"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Location:
-                                  </span>
-                                  <span className="font-semibold text-gray-800">
-                                    {projectDetails.data.project.location ||
-                                      "N/A"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">
-                                    Raising For:
-                                  </span>
-                                  <span className="font-semibold text-gray-800">
-                                    {projectDetails.data.project
-                                      .money_raising_for || "N/A"}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Fund Breakdown */}
-                          {projectDetails.data.project.fund_breakdown &&
-                            projectDetails.data.project.fund_breakdown.length >
-                              0 && (
-                              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 mb-6">
-                                <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                                  <PieChart
-                                    size={18}
-                                    className="text-green-600"
-                                  />
-                                  Fund Breakdown
-                                </h4>
-                                <div className="space-y-2">
-                                  {projectDetails.data.project.fund_breakdown.map(
-                                    (stage, index) => (
-                                      <div
-                                        key={index}
-                                        className="bg-white rounded p-3 border border-gray-200"
-                                      >
-                                        <div className="flex justify-between items-center">
-                                          <span className="font-medium text-gray-700">
-                                            {stage.stage}
-                                          </span>
-                                          <span className="font-bold text-yellow-600">
-                                            {stage.amount
-                                              ? `AED ${stage.amount}`
-                                              : "TBD"}
-                                          </span>
-                                        </div>
-                                        {stage.time_interval && (
-                                          <p className="text-xs text-gray-500 mt-1">
-                                            {stage.time_interval}
-                                          </p>
-                                        )}
-                                      </div>
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                            )}
-
-                          {/* Social Links */}
-                          {/* Social Links */}
-                          {(projectDetails.data.project.facebook_profile ||
-                            projectDetails.data.project.instagram_profile ||
-                            projectDetails.data.project.linkedin_profile ||
-                            projectDetails.data.project.company_website) && (
-                            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 mb-6">
-                              <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                                <Globe size={18} className="text-blue-600" />
-                                Links & Social Media
-                              </h4>
-                              <div className="flex flex-wrap gap-2">
-                                {projectDetails.data.project
-                                  .facebook_profile && (
-                                  <a
-                                    href={
-                                      projectDetails.data.project
-                                        .facebook_profile
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors"
-                                  >
-                                    Facebook
-                                  </a>
-                                )}
-                                {projectDetails.data.project
-                                  .instagram_profile && (
-                                  <a
-                                    href={
-                                      projectDetails.data.project
-                                        .instagram_profile
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors"
-                                  >
-                                    Instagram
-                                  </a>
-                                )}
-                                {projectDetails.data.project
-                                  .linkedin_profile && (
-                                  <a
-                                    href={
-                                      projectDetails.data.project
-                                        .linkedin_profile
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors"
-                                  >
-                                    LinkedIn
-                                  </a>
-                                )}
-                                {projectDetails.data.project
-                                  .company_website && (
-                                  <a
-                                    href={
-                                      projectDetails.data.project
-                                        .company_website
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
-                                  >
-                                    <Globe size={14} />
-                                    Website
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Empty State */}
-                          {!projectDetails.data.project.fund_breakdown
-                            ?.length &&
-                            !projectDetails.data.project.facebook_profile &&
-                            !projectDetails.data.project.instagram_profile &&
-                            !projectDetails.data.project.linkedin_profile &&
-                            !projectDetails.data.project.company_website && (
-                              <div className="text-center py-8 text-gray-500">
-                                <FileText
-                                  size={40}
-                                  className="mx-auto mb-2 text-gray-300"
-                                />
-                                <p>
-                                  No additional details available for this
-                                  project
-                                </p>
-                              </div>
-                            )}
-
-                          {/* Close Button */}
-                          <button
-                            onClick={() => setShowProjectModal(false)}
-                            className="w-full mt-6 px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                          >
-                            Close
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+      {/* Scrollable Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-6">
+          {/* Project Header Banner */}
+          <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl p-4 sm:p-6 text-white">
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-xl sm:text-2xl font-bold mb-2 break-words">
+                    {projectDetails.data.project.title}
+                  </h2>
+                  {projectDetails.data.project.subtitle && (
+                    <p className="text-yellow-100 text-base sm:text-lg leading-relaxed">
+                      {projectDetails.data.project.subtitle}
+                    </p>
                   )}
+                </div>
+                <div className="bg-white bg-opacity-20 rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap self-start">
+                  {projectDetails.data.project.stage_of_project || "Active"}
+                </div>
+              </div>
+              
+              {/* Scrollable Description */}
+              {projectDetails.data.project.description && (
+                <div className="max-h-32 overflow-y-auto">
+                  <p className="text-white/90 text-sm sm:text-base leading-relaxed pr-2">
+                    {projectDetails.data.project.description}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Basic Information Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+              <div className="flex items-center gap-2 mb-3">
+                <DollarSign className="text-yellow-600" size={20} />
+                <h4 className="font-semibold text-yellow-800">Financial Details</h4>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Fundraising Goal:</span>
+                  <span className="font-semibold text-gray-800">
+                    AED {projectDetails.data.project.fund_raising_amount?.toLocaleString() || "0"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Share Value:</span>
+                  <span className="font-semibold text-gray-800">
+                    AED {projectDetails.data.project.share_value?.toLocaleString() || "0"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Profit Sharing:</span>
+                  <span className="font-semibold text-gray-800 capitalize">
+                    {projectDetails.data.project.profit_sharing?.toLowerCase() || "N/A"}
+                  </span>
+                </div>
+                {projectDetails.data.project.crowdfunding_share && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Crowdfunding Share:</span>
+                    <span className="font-semibold text-gray-800">
+                      {projectDetails.data.project.crowdfunding_share}%
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="flex items-center gap-2 mb-3">
+                <Target className="text-blue-600" size={20} />
+                <h4 className="font-semibold text-blue-800">Project Info</h4>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Stage:</span>
+                  <span className="font-semibold text-gray-800">
+                    {projectDetails.data.project.stage_of_project || "N/A"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Category:</span>
+                  <span className="font-semibold text-gray-800">
+                    {projectDetails.data.project.category || "N/A"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Location:</span>
+                  <span className="font-semibold text-gray-800">
+                    {projectDetails.data.project.location || "N/A"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Raising For:</span>
+                  <span className="font-semibold text-gray-800">
+                    {projectDetails.data.project.money_raising_for || "N/A"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Lists Section - Scrollable if needed */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Advantages */}
+            {projectDetails.data.project.advantages && projectDetails.data.project.advantages.length > 0 && (
+              <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+                <h5 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
+                  <TrendingUp size={16} />
+                  Advantages ({projectDetails.data.project.advantages.length})
+                </h5>
+                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                  {projectDetails.data.project.advantages.map((advantage, index) => (
+                    <div key={index} className="flex items-start text-sm">
+                      <div className="w-2 h-2 bg-green-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                      <span className="text-green-700 leading-relaxed">{advantage}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Challenges */}
+            {projectDetails.data.project.challenges && projectDetails.data.project.challenges.length > 0 && (
+              <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
+                <h5 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
+                  <Target size={16} />
+                  Challenges ({projectDetails.data.project.challenges.length})
+                </h5>
+                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                  {projectDetails.data.project.challenges.map((challenge, index) => (
+                    <div key={index} className="flex items-start text-sm">
+                      <div className="w-2 h-2 bg-orange-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                      <span className="text-orange-700 leading-relaxed">{challenge}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Disadvantages */}
+            {projectDetails.data.project.disadvantages && projectDetails.data.project.disadvantages.length > 0 && (
+              <div className="bg-red-50 rounded-lg p-4 border border-red-200">
+                <h5 className="font-semibold text-red-800 mb-3 flex items-center gap-2">
+                  <X size={16} />
+                  Considerations ({projectDetails.data.project.disadvantages.length})
+                </h5>
+                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                  {projectDetails.data.project.disadvantages.map((disadvantage, index) => (
+                    <div key={index} className="flex items-start text-sm">
+                      <div className="w-2 h-2 bg-red-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                      <span className="text-red-700 leading-relaxed">{disadvantage}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Fund Breakdown */}
+          {projectDetails.data.project.fund_breakdown && projectDetails.data.project.fund_breakdown.length > 0 && (
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+              <h4 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <PieChart size={18} className="text-green-600" />
+                Fund Breakdown
+              </h4>
+              <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                {projectDetails.data.project.fund_breakdown.map((stage, index) => (
+                  <div
+                    key={index}
+                    className="bg-white rounded p-3 border border-gray-200 hover:shadow-sm transition-shadow"
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium text-gray-700 text-sm">
+                        {stage.stage}
+                      </span>
+                      <span className="font-bold text-yellow-600">
+                        {stage.amount ? `AED ${stage.amount}` : "TBD"}
+                      </span>
+                    </div>
+                    {stage.time_interval && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        {stage.time_interval}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Social Links */}
+          {(projectDetails.data.project.facebook_profile ||
+            projectDetails.data.project.instagram_profile ||
+            projectDetails.data.project.linkedin_profile ||
+            projectDetails.data.project.company_website) && (
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                <Globe size={18} className="text-blue-600" />
+                Links & Social Media
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {projectDetails.data.project.facebook_profile && (
+                  <a
+                    href={projectDetails.data.project.facebook_profile}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
+                  >
+                    <span>Facebook</span>
+                  </a>
+                )}
+                {projectDetails.data.project.instagram_profile && (
+                  <a
+                    href={projectDetails.data.project.instagram_profile}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
+                  >
+                    <span>Instagram</span>
+                  </a>
+                )}
+                {projectDetails.data.project.linkedin_profile && (
+                  <a
+                    href={projectDetails.data.project.linkedin_profile}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
+                  >
+                    <span>LinkedIn</span>
+                  </a>
+                )}
+                {projectDetails.data.project.company_website && (
+                  <a
+                    href={projectDetails.data.project.company_website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
+                  >
+                    <Globe size={14} />
+                    <span>Website</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {!projectDetails.data.project.fund_breakdown?.length &&
+            !projectDetails.data.project.facebook_profile &&
+            !projectDetails.data.project.instagram_profile &&
+            !projectDetails.data.project.linkedin_profile &&
+            !projectDetails.data.project.company_website && (
+              <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+                <FileText size={40} className="mx-auto mb-2 text-gray-300" />
+                <p>No additional details available for this project</p>
+              </div>
+            )}
+        </div>
+      </div>
+
+      {/* Footer - Sticky */}
+      <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
+        <button
+          onClick={() => setShowProjectModal(false)}
+          className="w-full px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+)}
               </div>
             )}
             {/* Feedback Modal */}
