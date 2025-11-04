@@ -115,7 +115,7 @@ function Leadership() {
     }
 
     // Use the correct URL pattern we discovered
-    const baseUrl = "https://connects.eternalshares.com";
+    const baseUrl = "https://eternalshares.com";
     const imageUrl = `${baseUrl}/api/uploads/${filename}`;
 
     console.log('Image URL:', imageUrl);
