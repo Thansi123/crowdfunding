@@ -465,7 +465,7 @@ const InvestorDashboard = () => {
 
           const fullProfilePicture =
             profilePicture && profilePicture.startsWith("/")
-              ? `https://eternalshares.7x7ae.com${profilePicture}`
+              ? `https://connects.eternalshares.com${profilePicture}`
               : profilePicture;
 
           setInvestor((prev) => ({
