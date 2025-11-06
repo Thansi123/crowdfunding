@@ -1406,119 +1406,182 @@ async submitFeedback(feedbackData) {
  */
   async createProject(projectData) {
     try {
-      console.log("🚀 Creating new project...");
+      console.log("🚀 Creating new project with actual form data...");
   
       const formData = new FormData();
   
-      // ✅ REQUIRED FIELDS - EXACT FIELD NAMES FROM CURL
+      // ✅ BASIC FIELDS - Use actual data from projectData
       formData.append("profit_sharing", projectData.profit_sharing || "Monthly");
-      formData.append("risks", projectData.risks?.[0] || "string");
-      formData.append("impact", projectData.impact?.[0] || "string");
-      formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "string");
-      formData.append("fund_raising_amount", projectData.fund_raising_amount || "string");
-      formData.append("advantages", projectData.advantages?.[0] || "string");
-      formData.append("linkedin_profile", projectData.linkedin_profile || "https://example.com/");
-      formData.append("challenges", projectData.challenges?.[0] || "string");
-      formData.append("crowdfunding_share", projectData.crowdfunding_share || "yes");
-      formData.append("facebook_profile", projectData.facebook_profile || "https://example.com/");
-      formData.append("profit_within_days", projectData.profit_within_days || "string");
-      formData.append("share_value", projectData.share_value || "current after_1_year");
+      
+      // For array fields, take the first item or join them
+      (projectData.risks || []).forEach((risk, index) => {
+        formData.append("risks", risk || "");
+      });
+      (projectData.impact || []).forEach((impactItem, index) => {
+        formData.append("impact", impactItem || "");
+      });
+      (projectData.advantages || []).forEach((advantage, index) => {
+        formData.append("advantages", advantage || "");
+      });
+      (projectData.challenges || []).forEach((challenge, index) => {
+        formData.append("challenges", challenge || "");
+      });
+      (projectData.disadvantages || []).forEach((disadvantage, index) => {
+        formData.append("disadvantages", disadvantage || "");
+      });
+      
+      formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "");
+      formData.append("fund_raising_amount", projectData.fund_raising_amount || "");
+      formData.append("linkedin_profile", projectData.linkedin_profile || "");
+      formData.append("crowdfunding_share", projectData.crowdfunding_share || "");
+      formData.append("current_share_value", projectData.current_share_value || "");
+      formData.append("after_1_year_share_value", projectData.after_1_year_share_value || "");
+      formData.append("after_5_year_share_value", projectData.after_5_year_share_value || "");
+
+
+      formData.append("facebook_profile", projectData.facebook_profile || "");
+      formData.append("profit_within_days", projectData.profit_within_days || "");
+      formData.append("share_value", projectData.share_value || "");
+      formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
-      formData.append("has_company_website", projectData.has_company_website || "yes");
+      formData.append("has_company_website", projectData.has_company_website || "No");
       formData.append("location", projectData.location || "UAE");
-      formData.append("disadvantages", projectData.disadvantages?.[0] || "string");
-      formData.append("subtitle", projectData.subtitle || "string");
+      formData.append("subtitle", projectData.subtitle || "");
       formData.append("bank_location", projectData.bank_location || "UAE");
-      formData.append("title", projectData.title || "string");
-      formData.append("instagram_profile", projectData.instagram_profile || "https://example.com/");
-      formData.append("description", projectData.description || "string");
+      formData.append("title", projectData.title || "");
+      formData.append("instagram_profile", projectData.instagram_profile || "");
+      formData.append("description", projectData.description || "");
       formData.append("category", projectData.subCategory || "Audio");
   
-      // ✅ ARRAYS - MUST BE STRINGIFIED JSON AS IN CURL
-      formData.append("market_competitors", JSON.stringify([{
-        features: ["string"],
-        functions: [{ description: "string", name: "string" }],
-        name: "string",
-        website: "string"
-      }]));
+      // ✅ COMPLEX OBJECTS - USE ACTUAL FORM DATA
+      
+      // Market Competitors - Use the actual data from your form
+      const marketCompetitorsData = projectData.marketCompetitors && projectData.marketCompetitors.length > 0 
+        ? projectData.marketCompetitors.map(competitor => ({
+            name: competitor.name || "",
+            website: competitor.website || "",
+            features: competitor.features?.map(feature => feature.name).filter(name => name && name.trim() !== "") || [],
+            functions: competitor.features?.map(feature => ({
+              name: feature.name || "",
+              description: feature.description || ""
+            })).filter(f => (f.name && f.name.trim() !== "") || (f.description && f.description.trim() !== "")) || []
+          }))
+        : [{
+            features: [],
+            functions: [],
+            name: "",
+            website: ""
+          }];
+      
+      console.log("📊 Market Competitors Data:", marketCompetitorsData);
+      formData.append("market_competitors", JSON.stringify(marketCompetitorsData));
   
-      formData.append("fund_breakdown", JSON.stringify([
-        { amount: "string", stage: "string", time_interval: "string" },
-        { amount: "string", stage: "string", time_interval: "string" }
-      ]));
+      // Fund Breakdown - Use the actual data from your form
+      const fundBreakdownData = projectData.fund_breakdown && projectData.fund_breakdown.length > 0
+        ? projectData.fund_breakdown.map(stage => ({
+            amount: stage.amount || "",
+            stage: stage.stage || "",
+            time_interval: stage.time_interval || ""
+          }))
+        : [
+            { amount: "", stage: "", time_interval: "" },
+            { amount: "", stage: "", time_interval: "" }
+          ];
+      
+      console.log("📊 Fund Breakdown Data:", fundBreakdownData);
+      formData.append("fund_breakdown", JSON.stringify(fundBreakdownData));
   
-      formData.append("market_alternatives", JSON.stringify([{
-        name: "string",
-        website: "string"
-      }]));
+      // Market Alternatives - Use the actual data from your form
+      const marketAlternativesData = projectData.marketAlternatives && projectData.marketAlternatives.length > 0
+        ? projectData.marketAlternatives.map(alternative => ({
+            name: alternative.name || "",
+            website: alternative.website || ""
+          }))
+        : [{ name: "", website: "" }];
+      
+      console.log("📊 Market Alternatives Data:", marketAlternativesData);
+      formData.append("market_alternatives", JSON.stringify(marketAlternativesData));
   
-      formData.append("stage_data", JSON.stringify({
-        total_shareholders: "Yes",
-        investment_amount: "string",
-        total_investment: "Yes",
-        profits: ["string"],
-        public_shares_percentage: "string",
-        shareholders_list: [{
-          amount_invested: "string",
-          name: "string",
-          photo: "string",
-          shares_percentage: "string"
-        }],
-        revenues: ["string"],
-        launched_date: "2025-11-02",
-        next_5_year_projection: ["string"],
-        launching_date: "2025-11-02"
-      }));
+      // Stage Data - Use the actual data from your form
+      const stageData = {
+        total_shareholders: projectData.stage_data?.total_shareholders || "No",
+        investment_amount: projectData.stage_data?.investment_amount || "",
+        total_investment: projectData.stage_data?.total_investment || "No",
+        profits: projectData.stage_data?.profits?.filter(p => p && p.trim() !== "") || [""],
+        public_shares_percentage: projectData.stage_data?.public_shares_percentage || "",
+        shareholders_list: projectData.stage_data?.shareholders_list?.map(shareholder => ({
+          amount_invested: shareholder.amount_invested || "",
+          name: shareholder.name || "",
+          photo: shareholder.photo ? "has_photo" : "",
+          shares_percentage: shareholder.shares_percentage || ""
+        })) || [],
+        revenues: projectData.stage_data?.revenues?.filter(r => r && r.trim() !== "") || [""],
+        launched_date: projectData.stage_data?.launched_date || "",
+        next_5_year_projection: projectData.stage_data?.next_5_year_projection?.filter(p => p && p.trim() !== "") || [""],
+        launching_date: projectData.stage_data?.launching_date || ""
+      };
+      
+      console.log("📊 Stage Data:", stageData);
+      formData.append("stage_data", JSON.stringify(stageData));
   
-      formData.append("problems_solving", JSON.stringify([{
-        answer: "string",
-        question: "string"
-      }]));
+      // Problems Solving - Use the actual data from your form
+      const problemsSolvingData = projectData.problems_solving && projectData.problems_solving.length > 0
+        ? projectData.problems_solving.map(problem => ({
+            question: problem.question || "",
+            answer: problem.answer || ""
+          }))
+        : [{ question: "", answer: "" }];
+      
+      console.log("📊 Problems Solving Data:", problemsSolvingData);
+      formData.append("problems_solving", JSON.stringify(problemsSolvingData));
   
-      formData.append("google_meet", JSON.stringify({
-        time: new Date().toISOString(),
-        update: "daily"
-      }));
+      // Google Meet - Use the actual data from your form
+      const googleMeetData = {
+        time: projectData.google_meet?.daily_update?.time || new Date().toISOString(),
+        update: projectData.google_meet?.daily_update?.enabled === 'Yes' ? "daily" : 
+                projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none"
+      };
+      
+      console.log("📊 Google Meet Data:", googleMeetData);
+      formData.append("google_meet", JSON.stringify(googleMeetData));
   
       // ✅ FILE UPLOADS
       if (projectData.logo instanceof File) {
         formData.append("logo", projectData.logo);
+        console.log("📸 Logo file added:", projectData.logo.name);
       } else {
-        // Append empty file field if no logo
         formData.append("logo", "");
+        console.log("📸 No logo file");
       }
   
       if (projectData.banner instanceof File) {
         formData.append("banner", projectData.banner);
+        console.log("🖼️ Banner file added:", projectData.banner.name);
       } else {
-        // Append empty file field if no banner
         formData.append("banner", "");
+        console.log("🖼️ No banner file");
       }
   
       // ✅ COMPANY URL
-      formData.append("company_url", projectData.company_url || "https://example.com/");
+      formData.append("company_url", projectData.company_url || "");
+      console.log("🌐 Company URL:", projectData.company_url);
   
       const fullUrl = `${this.baseURL}/projects`;
   
-      console.log("📤 Project creation form data preparation complete");
-      console.log("📋 FormData entries:");
+      console.log("📤 FINAL FormData being sent:");
       for (let pair of formData.entries()) {
         if (pair[0] === "logo" || pair[0] === "banner") {
-          console.log(
-            `  ${pair[0]}: File - ${pair[1].name || 'empty'} (${pair[1].size || 0} bytes)`
-          );
-        } else if (
-          pair[0].includes("_alternatives") ||
-          pair[0].includes("_competitors") ||
-          pair[0].includes("_breakdown") ||
-          pair[0].includes("problems_solving") ||
-          pair[0].includes("google_meet") ||
-          pair[0].includes("stage_data") ||
-          pair[0].includes("market_")
-        ) {
+          console.log(`  ${pair[0]}:`, pair[1].name || 'empty');
+        } else if (pair[0] === "market_competitors" || 
+                   pair[0] === "fund_breakdown" || 
+                   pair[0] === "market_alternatives" ||
+                   pair[0] === "stage_data" ||
+                   pair[0] === "problems_solving" ||
+                   pair[0] === "google_meet") {
           try {
-            console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
+            const parsed = JSON.parse(pair[1]);
+            console.log(`  ${pair[0]}:`, JSON.stringify(parsed, null, 2));
           } catch (e) {
             console.log(`  ${pair[0]}:`, pair[1]);
           }
@@ -1534,17 +1597,12 @@ async submitFeedback(feedbackData) {
         method: "POST",
         headers: {
           ...authHeaders,
-          // Don't set Content-Type for FormData - browser will set it with boundary
         },
         body: formData,
         credentials: "include",
       });
   
-      console.log(
-        "📡 Project Creation Response Status:",
-        response.status,
-        response.statusText
-      );
+      console.log("📡 Response Status:", response.status, response.statusText);
   
       const responseText = await response.text();
       console.log("📦 Raw Response:", responseText);
@@ -1553,7 +1611,7 @@ async submitFeedback(feedbackData) {
       try {
         responseData = responseText ? JSON.parse(responseText) : {};
       } catch (parseError) {
-        console.warn("⚠️ Response is not JSON, using raw text");
+        console.warn("⚠️ Response is not JSON");
         responseData = { message: responseText, raw: responseText };
       }
   

@@ -17,7 +17,7 @@ const CATEGORY_GROUPS = {
     "Writing & Publishing", "Other Creations",
   ],
   "Community Projects": [
-    "Culture", "Environment", "Human Rights", "Local Businesses", "Wellness",
+    "Culture", "Environment", "Human Rights", "Justice", "Local Businesses", "Wellness",
     "Other Community Projects",
   ],
 };
@@ -29,17 +29,15 @@ const STAGES = [
 // Purpose of Raising Money options
 const MONEY_RAISING_FOR_OPTIONS = [
   "Individual",
-  "Business", 
+  "Business",
   "Non-Profit"
 ];
 
 // Profit Sharing Types
 const PROFIT_SHARING_TYPES = [
   "Monthly",
-  "Yearly", 
-  "Equity",
-  "Revenue Share",
-  "Dividends"
+  "Yearly",
+  "Investment Amount returns within days"
 ];
 
 // Share Value Options
@@ -50,12 +48,12 @@ const SHARE_VALUE_OPTIONS = [
 ];
 
 // User Types
-const USER_TYPES = [
-  "Founder",
-  "Co-Founder",
-  "Investor",
-  "Team Member"
-];
+// const USER_TYPES = [
+//   "Founder",
+//   "Co-Founder",
+//   "Investor",
+//   "Team Member"
+// ];
 
 function CreateProjectModal({ onClose, onProjectCreated }) {
   const [formData, setFormData] = useState({
@@ -70,58 +68,59 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
     description: '',
     money_raising_for: 'Individual',
     fund_raising_amount: '',
-    
-    // Founder Information
-    founder: {
-      
-      full_name: '',
-      profile_photo: null,
-      user_type: 'Founder'
-    },
-    
+
+
+
+
     // Profit Sharing & Shares
     profit_sharing: 'Monthly',
     share_value: '',
     profit_within_days: '',
     share_value_type: 'current',
-    
+
+    current_share_value: '',
+    after_1_year_share_value: '',
+    after_5_year_share_value: '',
+
     // Stage Information
     stage_of_project: 'Ideation',
-    stage_specific_details: {
-      total_shareholders: '',
+    stage_data: {
+      // For Ideation/Pre-Seed
+      total_investment: '', // 'Yes' or 'No'
       investment_amount: '',
-      total_investment: '',
-      profits: [''],
-      public_shares_percentage: '',
-      shareholders_list: [{
-        name: '',
-        amount_invested: '',
-        shares_percentage: '',
-        price: '',
-        photo: ''
-      }],
-      revenues: [''],
+      total_shareholders_option: '', // 'Yes' or 'No'
+      total_shareholders: '',
+      shareholder_name: '',
+      shareholder_photo: null,
+
+      // For Seed+ stages - CHANGE THIS PART:
+      shareholders_list: [], // Start with EMPTY array, not with one shareholder
       launched_date: '',
       launching_date: '',
+
+      // Keep these existing fields:
+      profits: [''],
+      public_shares_percentage: '',
+      revenues: [''],
       next_5_year_projection: ['']
     },
-    
+
     // Company Information
     company_url: '',
     has_company_website: 'No',
-    
+
     // Social Media
     facebook_profile: '',
     instagram_profile: '',
     linkedin_profile: '',
-    
+
     // Arrays
     advantages: ['', '', ''],
     disadvantages: ['', '', ''],
     challenges: [''],
     impact: [''],
     risks: [''],
-    
+
     // Market Information
     marketAlternativeExists: "No",
     marketAlternatives: [{ name: "", website: "" }],
@@ -132,27 +131,38 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
       features: [{ name: "", description: "" }],
       reactors: [""]
     }],
-    
+
     // Problems Q&A
     problems_solving: [{ question: "", answer: "" }],
-    
+
     // Updates & Communication
+    // Google Meet & Updates Section
     google_meet: {
-      
-      update: "daily"
+      link: '',
+      daily_update: {
+        enabled: 'No', // 'Yes' or 'No'
+        time: ''
+      },
+      weekly_update: {
+        enabled: 'No', // 'Yes' or 'No'
+        time: {
+          day: '',
+          time: ''
+        }
+      }
     },
-    
+
     // Funding Details
     willingToGive10Percent: "No",
     crowdfunding_share: '',
     crowdfunding_share_amount: '',
-    fund_breakdown: [{ 
-      amount: "", 
-      stage: "", 
-      time_interval: "" 
+    fund_breakdown: [{
+      amount: "",
+      stage: "",
+      time_interval: ""
     }],
   });
-  
+
   const [logo, setLogo] = useState(null);
   const [banner, setBanner] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -251,11 +261,11 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
   const addCompetitor = () => {
     setFormData(prev => ({
       ...prev,
-      marketCompetitors: [...prev.marketCompetitors, { 
-        name: "", 
-        website: "", 
+      marketCompetitors: [...prev.marketCompetitors, {
+        name: "",
+        website: "",
         features: [{ name: "", description: "" }],
-        reactors: [""]
+        // reactors: [""]
       }]
     }));
   };
@@ -277,11 +287,19 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
   const addCompetitorFeature = (competitorIndex) => {
     setFormData(prev => {
-      const newCompetitors = [...prev.marketCompetitors];
+      const newCompetitors = JSON.parse(JSON.stringify(prev.marketCompetitors)); // Deep copy
+
+      // Ensure features array exists
       if (!newCompetitors[competitorIndex].features) {
         newCompetitors[competitorIndex].features = [];
       }
-      newCompetitors[competitorIndex].features.push({ name: "", description: "" });
+
+      // Add ONLY ONE feature
+      newCompetitors[competitorIndex].features.push({
+        name: "",
+        description: ""
+      });
+
       return { ...prev, marketCompetitors: newCompetitors };
     });
   };
@@ -318,12 +336,15 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
   // Fund Breakdown handlers
   const addFundBreakdown = () => {
+    if (formData.fund_breakdown.length >= 11) {
+      return; // Don't add more than 11 stages
+    }
     setFormData(prev => ({
       ...prev,
-      fund_breakdown: [...prev.fund_breakdown, { 
-        amount: "", 
-        stage: "", 
-        time_interval: "" 
+      fund_breakdown: [...prev.fund_breakdown, {
+        amount: "",
+        stage: "",
+        time_interval: ""
       }]
     }));
   };
@@ -347,8 +368,8 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
   const updateStageDetail = (key, value) => {
     setFormData(prev => ({
       ...prev,
-      stage_specific_details: {
-        ...prev.stage_specific_details,
+      stage_data: {
+        ...prev.stage_data,
         [key]: value
       }
     }));
@@ -357,10 +378,10 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
   const addShareholder = () => {
     setFormData(prev => ({
       ...prev,
-      stage_specific_details: {
-        ...prev.stage_specific_details,
+      stage_data: {
+        ...prev.stage_data,
         shareholders_list: [
-          ...prev.stage_specific_details.shareholders_list,
+          ...prev.stage_data.shareholders_list,
           { name: '', amount_invested: '', shares_percentage: '', price: '', photo: '' }
         ]
       }
@@ -369,24 +390,62 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
   const updateShareholder = (index, key, value) => {
     setFormData(prev => {
-      const newShareholders = [...prev.stage_specific_details.shareholders_list];
+      const newShareholders = [...prev.stage_data.shareholders_list];
       newShareholders[index] = { ...newShareholders[index], [key]: value };
       return {
         ...prev,
-        stage_specific_details: {
-          ...prev.stage_specific_details,
+        stage_data: {
+          ...prev.stage_data,
           shareholders_list: newShareholders
         }
       };
     });
   };
 
+  // Google Meet handlers
+  const updateGoogleMeetField = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      google_meet: {
+        ...prev.google_meet,
+        [field]: value
+      }
+    }));
+  };
+
+  const updateDailyUpdateField = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      google_meet: {
+        ...prev.google_meet,
+        daily_update: {
+          ...prev.google_meet.daily_update,
+          [field]: value
+        }
+      }
+    }));
+  };
+
+  const updateWeeklyUpdateField = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      google_meet: {
+        ...prev.google_meet,
+        weekly_update: {
+          ...prev.google_meet.weekly_update,
+          [field]: value
+        }
+      }
+    }));
+  };
+
+
   const removeShareholder = (index) => {
     setFormData(prev => ({
       ...prev,
-      stage_specific_details: {
-        ...prev.stage_specific_details,
-        shareholders_list: prev.stage_specific_details.shareholders_list.filter((_, i) => i !== index)
+      stage_data: {
+        ...prev.stage_data,
+        shareholders_list: prev.stage_data.shareholders_list.filter((_, i) => i !== index)
       }
     }));
   };
@@ -398,22 +457,20 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
   };
 
   // Handler for founder profile photo upload
-  const handleFounderPhotoChange = (file) => {
-    updateFounderField('profile_photo', file);
-  };
+
 
   // Handler for shareholder photo upload
   const handleShareholderPhotoChange = (shareholderIndex, file) => {
     setFormData(prev => {
-      const newShareholders = [...prev.stage_specific_details.shareholders_list];
-      newShareholders[shareholderIndex] = { 
-        ...newShareholders[shareholderIndex], 
-        photo: file 
+      const newShareholders = [...prev.stage_data.shareholders_list];
+      newShareholders[shareholderIndex] = {
+        ...newShareholders[shareholderIndex],
+        photo: file
       };
       return {
         ...prev,
-        stage_specific_details: {
-          ...prev.stage_specific_details,
+        stage_data: {
+          ...prev.stage_data,
           shareholders_list: newShareholders
         }
       };
@@ -424,13 +481,13 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
     e.preventDefault();
     setIsLoading(true);
     setError('');
-  
+
     try {
       // 🚨 TEMPORARY: Test authentication first
       console.log('🧪 Testing authentication before project creation...');
-      
+
       // Test if any authenticated endpoint works
-   
+
       // Test another endpoint
       try {
         const projectsResponse = await AuthApiService.getProjects();
@@ -438,16 +495,16 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
       } catch (projectsError) {
         console.log('❌ Projects endpoint failed:', projectsError.message);
       }
-  
+
       // ✅ REMOVE THE TOKEN CHECK - Authentication works without tokens!
       const userData = sessionStorage.getItem("user");
       if (!userData) {
         throw new Error('Please log in to create a project. No user session found.');
       }
-  
+
       const user = JSON.parse(userData);
       console.log('✅ User authenticated:', user.email);
-      
+
       // Your existing project data preparation
       const projectData = {
         // Basic Information
@@ -461,69 +518,104 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
         description: formData.description,
         money_raising_for: formData.money_raising_for,
         fund_raising_amount: formData.fund_raising_amount,
-        
-        // Founder Information
-        founder: {
-          ...formData.founder,
-          profile_photo: formData.founder.profile_photo
-        },
-        
+
+
+        current_share_value: formData.current_share_value,
+        after_1_year_share_value: formData.after_1_year_share_value,
+        after_5_year_share_value: formData.after_5_year_share_value,
+
+
+
         // Profit Sharing & Shares
         profit_sharing: formData.profit_sharing,
         share_value: formData.share_value,
         profit_within_days: formData.profit_within_days,
         share_value_type: formData.share_value_type,
-        
+
+        // Stage Information
+
         // Stage Information
         stage_of_project: formData.stage_of_project,
-        stage_specific_details: formData.stage_specific_details,
-        
+        stage_data: {
+          ...formData.stage_data,
+          // Ensure the new revenue fields are included
+          profits: formData.stage_data.profits || [''],
+          revenues: formData.stage_data.revenues || [''],
+          next_5_year_projection: formData.stage_data.next_5_year_projection || ['']
+        },
+        // stage_of_project: formData.stage_of_project,
+        // stage_data: formData.stage_data,
+
+
+        // profits: formData.stage_data.profits,
+        // revenues: formData.stage_data.revenues,
+        // next_5_year_projection: formData.stage_data.next_5_year_projection,
+
         // Company Information
         company_url: formData.company_url,
         has_company_website: formData.has_company_website,
-        
+
         // Social Media
         facebook_profile: formData.facebook_profile,
         instagram_profile: formData.instagram_profile,
         linkedin_profile: formData.linkedin_profile,
-        
+
         // Arrays
         advantages: formData.advantages.filter(item => item.trim()),
         disadvantages: formData.disadvantages.filter(item => item.trim()),
         challenges: formData.challenges.filter(item => item.trim()),
         impact: formData.impact.filter(item => item.trim()),
         risks: formData.risks.filter(item => item.trim()),
-        
+
         // Market Information
         marketAlternativeExists: formData.marketAlternativeExists,
         marketAlternatives: formData.marketAlternatives.filter(alt => alt.name.trim() || alt.website.trim()),
         marketCompetitorExists: formData.marketCompetitorExists,
-        marketCompetitors: formData.marketCompetitors.filter(comp => 
-          comp.name.trim() || comp.website.trim() || 
+        marketCompetitors: formData.marketCompetitors.filter(comp =>
+          comp.name.trim() || comp.website.trim() ||
           comp.features?.some(f => f.name.trim() || f.description.trim()) ||
           comp.reactors?.some(r => r.trim())
         ),
-        
+
         // Problems Q&A
         problems_solving: formData.problems_solving.filter(problem => problem.question.trim() || problem.answer.trim()),
-        
+
+
         // Updates & Communication
-        google_meet: formData.google_meet,
-        
+        google_meet: {
+          link: formData.google_meet.link,
+          daily_update: formData.google_meet.daily_update.enabled === 'Yes' ? {
+            enabled: true,
+            time: formData.google_meet.daily_update.time
+          } : {
+            enabled: false,
+            time: ''
+          },
+          weekly_update: formData.google_meet.weekly_update.enabled === 'Yes' ? {
+            enabled: true,
+            day: formData.google_meet.weekly_update.time?.day,
+            time: formData.google_meet.weekly_update.time?.time
+          } : {
+            enabled: false,
+            day: '',
+            time: ''
+          }
+        },
+
         // Funding Details
         willingToGive10Percent: formData.willingToGive10Percent,
         crowdfunding_share: formData.crowdfunding_share,
         crowdfunding_share_amount: formData.crowdfunding_share_amount,
         fund_breakdown: formData.fund_breakdown.filter(stage => stage.amount.trim() || stage.stage.trim() || stage.time_interval.trim()),
-        
+
         // Files
         logo: logo,
         banner: banner
       };
-  
+
       console.log('🚀 Creating project as:', user.email);
       const response = await AuthApiService.createProject(projectData);
-      
+
       if (response.status === true || response.project_id) {
         console.log('✅ Project created successfully!');
         onProjectCreated();
@@ -537,6 +629,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
       setIsLoading(false);
     }
   };
+
 
 
   const wordCount = formData.description ? formData.description.trim().split(/\s+/).filter(Boolean).length : 0;
@@ -557,73 +650,10 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
               <p className="text-red-700 font-medium">{error}</p>
             </div>
           )}
-
-          {/* Section 1: Founder Information */}
-          <div className="bg-gray-50 rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Founder Information</h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  value={formData.founder.full_name}
-                  onChange={(e) => updateFounderField('full_name', e.target.value)}
-                  required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  placeholder="Enter founder's full name"
-                />
-              </div>
-
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  User Type *
-                </label>
-                <select
-                  value={formData.founder.user_type}
-                  onChange={(e) => updateFounderField('user_type', e.target.value)}
-                  required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                >
-                  {USER_TYPES.map(type => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Profile Photo
-                </label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-yellow-500 transition-colors">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleFounderPhotoChange(e.target.files[0])}
-                    className="hidden"
-                    id="founder-photo-upload"
-                  />
-                  <label htmlFor="founder-photo-upload" className="cursor-pointer">
-                    <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
-                    <span className="block text-sm text-gray-600 font-medium">
-                      {formData.founder.profile_photo ? formData.founder.profile_photo.name : 'Click to upload profile photo'}
-                    </span>
-                    <span className="block text-xs text-gray-500 mt-1">
-                      Recommended: 300x300px
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Section 2: Basic Information */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -798,7 +828,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
           {/* Section 3: Media Uploads */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Media Uploads</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -854,7 +884,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
           {/* Section 4: Advantages & Disadvantages */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Project Analysis</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
@@ -955,7 +985,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
           {/* Section 6: Market Analysis */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Market Analysis</h3>
-            
+
             {/* Market Alternatives */}
             <div className="mb-6">
               <div className="flex items-center justify-between mb-3">
@@ -1057,60 +1087,65 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                         </button>
                       </div>
 
-                      {/* Competitor Features */}
-                      <div className="space-y-2 mb-3">
+                     
+                      {/* Competitor Features - FIXED */}
+                      <div className="space-y-3 mb-3">
                         <label className="text-sm font-medium text-gray-700">Features:</label>
+
                         {competitor.features?.map((feature, featureIndex) => (
-                          <div key={featureIndex} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <input
-                              type="text"
-                              placeholder="Feature name"
-                              value={feature.name}
-                              onChange={(e) => updateCompetitorFeature(index, featureIndex, 'name', e.target.value)}
-                              className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                            <input
-                              type="text"
-                              placeholder="Feature description"
-                              value={feature.description}
-                              onChange={(e) => updateCompetitorFeature(index, featureIndex, 'description', e.target.value)}
-                              className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
+                          <div key={featureIndex} className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                            <div className="flex justify-between items-center mb-3">
+                              <span className="text-sm font-medium text-gray-700">Feature {featureIndex + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newCompetitors = [...formData.marketCompetitors];
+                                  newCompetitors[index].features = newCompetitors[index].features.filter((_, i) => i !== featureIndex);
+                                  setFormData(prev => ({ ...prev, marketCompetitors: newCompetitors }));
+                                }}
+                                className="flex items-center gap-1 text-red-600 hover:text-red-700 text-sm"
+                              >
+                                <Trash2 size={14} />
+                                Remove
+                              </button>
+                            </div>
+
+                            <div className="space-y-2">
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Feature name</label>
+                                <input
+                                  type="text"
+                                  placeholder="Enter feature name"
+                                  value={feature.name}
+                                  onChange={(e) => updateCompetitorFeature(index, featureIndex, 'name', e.target.value)}
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-gray-500 mb-1">Feature description</label>
+                                <input
+                                  type="text"
+                                  placeholder="Enter feature description"
+                                  value={feature.description}
+                                  onChange={(e) => updateCompetitorFeature(index, featureIndex, 'description', e.target.value)}
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                />
+                              </div>
+                            </div>
                           </div>
                         ))}
+
                         <button
                           type="button"
                           onClick={() => addCompetitorFeature(index)}
-                          className="flex items-center gap-2 text-green-600 hover:text-green-700 text-sm"
+                          className="flex items-center gap-2 text-green-600 hover:text-green-700 text-sm mt-2"
                         >
                           <Plus size={14} />
                           Add Feature
                         </button>
                       </div>
 
-                      {/* Competitor Reactors */}
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Reactors:</label>
-                        {competitor.reactors?.map((reactor, reactorIndex) => (
-                          <div key={reactorIndex} className="flex gap-2">
-                            <input
-                              type="text"
-                              placeholder="Reactor"
-                              value={reactor}
-                              onChange={(e) => updateCompetitorReactor(index, reactorIndex, e.target.value)}
-                              className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                            />
-                          </div>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => addCompetitorReactor(index)}
-                          className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm"
-                        >
-                          <Plus size={14} />
-                          Add Reactor
-                        </button>
-                      </div>
+
                     </div>
                   ))}
                   <button
@@ -1129,7 +1164,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
           {/* Section 7: Impact, Risks & Challenges */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Impact, Risks & Challenges</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {['impact', 'risks', 'challenges'].map((field) => (
                 <div key={field}>
@@ -1158,41 +1193,28 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                       </div>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => addArrayItem(field, '')}
-                    className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm mt-2"
-                  >
-                    <Plus size={16} />
-                    Add {field.charAt(0).toUpperCase() + field.slice(1)}
-                  </button>
+                  {formData[field].length < 10 && (
+                    <button
+                      type="button"
+                      onClick={() => addArrayItem(field, '')}
+                      className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm mt-2"
+                    >
+                      <Plus size={16} />
+                      Add {field.charAt(0).toUpperCase() + field.slice(1)}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Section 8: Project Stage & Funding */}
+          {/* // Section 8: Project Stage & Funding// */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Project Stage & Funding</h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Stage *
-                </label>
-                <select
-                  name="stage_of_project"
-                  value={formData.stage_of_project}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                >
-                  {STAGES.map(stage => (
-                    <option key={stage} value={stage}>{stage}</option>
-                  ))}
-                </select>
-              </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+
+              {/* Other fields remain the same */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Profit Sharing Type *
@@ -1209,6 +1231,24 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   ))}
                 </select>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Profit Within Days
+                </label>
+                <input
+                  type="text"
+                  name="profit_within_days"
+                  value={formData.profit_within_days}
+                  onChange={handleInputChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  placeholder="Number of days"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  If 'Investment Amount returns within days' is selected, specify within how many days
+                </p>
+              </div>
+
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1237,27 +1277,64 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                 >
                   {SHARE_VALUE_OPTIONS.map(option => (
                     <option key={option} value={option}>
-                      {option === 'current' ? 'Current' : 
-                       option === 'after_1_year' ? 'After 1 Year' : 
-                       'After 5 Years'}
+                      {option === 'current' ? 'Current' :
+                        option === 'after_1_year' ? 'After 1 Year' :
+                          'After 5 Years'}
                     </option>
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Profit Within Days
+              {/* NEW: Share Value of the Company Section */}
+              <div className="col-span-1 md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Share Value of the Company
                 </label>
-                <input
-                  type="text"
-                  name="profit_within_days"
-                  value={formData.profit_within_days}
-                  onChange={handleInputChange}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  placeholder="Number of days"
-                />
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Current (AED)
+                    </label>
+                    <input
+                      type="text"
+                      name="current_share_value"
+                      value={formData.current_share_value || ''}
+                      onChange={handleInputChange}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      placeholder="Current value"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      After 1 year (AED)
+                    </label>
+                    <input
+                      type="text"
+                      name="after_1_year_share_value"
+                      value={formData.after_1_year_share_value || ''}
+                      onChange={handleInputChange}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      placeholder="1 year projection"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      After 5 year (AED)
+                    </label>
+                    <input
+                      type="text"
+                      name="after_5_year_share_value"
+                      value={formData.after_5_year_share_value || ''}
+                      onChange={handleInputChange}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      placeholder="5 year projection"
+                    />
+                  </div>
+                </div>
               </div>
+
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1286,362 +1363,627 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
             {/* Fund Breakdown */}
             <div className="mb-6">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <label className="text-sm font-medium text-gray-700">
                   Fund Breakdown (Stages)
                 </label>
                 <button
                   type="button"
                   onClick={addFundBreakdown}
-                  className="flex items-center gap-2 bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition-colors text-sm"
+                  disabled={formData.fund_breakdown.length >= 11}
+                  className="flex items-center gap-2 bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm"
                 >
                   <Plus size={14} />
                   Add Stage
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {formData.fund_breakdown.map((stage, index) => (
-                  <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-                    <input
-                      type="text"
-                      placeholder="Amount (AED)"
-                      value={stage.amount}
-                      onChange={(e) => updateFundBreakdown(index, 'amount', e.target.value)}
-                      className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Stage"
-                      value={stage.stage}
-                      onChange={(e) => updateFundBreakdown(index, 'stage', e.target.value)}
-                      className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Time Interval"
-                      value={stage.time_interval}
-                      onChange={(e) => updateFundBreakdown(index, 'time_interval', e.target.value)}
-                      className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                    {formData.fund_breakdown.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeFundBreakdown(index)}
-                        className="flex items-center justify-center gap-2 text-red-600 hover:text-red-700 text-sm py-2"
-                      >
-                        <Trash2 size={14} />
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Stage Specific Details */}
-            <div className="border-t pt-6">
-              <h4 className="text-md font-semibold text-gray-900 mb-4">Stage Specific Details</h4>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Total Shareholders
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.stage_specific_details.total_shareholders}
-                    onChange={(e) => updateStageDetail('total_shareholders', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    placeholder="Number of shareholders"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Investment Amount
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.stage_specific_details.investment_amount}
-                    onChange={(e) => updateStageDetail('investment_amount', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    placeholder="Investment amount"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Total Investment
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.stage_specific_details.total_investment}
-                    onChange={(e) => updateStageDetail('total_investment', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    placeholder="Total investment"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Public Shares Percentage
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.stage_specific_details.public_shares_percentage}
-                    onChange={(e) => updateStageDetail('public_shares_percentage', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    placeholder="Percentage"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Launched Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.stage_specific_details.launched_date}
-                    onChange={(e) => updateStageDetail('launched_date', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Launching Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.stage_specific_details.launching_date}
-                    onChange={(e) => updateStageDetail('launching_date', e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-              </div>
-
-              {/* Profits */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Profits</label>
-                {formData.stage_specific_details.profits.map((profit, index) => (
-                  <div key={index} className="flex gap-2 mb-2">
-                    <input
-                      type="text"
-                      value={profit}
-                      onChange={(e) => {
-                        const newProfits = [...formData.stage_specific_details.profits];
-                        newProfits[index] = e.target.value;
-                        updateStageDetail('profits', newProfits);
-                      }}
-                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                      placeholder={`Profit ${index + 1}`}
-                    />
-                    {formData.stage_specific_details.profits.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const newProfits = formData.stage_specific_details.profits.filter((_, i) => i !== index);
-                          updateStageDetail('profits', newProfits);
-                        }}
-                        className="p-2 text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newProfits = [...formData.stage_specific_details.profits, ''];
-                    updateStageDetail('profits', newProfits);
-                  }}
-                  className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
-                >
-                  <Plus size={14} />
-                  Add Profit
-                </button>
-              </div>
-
-              {/* Revenues */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Revenues</label>
-                {formData.stage_specific_details.revenues.map((revenue, index) => (
-                  <div key={index} className="flex gap-2 mb-2">
-                    <input
-                      type="text"
-                      value={revenue}
-                      onChange={(e) => {
-                        const newRevenues = [...formData.stage_specific_details.revenues];
-                        newRevenues[index] = e.target.value;
-                        updateStageDetail('revenues', newRevenues);
-                      }}
-                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                      placeholder={`Revenue ${index + 1}`}
-                    />
-                    {formData.stage_specific_details.revenues.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const newRevenues = formData.stage_specific_details.revenues.filter((_, i) => i !== index);
-                          updateStageDetail('revenues', newRevenues);
-                        }}
-                        className="p-2 text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newRevenues = [...formData.stage_specific_details.revenues, ''];
-                    updateStageDetail('revenues', newRevenues);
-                  }}
-                  className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
-                >
-                  <Plus size={14} />
-                  Add Revenue
-                </button>
-              </div>
-
-              {/* Next 5 Year Projection */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Next 5 Year Projection</label>
-                {formData.stage_specific_details.next_5_year_projection.map((projection, index) => (
-                  <div key={index} className="flex gap-2 mb-2">
-                    <input
-                      type="text"
-                      value={projection}
-                      onChange={(e) => {
-                        const newProjections = [...formData.stage_specific_details.next_5_year_projection];
-                        newProjections[index] = e.target.value;
-                        updateStageDetail('next_5_year_projection', newProjections);
-                      }}
-                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                      placeholder={`Projection ${index + 1}`}
-                    />
-                    {formData.stage_specific_details.next_5_year_projection.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const newProjections = formData.stage_specific_details.next_5_year_projection.filter((_, i) => i !== index);
-                          updateStageDetail('next_5_year_projection', newProjections);
-                        }}
-                        className="p-2 text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newProjections = [...formData.stage_specific_details.next_5_year_projection, ''];
-                    updateStageDetail('next_5_year_projection', newProjections);
-                  }}
-                  className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
-                >
-                  <Plus size={14} />
-                  Add Projection
-                </button>
-              </div>
-
-              {/* Shareholders List */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <label className="text-sm font-medium text-gray-700">Shareholders List</label>
-                  <button
-                    type="button"
-                    onClick={addShareholder}
-                    className="flex items-center gap-2 bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition-colors text-sm"
-                  >
-                    <Plus size={14} />
-                    Add Shareholder
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  {formData.stage_specific_details.shareholders_list.map((shareholder, index) => (
-                    <div key={index} className="border border-gray-200 rounded-lg p-4 bg-white">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
-                          <input
-                            type="text"
-                            placeholder="Shareholder Name"
-                            value={shareholder.name}
-                            onChange={(e) => updateShareholder(index, 'name', e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Amount Invested</label>
-                          <input
-                            type="text"
-                            placeholder="Amount Invested"
-                            value={shareholder.amount_invested}
-                            onChange={(e) => updateShareholder(index, 'amount_invested', e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">Shares Percentage</label>
-                          <input
-                            type="text"
-                            placeholder="Shares %"
-                            value={shareholder.shares_percentage}
-                            onChange={(e) => updateShareholder(index, 'shares_percentage', e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                          />
-                        </div>
-                        
-                      </div>
-                      
-                      {/* Shareholder Photo Upload */}
-                      <div className="mb-3">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Shareholder Photo</label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-yellow-500 transition-colors">
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleShareholderPhotoChange(index, e.target.files[0])}
-                            className="hidden"
-                            id={`shareholder-photo-${index}`}
-                          />
-                          <label htmlFor={`shareholder-photo-${index}`} className="cursor-pointer">
-                            <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
-                            <span className="block text-sm text-gray-600 font-medium">
-                              {shareholder.photo ? shareholder.photo.name : 'Click to upload photo'}
-                            </span>
-                          </label>
-                        </div>
-                      </div>
-
-                      {formData.stage_specific_details.shareholders_list.length > 1 && (
+                  <div key={index} className="border border-gray-200 rounded-lg p-4 bg-white">
+                    <div className="flex items-center justify-between mb-3">
+                      <h5 className="text-sm font-semibold text-gray-900">Stage {index + 1}</h5>
+                      {formData.fund_breakdown.length > 1 && (
                         <button
                           type="button"
-                          onClick={() => removeShareholder(index)}
-                          className="flex items-center justify-center gap-2 text-red-600 hover:text-red-700 text-sm"
+                          onClick={() => removeFundBreakdown(index)}
+                          className="flex items-center gap-2 text-red-600 hover:text-red-700 text-sm"
                         >
                           <Trash2 size={14} />
-                          Remove Shareholder
+                          Remove
                         </button>
                       )}
                     </div>
-                  ))}
-                </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Amount (AED)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Amount in AED"
+                          value={stage.amount}
+                          onChange={(e) => updateFundBreakdown(index, 'amount', e.target.value)}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Stage
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Stage name"
+                          value={stage.stage}
+                          onChange={(e) => updateFundBreakdown(index, 'stage', e.target.value)}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Time Interval
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Time interval"
+                          value={stage.time_interval}
+                          onChange={(e) => updateFundBreakdown(index, 'time_interval', e.target.value)}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
+
+              {formData.fund_breakdown.length >= 11 && (
+                <p className="text-xs text-gray-500 mt-2 text-center">
+                  Maximum 11 stages reached
+                </p>
+              )}
+            </div>
+            {/* Stage Specific Details - UPDATED */}
+            <div className="border-t pt-6">
+              <h4 className="text-md font-semibold text-gray-900 mb-4">Stage Specific Details</h4>
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Project Stage *
+                </label>
+                <select
+                  name="stage_of_project"
+                  value={formData.stage_of_project}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                >
+                  {STAGES.map(stage => (
+                    <option key={stage} value={stage}>{stage}</option>
+                  ))}
+                </select>
+              </div>
+              {/* For Ideation and Pre-Seed stages */}
+              {(formData.stage_of_project === 'Ideation' || formData.stage_of_project === 'Pre-Seed') && (
+                <div className="space-y-4 mb-6">
+                  {/* Total Investments Section */}
+                  <div className="p-4 border border-gray-200 rounded-lg bg-white">
+                    <div className="flex items-center justify-between mb-3">
+                      <label className="text-sm font-medium text-gray-700">
+                        Total Investments
+                      </label>
+                      <select
+                        value={formData.stage_data.total_investment || 'No'}
+                        onChange={(e) => updateStageDetail('total_investment', e.target.value)}
+                        className="border border-gray-300 rounded-lg px-3 py-1 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      >
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </div>
+
+                    {formData.stage_data.total_investment === 'Yes' && (
+                      <div className="mt-3">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          How Much (AED)
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.stage_data.investment_amount || ''}
+                          onChange={(e) => updateStageDetail('investment_amount', e.target.value)}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                          placeholder="Enter investment amount"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Total Shareholders Section */}
+                  {/* Total Shareholders Section - UPDATED */}
+                  <div className="p-4 border border-gray-200 rounded-lg bg-white">
+                    <div className="flex items-center justify-between mb-3">
+                      <label className="text-sm font-medium text-gray-700">
+                        Total Shareholders
+                      </label>
+                      <select
+                        value={formData.stage_data.total_shareholders_option || 'No'}
+                        onChange={(e) => updateStageDetail('total_shareholders_option', e.target.value)}
+                        className="border border-gray-300 rounded-lg px-3 py-1 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      >
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </div>
+
+                    {formData.stage_data.total_shareholders_option === 'Yes' && (
+                      <div className="mt-3 space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Total Share Holders (up to 40)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="40"
+                            value={formData.stage_data.total_shareholders || ''}
+                            onChange={(e) => {
+                              const count = parseInt(e.target.value) || 0;
+                              updateStageDetail('total_shareholders', count);
+
+                              // Adjust shareholders_list based on the new count - SAME AS SEED STAGE
+                              const currentList = formData.stage_data.shareholders_list || [];
+                              let newList;
+
+                              if (count > currentList.length) {
+                                // Add new empty shareholders
+                                newList = [...currentList];
+                                for (let i = currentList.length; i < count; i++) {
+                                  newList.push({
+                                    name: '',
+                                    amount_invested: '',
+                                    shares_percentage: '',
+                                    photo: null
+                                  });
+                                }
+                              } else {
+                                // Remove extra shareholders
+                                newList = currentList.slice(0, count);
+                              }
+
+                              updateStageDetail('shareholders_list', newList);
+                            }}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            placeholder="Number of shareholders"
+                          />
+                        </div>
+
+                        {/* Dynamic Shareholders List - SAME AS SEED STAGE */}
+                        {formData.stage_data.total_shareholders > 0 && (
+                          <div>
+                            <div className="flex items-center justify-between mb-3">
+                              <label className="text-sm font-medium text-gray-700">
+                                List of Share Holders as per number selected above
+                              </label>
+                            </div>
+
+                            <div className="space-y-6">
+                              {formData.stage_data.shareholders_list.map((shareholder, index) => (
+                                <div key={index} className="border border-gray-200 rounded-lg p-6 bg-white">
+                                  <h5 className="text-md font-semibold text-gray-900 mb-4">Shareholder {index + 1}</h5>
+
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Name of Share Holder
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="Shareholder Name"
+                                        value={shareholder.name}
+                                        onChange={(e) => updateShareholder(index, 'name', e.target.value)}
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        No. of Shares (percentage)
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="Shares %"
+                                        value={shareholder.shares_percentage}
+                                        onChange={(e) => updateShareholder(index, 'shares_percentage', e.target.value)}
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Amount Invested
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="Amount Invested"
+                                        value={shareholder.amount_invested}
+                                        onChange={(e) => updateShareholder(index, 'amount_invested', e.target.value)}
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Photo of Share Holder
+                                      </label>
+                                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-yellow-500 transition-colors">
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          onChange={(e) => handleShareholderPhotoChange(index, e.target.files[0])}
+                                          className="hidden"
+                                          id={`ideation-shareholder-photo-${index}`}
+                                        />
+                                        <label htmlFor={`ideation-shareholder-photo-${index}`} className="cursor-pointer flex flex-col items-center">
+                                          <Upload className="h-8 w-8 text-gray-400 mb-2" />
+                                          <span className="block text-sm text-gray-600 font-medium">
+                                            {shareholder.photo ? shareholder.photo.name : 'Choose File'}
+                                          </span>
+                                          <span className="block text-xs text-gray-500 mt-1">
+                                            {shareholder.photo ? '' : 'No file chosen'}
+                                          </span>
+                                        </label>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {/* For Seed, Series A, Series B, Series C, IPO stages */}
+              {(formData.stage_of_project === 'Seed' ||
+                formData.stage_of_project === 'Series A' ||
+                formData.stage_of_project === 'Series B' ||
+                formData.stage_of_project === 'Series C' ||
+                formData.stage_of_project === 'IPO') && (
+                  <div className="space-y-6">
+                    {/* Total Investment */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Total Investment (How Much)
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.stage_data.total_investment || ''}
+                        onChange={(e) => updateStageDetail('total_investment', e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        placeholder="Total investment amount"
+                      />
+                    </div>
+
+                    {/* Total Shareholders */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Total Share Holders (up to 40)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="40"
+                        value={formData.stage_data.total_shareholders || ''}
+                        onChange={(e) => {
+                          const count = parseInt(e.target.value) || 0;
+                          updateStageDetail('total_shareholders', count);
+
+                          // Adjust shareholders_list based on the new count
+                          const currentList = formData.stage_data.shareholders_list || [];
+                          let newList;
+
+                          if (count > currentList.length) {
+                            // Add new empty shareholders
+                            newList = [...currentList];
+                            for (let i = currentList.length; i < count; i++) {
+                              newList.push({
+                                name: '',
+                                amount_invested: '',
+                                shares_percentage: '',
+                                photo: null
+                              });
+                            }
+                          } else {
+                            // Remove extra shareholders
+                            newList = currentList.slice(0, count);
+                          }
+
+                          updateStageDetail('shareholders_list', newList);
+                        }}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        placeholder="Number of shareholders"
+                      />
+                    </div>
+
+                    {/* Dynamic Shareholders List */}
+                    {formData.stage_data.total_shareholders > 0 && (
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <label className="text-sm font-medium text-gray-700">
+                            List of Share Holders as per number selected above
+                          </label>
+                        </div>
+
+                        <div className="space-y-6">
+                          {formData.stage_data.shareholders_list.map((shareholder, index) => (
+                            <div key={index} className="border border-gray-200 rounded-lg p-6 bg-white">
+                              <h5 className="text-md font-semibold text-gray-900 mb-4">Shareholder {index + 1}</h5>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Name of Share Holder
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Shareholder Name"
+                                    value={shareholder.name}
+                                    onChange={(e) => updateShareholder(index, 'name', e.target.value)}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    No. of Shares (percentage)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Shares %"
+                                    value={shareholder.shares_percentage}
+                                    onChange={(e) => updateShareholder(index, 'shares_percentage', e.target.value)}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Amount Invested
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="Amount Invested"
+                                    value={shareholder.amount_invested}
+                                    onChange={(e) => updateShareholder(index, 'amount_invested', e.target.value)}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Photo of Share Holder
+                                  </label>
+                                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-yellow-500 transition-colors">
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={(e) => handleShareholderPhotoChange(index, e.target.files[0])}
+                                      className="hidden"
+                                      id={`shareholder-photo-${index}`}
+                                    />
+                                    <label htmlFor={`shareholder-photo-${index}`} className="cursor-pointer flex flex-col items-center">
+                                      <Upload className="h-8 w-8 text-gray-400 mb-2" />
+                                      <span className="block text-sm text-gray-600 font-medium">
+                                        {shareholder.photo ? shareholder.photo.name : 'Choose File'}
+                                      </span>
+                                      <span className="block text-xs text-gray-500 mt-1">
+                                        {shareholder.photo ? '' : 'No file chosen'}
+                                      </span>
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Total Revenue Section - REPLACES Launched/Launching for Series A, B, C, IPO */}
+                    {(formData.stage_of_project === 'Series A' ||
+                      formData.stage_of_project === 'Series B' ||
+                      formData.stage_of_project === 'Series C' ||
+                      formData.stage_of_project === 'IPO') ? (
+                      <div className="p-4 border border-gray-200 rounded-lg bg-white">
+                        <h4 className="text-md font-semibold text-gray-900 mb-4">Total Revenue</h4>
+
+                        {/* As per year Launched each column will come */}
+                        <div className="mb-4">
+                          <label className="block text-sm font-medium text-gray-700 mb-3">
+                            Revenue by Launch Year
+                          </label>
+                          <div className="space-y-3">
+                            {formData.stage_data.revenues && formData.stage_data.revenues.map((revenue, index) => (
+                              <div key={index} className="flex gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={revenue}
+                                  onChange={(e) => {
+                                    const newRevenues = [...formData.stage_data.revenues];
+                                    newRevenues[index] = e.target.value;
+                                    updateStageDetail('revenues', newRevenues);
+                                  }}
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  placeholder={`Year ${index + 1} Revenue (AED)`}
+                                />
+                                {formData.stage_data.revenues.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newRevenues = formData.stage_data.revenues.filter((_, i) => i !== index);
+                                      updateStageDetail('revenues', newRevenues);
+                                    }}
+                                    className="p-2 text-red-500 hover:text-red-700"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newRevenues = [...(formData.stage_data.revenues || []), ''];
+                                updateStageDetail('revenues', newRevenues);
+                              }}
+                              className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
+                            >
+                              <Plus size={16} />
+                              Add Revenue Year
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Profit Year wise */}
+                        <div className="mb-4">
+                          <label className="block text-sm font-medium text-gray-700 mb-3">
+                            Profit Year Wise
+                          </label>
+                          <div className="space-y-3">
+                            {formData.stage_data.profits && formData.stage_data.profits.map((profit, index) => (
+                              <div key={index} className="flex gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={profit}
+                                  onChange={(e) => {
+                                    const newProfits = [...formData.stage_data.profits];
+                                    newProfits[index] = e.target.value;
+                                    updateStageDetail('profits', newProfits);
+                                  }}
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  placeholder={`Year ${index + 1} Profit (AED)`}
+                                />
+                                {formData.stage_data.profits.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newProfits = formData.stage_data.profits.filter((_, i) => i !== index);
+                                      updateStageDetail('profits', newProfits);
+                                    }}
+                                    className="p-2 text-red-500 hover:text-red-700"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newProfits = [...(formData.stage_data.profits || []), ''];
+                                updateStageDetail('profits', newProfits);
+                              }}
+                              className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
+                            >
+                              <Plus size={16} />
+                              Add Profit Year
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Next 5 year projection */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-3">
+                            Next 5 Year Projection
+                          </label>
+                          <div className="space-y-3">
+                            {formData.stage_data.next_5_year_projection && formData.stage_data.next_5_year_projection.map((projection, index) => (
+                              <div key={index} className="flex gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={projection}
+                                  onChange={(e) => {
+                                    const newProjections = [...formData.stage_data.next_5_year_projection];
+                                    newProjections[index] = e.target.value;
+                                    updateStageDetail('next_5_year_projection', newProjections);
+                                  }}
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                  placeholder={`Year ${index + 1} Projection (AED)`}
+                                />
+                                {formData.stage_data.next_5_year_projection.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newProjections = formData.stage_data.next_5_year_projection.filter((_, i) => i !== index);
+                                      updateStageDetail('next_5_year_projection', newProjections);
+                                    }}
+                                    className="p-2 text-red-500 hover:text-red-700"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newProjections = [...(formData.stage_data.next_5_year_projection || []), ''];
+                                updateStageDetail('next_5_year_projection', newProjections);
+                              }}
+                              className="flex items-center gap-2 text-yellow-600 hover:text-yellow-700 text-sm"
+                            >
+                              <Plus size={16} />
+                              Add Projection Year
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      // For Seed stage, keep the original Launched/Launching section
+                      <div className="p-4 border border-gray-200 rounded-lg bg-white">
+                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                          Launched/Launching
+                        </label>
+
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              If Launched when (Date)
+                            </label>
+                            <input
+                              type="date"
+                              value={formData.stage_data.launched_date || ''}
+                              onChange={(e) => updateStageDetail('launched_date', e.target.value)}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              If Launching When will launch (Date)
+                            </label>
+                            <input
+                              type="date"
+                              value={formData.stage_data.launching_date || ''}
+                              onChange={(e) => updateStageDetail('launching_date', e.target.value)}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
           </div>
 
           {/* Section 9: Contact & Social Media */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Contact & Social Media</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1654,20 +1996,6 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   onChange={handleInputChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   placeholder="https://example.com"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Google Meet Link
-                </label>
-                <input
-                  type="url"
-                  name="google_meet"
-                  value={formData.google_meet.time}
-                  onChange={(e) => updateField('google_meet', { ...formData.google_meet, time: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  placeholder="https://meet.google.com/..."
                 />
               </div>
 
@@ -1728,6 +2056,159 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                 </select>
               </div>
             </div>
+          </div>
+
+          {/* Section 10: Google Meet & Updates */}
+          <div className="bg-gray-50 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Google Meet & Updates</h3>
+
+            {/* Google Meet Link */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Google Meet Link
+              </label>
+              <input
+                type="url"
+                value={formData.google_meet.link}
+                onChange={(e) => updateGoogleMeetField('link', e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                placeholder="https://meet.google.com/..."
+              />
+            </div>
+
+            {/* Daily Update Section */}
+            <div className="mb-6 p-4 border border-gray-200 rounded-lg bg-white">
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-sm font-medium text-gray-700">
+                  Daily Update
+                </label>
+                <div className="flex items-center gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="daily_update"
+                      value="Yes"
+                      checked={formData.google_meet.daily_update.enabled === 'Yes'}
+                      onChange={(e) => updateDailyUpdateField('enabled', e.target.value)}
+                      className="text-yellow-500 focus:ring-yellow-500"
+                    />
+                    <span className="text-sm text-gray-700">Yes</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="daily_update"
+                      value="No"
+                      checked={formData.google_meet.daily_update.enabled === 'No'}
+                      onChange={(e) => updateDailyUpdateField('enabled', e.target.value)}
+                      className="text-yellow-500 focus:ring-yellow-500"
+                    />
+                    <span className="text-sm text-gray-700">No</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Daily Update Time - Only show if Yes is selected */}
+              {formData.google_meet.daily_update.enabled === 'Yes' && (
+                <div className="mt-3">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Daily Update Time
+                  </label>
+                  <input
+                    type="time"
+                    value={formData.google_meet.daily_update.time}
+                    onChange={(e) => updateDailyUpdateField('time', e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Weekly Update Section */}
+            <div className="p-4 border border-gray-200 rounded-lg bg-white">
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-sm font-medium text-gray-700">
+                  Weekly Update
+                </label>
+                <div className="flex items-center gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="weekly_update"
+                      value="Yes"
+                      checked={formData.google_meet.weekly_update.enabled === 'Yes'}
+                      onChange={(e) => updateWeeklyUpdateField('enabled', e.target.value)}
+                      className="text-yellow-500 focus:ring-yellow-500"
+                    />
+                    <span className="text-sm text-gray-700">Yes</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="weekly_update"
+                      value="No"
+                      checked={formData.google_meet.weekly_update.enabled === 'No'}
+                      onChange={(e) => updateWeeklyUpdateField('enabled', e.target.value)}
+                      className="text-yellow-500 focus:ring-yellow-500"
+                    />
+                    <span className="text-sm text-gray-700">No</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Weekly Update Time - Only show if Yes is selected */}
+              {formData.google_meet.weekly_update.enabled === 'Yes' && (
+                <div className="mt-3">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Weekly Update Time
+                  </label>
+                  <div className="space-y-2">
+                    <select
+                      value={formData.google_meet.weekly_update.time?.day || ''}
+                      onChange={(e) => updateWeeklyUpdateField('time', {
+                        ...formData.google_meet.weekly_update.time,
+                        day: e.target.value
+                      })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    >
+                      <option value="">Select day</option>
+                      <option value="Monday">Monday</option>
+                      <option value="Tuesday">Tuesday</option>
+                      <option value="Wednesday">Wednesday</option>
+                      <option value="Thursday">Thursday</option>
+                      <option value="Friday">Friday</option>
+                      <option value="Saturday">Saturday</option>
+                      <option value="Sunday">Sunday</option>
+                    </select>
+                    <input
+                      type="time"
+                      value={formData.google_meet.weekly_update.time?.time || ''}
+                      onChange={(e) => updateWeeklyUpdateField('time', {
+                        ...formData.google_meet.weekly_update.time,
+                        time: e.target.value
+                      })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Summary Information */}
+            {(formData.google_meet.daily_update.enabled === 'Yes' || formData.google_meet.weekly_update.enabled === 'Yes') && (
+              <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-700 font-medium mb-2">Update Summary:</p>
+                {formData.google_meet.daily_update.enabled === 'Yes' && (
+                  <p className="text-sm text-blue-600">• Daily updates at {formData.google_meet.daily_update.time || 'time not set'}</p>
+                )}
+                {formData.google_meet.weekly_update.enabled === 'Yes' && (
+                  <p className="text-sm text-blue-600">• Weekly updates on {formData.google_meet.weekly_update.time?.day || 'day not set'} at {formData.google_meet.weekly_update.time?.time || 'time not set'}</p>
+                )}
+                {formData.google_meet.link && (
+                  <p className="text-sm text-blue-600 mt-1">Google Meet: {formData.google_meet.link}</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Submit Buttons */}
