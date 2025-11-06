@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Globe, RefreshCw } from "lucide-react";
+import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import {
   User,
   DollarSign,
@@ -90,6 +90,8 @@ const InvestorDashboard = () => {
     error: "",
     selectedProjectId: "",
   });
+
+  const [projectStatusMap, setProjectStatusMap] = useState({});
   // Add these state variables RIGHT AFTER the investor state
   const [profileData, setProfileData] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -465,7 +467,7 @@ const InvestorDashboard = () => {
 
           const fullProfilePicture =
             profilePicture && profilePicture.startsWith("/")
-              ? `https://eternalshares.com${profilePicture}`
+              ? `${process.env.REACT_APP_BACKEND_URL}${profilePicture}`
               : profilePicture;
 
           setInvestor((prev) => ({
@@ -539,7 +541,6 @@ const InvestorDashboard = () => {
         headers: headers,
         credentials: "include",
       });
-
 
       const responseText = await response.text();
       let responseData;
@@ -615,7 +616,6 @@ const InvestorDashboard = () => {
         headers: headers,
         credentials: "include",
       });
-
 
       const responseText = await response.text();
       let responseData;
@@ -1113,6 +1113,38 @@ const InvestorDashboard = () => {
         error: "",
       });
 
+      // **NEW: Fetch project status for each project**
+      if (response.projects && response.projects.length > 0) {
+        const statusPromises = response.projects.map(async (project) => {
+          try {
+            const status = await AuthApiService.getProjectStatus(
+              project.project_id
+            );
+            return { projectId: project.project_id, status };
+          } catch (error) {
+            console.error(
+              `Error fetching status for ${project.project_id}:`,
+              error
+            );
+            return {
+              projectId: project.project_id,
+              status: {
+                status: false,
+                total_amount_raised: 0,
+                total_amount_raising: project.total_amount_raising || "0",
+              },
+            };
+          }
+        });
+
+        const statusResults = await Promise.all(statusPromises);
+        const statusMap = {};
+        statusResults.forEach(({ projectId, status }) => {
+          statusMap[projectId] = status;
+        });
+        setProjectStatusMap(statusMap);
+      }
+
       // Update investments with REAL data from API
       if (response.projects && response.projects.length > 0) {
         const formattedInvestments = response.projects.map((project) => {
@@ -1149,9 +1181,8 @@ const InvestorDashboard = () => {
         });
 
         console.log("📊 Setting REAL investments data:", formattedInvestments);
-        setInvestments(formattedInvestments); // This sets REAL data
+        setInvestments(formattedInvestments);
 
-        // Update investor stats with REAL data
         const totalInvested = formattedInvestments.reduce(
           (sum, inv) => sum + inv.amount,
           0
@@ -1164,9 +1195,8 @@ const InvestorDashboard = () => {
           totalProjects: totalProjects,
         }));
       } else {
-        // If no projects, do not clear investments
         console.log(
-          " No projects found in API response (preserving existing investments list)"
+          "⚠️ No projects found in API response (preserving existing investments list)"
         );
       }
     } catch (error) {
@@ -1176,7 +1206,6 @@ const InvestorDashboard = () => {
         data: null,
         error: error.message,
       });
-      // Do not clear investments on dashboard fetch error
     }
   };
 
@@ -1910,15 +1939,22 @@ const InvestorDashboard = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {dashboardData.data.projects.map((project) => {
-                        const totalRaised =
-                          parseFloat(project.total_amount_raised) || 0;
-                        const totalRaising =
-                          parseFloat(project.total_amount_raising) || 0;
-                        const progress =
-                          totalRaising > 0
-                            ? Math.round((totalRaised / totalRaising) * 100)
-                            : 0;
+                    {dashboardData.data.projects.map((project) => {
+  // **NEW: Get status from API**
+  const projectStatus = projectStatusMap[project.project_id];
+  
+  // ✅ Use API data FIRST, fallback to project data only if API fails
+  const totalRaised = projectStatus?.status === true
+    ? parseFloat(projectStatus.total_amount_raised) || 0
+    : parseFloat(project.total_amount_raised) || 0;
+    
+  const totalRaising = projectStatus?.status === true
+    ? parseFloat(projectStatus.total_amount_raising) || 0
+    : parseFloat(project.total_amount_raising) || 0;
+    
+  const progress = totalRaising > 0
+    ? Math.min(Math.round((totalRaised / totalRaising) * 100), 100)  // ✅ Cap at 100%
+    : 0;
 
                         return (
                           <div
@@ -1992,6 +2028,16 @@ const InvestorDashboard = () => {
                                 ></div>
                               </div>
 
+                              {/* **NEW: Show API status indicator** */}
+                              {projectStatus?.status === true && (
+                                <div className="mb-2 text-xs text-green-600 flex items-center gap-1">
+                                  <CheckCircle size={12} />
+                                  <span>Live data</span>
+                                </div>
+                              )}
+
+                              {/* Action Buttons */}
+
                               {/* Action Buttons */}
                               <div className="flex gap-2">
                                 <button
@@ -2027,317 +2073,432 @@ const InvestorDashboard = () => {
                     </div>
                   )}
                 </div>
-{/* Project Details Modal */}
-{showProjectModal && projectDetails.data && projectDetails.data.project && (
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-    <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-      {/* Header - Sticky */}
-      <div className="sticky top-0 bg-white border-b border-gray-200 p-4 sm:p-6 flex justify-between items-center z-10 shadow-sm">
-        <div className="flex items-center gap-3 min-w-0">
-          {projectDetails.data.project.logo_path && (
-            <img
-              src={`${process.env.REACT_APP_BACKEND_URL}/api/${projectDetails.data.project.logo_path}`}
-              alt="Logo"
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white object-cover flex-shrink-0"
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg sm:text-xl font-semibold text-gray-800 truncate">
-              {projectDetails.data.project.title || "Project Details"}
-            </h3>
-            {projectDetails.data.project.subtitle && (
-              <p className="text-sm text-gray-600 truncate">
-                {projectDetails.data.project.subtitle}
-              </p>
-            )}
-          </div>
-        </div>
-        <button
-          onClick={() => setShowProjectModal(false)}
-          className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors p-1"
-        >
-          <X size={24} />
-        </button>
-      </div>
+                {/* Project Details Modal */}
+                {showProjectModal &&
+                  projectDetails.data &&
+                  projectDetails.data.project && (
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                      <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+                        {/* Header - Sticky */}
+                        <div className="sticky top-0 bg-white border-b border-gray-200 p-4 sm:p-6 flex justify-between items-center z-10 shadow-sm">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {projectDetails.data.project.logo_path && (
+                              <img
+                                src={`${process.env.REACT_APP_BACKEND_URL}/api/${projectDetails.data.project.logo_path}`}
+                                alt="Logo"
+                                className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white object-cover flex-shrink-0"
+                                onError={(e) => {
+                                  e.target.style.display = "none";
+                                }}
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-lg sm:text-xl font-semibold text-gray-800 truncate">
+                                {projectDetails.data.project.title ||
+                                  "Project Details"}
+                              </h3>
+                              {projectDetails.data.project.subtitle && (
+                                <p className="text-sm text-gray-600 truncate">
+                                  {projectDetails.data.project.subtitle}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setShowProjectModal(false)}
+                            className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors p-1"
+                          >
+                            <X size={24} />
+                          </button>
+                        </div>
 
-      {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-4 sm:p-6 space-y-6">
-          {/* Project Header Banner */}
-          <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl p-4 sm:p-6 text-white">
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-xl sm:text-2xl font-bold mb-2 break-words">
-                    {projectDetails.data.project.title}
-                  </h2>
-                  {projectDetails.data.project.subtitle && (
-                    <p className="text-yellow-100 text-base sm:text-lg leading-relaxed">
-                      {projectDetails.data.project.subtitle}
-                    </p>
+                        {/* Scrollable Content */}
+                        <div className="flex-1 overflow-y-auto">
+                          <div className="p-4 sm:p-6 space-y-6">
+                            {/* Project Header Banner */}
+                            <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl p-4 sm:p-6 text-white">
+                              <div className="space-y-3">
+                                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                  <div className="flex-1 min-w-0">
+                                    <h2 className="text-xl sm:text-2xl font-bold mb-2 break-words">
+                                      {projectDetails.data.project.title}
+                                    </h2>
+                                    {projectDetails.data.project.subtitle && (
+                                      <p className="text-yellow-100 text-base sm:text-lg leading-relaxed">
+                                        {projectDetails.data.project.subtitle}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="bg-white bg-opacity-20 rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap self-start">
+                                    {projectDetails.data.project
+                                      .stage_of_project || "Active"}
+                                  </div>
+                                </div>
+
+                                {/* Scrollable Description */}
+                                {projectDetails.data.project.description && (
+                                  <div className="max-h-32 overflow-y-auto">
+                                    <p className="text-white/90 text-sm sm:text-base leading-relaxed pr-2">
+                                      {projectDetails.data.project.description}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Basic Information Grid */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                                <div className="flex items-center gap-2 mb-3">
+                                  <DollarSign
+                                    className="text-yellow-600"
+                                    size={20}
+                                  />
+                                  <h4 className="font-semibold text-yellow-800">
+                                    Financial Details
+                                  </h4>
+                                </div>
+                                <div className="space-y-2 text-sm">
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Fundraising Goal:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      AED{" "}
+                                      {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
+                                        "0"}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Share Value:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      AED{" "}
+                                      {projectDetails.data.project.share_value?.toLocaleString() ||
+                                        "0"}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Profit Sharing:
+                                    </span>
+                                    <span className="font-semibold text-gray-800 capitalize">
+                                      {projectDetails.data.project.profit_sharing?.toLowerCase() ||
+                                        "N/A"}
+                                    </span>
+                                  </div>
+                                  {projectDetails.data.project
+                                    .crowdfunding_share && (
+                                    <div className="flex justify-between">
+                                      <span className="text-gray-600">
+                                        Crowdfunding Share:
+                                      </span>
+                                      <span className="font-semibold text-gray-800">
+                                        {
+                                          projectDetails.data.project
+                                            .crowdfunding_share
+                                        }
+                                        %
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                <div className="flex items-center gap-2 mb-3">
+                                  <Target className="text-blue-600" size={20} />
+                                  <h4 className="font-semibold text-blue-800">
+                                    Project Info
+                                  </h4>
+                                </div>
+                                <div className="space-y-2 text-sm">
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Stage:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      {projectDetails.data.project
+                                        .stage_of_project || "N/A"}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Category:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      {projectDetails.data.project.category ||
+                                        "N/A"}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Location:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      {projectDetails.data.project.location ||
+                                        "N/A"}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Raising For:
+                                    </span>
+                                    <span className="font-semibold text-gray-800">
+                                      {projectDetails.data.project
+                                        .money_raising_for || "N/A"}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Lists Section - Scrollable if needed */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              {/* Advantages */}
+                              {projectDetails.data.project.advantages &&
+                                projectDetails.data.project.advantages.length >
+                                  0 && (
+                                  <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+                                    <h5 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
+                                      <TrendingUp size={16} />
+                                      Advantages (
+                                      {
+                                        projectDetails.data.project.advantages
+                                          .length
+                                      }
+                                      )
+                                    </h5>
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                      {projectDetails.data.project.advantages.map(
+                                        (advantage, index) => (
+                                          <div
+                                            key={index}
+                                            className="flex items-start text-sm"
+                                          >
+                                            <div className="w-2 h-2 bg-green-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                            <span className="text-green-700 leading-relaxed">
+                                              {advantage}
+                                            </span>
+                                          </div>
+                                        )
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+
+                              {/* Challenges */}
+                              {projectDetails.data.project.challenges &&
+                                projectDetails.data.project.challenges.length >
+                                  0 && (
+                                  <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
+                                    <h5 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
+                                      <Target size={16} />
+                                      Challenges (
+                                      {
+                                        projectDetails.data.project.challenges
+                                          .length
+                                      }
+                                      )
+                                    </h5>
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                      {projectDetails.data.project.challenges.map(
+                                        (challenge, index) => (
+                                          <div
+                                            key={index}
+                                            className="flex items-start text-sm"
+                                          >
+                                            <div className="w-2 h-2 bg-orange-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                            <span className="text-orange-700 leading-relaxed">
+                                              {challenge}
+                                            </span>
+                                          </div>
+                                        )
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+
+                              {/* Disadvantages */}
+                              {projectDetails.data.project.disadvantages &&
+                                projectDetails.data.project.disadvantages
+                                  .length > 0 && (
+                                  <div className="bg-red-50 rounded-lg p-4 border border-red-200">
+                                    <h5 className="font-semibold text-red-800 mb-3 flex items-center gap-2">
+                                      <X size={16} />
+                                      Considerations (
+                                      {
+                                        projectDetails.data.project
+                                          .disadvantages.length
+                                      }
+                                      )
+                                    </h5>
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                      {projectDetails.data.project.disadvantages.map(
+                                        (disadvantage, index) => (
+                                          <div
+                                            key={index}
+                                            className="flex items-start text-sm"
+                                          >
+                                            <div className="w-2 h-2 bg-red-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                            <span className="text-red-700 leading-relaxed">
+                                              {disadvantage}
+                                            </span>
+                                          </div>
+                                        )
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                            </div>
+
+                            {/* Fund Breakdown */}
+                            {projectDetails.data.project.fund_breakdown &&
+                              projectDetails.data.project.fund_breakdown
+                                .length > 0 && (
+                                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                                  <h4 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                    <PieChart
+                                      size={18}
+                                      className="text-green-600"
+                                    />
+                                    Fund Breakdown
+                                  </h4>
+                                  <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                                    {projectDetails.data.project.fund_breakdown.map(
+                                      (stage, index) => (
+                                        <div
+                                          key={index}
+                                          className="bg-white rounded p-3 border border-gray-200 hover:shadow-sm transition-shadow"
+                                        >
+                                          <div className="flex justify-between items-center mb-2">
+                                            <span className="font-medium text-gray-700 text-sm">
+                                              {stage.stage}
+                                            </span>
+                                            <span className="font-bold text-yellow-600">
+                                              {stage.amount
+                                                ? `AED ${stage.amount}`
+                                                : "TBD"}
+                                            </span>
+                                          </div>
+                                          {stage.time_interval && (
+                                            <p className="text-xs text-gray-500 mt-1">
+                                              {stage.time_interval}
+                                            </p>
+                                          )}
+                                        </div>
+                                      )
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                            {/* Social Links */}
+                            {(projectDetails.data.project.facebook_profile ||
+                              projectDetails.data.project.instagram_profile ||
+                              projectDetails.data.project.linkedin_profile ||
+                              projectDetails.data.project.company_website) && (
+                              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                                  <Globe size={18} className="text-blue-600" />
+                                  Links & Social Media
+                                </h4>
+                                <div className="flex flex-wrap gap-2">
+                                  {projectDetails.data.project
+                                    .facebook_profile && (
+                                    <a
+                                      href={
+                                        projectDetails.data.project
+                                          .facebook_profile
+                                      }
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
+                                    >
+                                      <span>Facebook</span>
+                                    </a>
+                                  )}
+                                  {projectDetails.data.project
+                                    .instagram_profile && (
+                                    <a
+                                      href={
+                                        projectDetails.data.project
+                                          .instagram_profile
+                                      }
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
+                                    >
+                                      <span>Instagram</span>
+                                    </a>
+                                  )}
+                                  {projectDetails.data.project
+                                    .linkedin_profile && (
+                                    <a
+                                      href={
+                                        projectDetails.data.project
+                                          .linkedin_profile
+                                      }
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
+                                    >
+                                      <span>LinkedIn</span>
+                                    </a>
+                                  )}
+                                  {projectDetails.data.project
+                                    .company_website && (
+                                    <a
+                                      href={
+                                        projectDetails.data.project
+                                          .company_website
+                                      }
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
+                                    >
+                                      <Globe size={14} />
+                                      <span>Website</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Empty State */}
+                            {!projectDetails.data.project.fund_breakdown
+                              ?.length &&
+                              !projectDetails.data.project.facebook_profile &&
+                              !projectDetails.data.project.instagram_profile &&
+                              !projectDetails.data.project.linkedin_profile &&
+                              !projectDetails.data.project.company_website && (
+                                <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+                                  <FileText
+                                    size={40}
+                                    className="mx-auto mb-2 text-gray-300"
+                                  />
+                                  <p>
+                                    No additional details available for this
+                                    project
+                                  </p>
+                                </div>
+                              )}
+                          </div>
+                        </div>
+
+                        {/* Footer - Sticky */}
+                        <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
+                          <button
+                            onClick={() => setShowProjectModal(false)}
+                            className="w-full px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   )}
-                </div>
-                <div className="bg-white bg-opacity-20 rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap self-start">
-                  {projectDetails.data.project.stage_of_project || "Active"}
-                </div>
-              </div>
-              
-              {/* Scrollable Description */}
-              {projectDetails.data.project.description && (
-                <div className="max-h-32 overflow-y-auto">
-                  <p className="text-white/90 text-sm sm:text-base leading-relaxed pr-2">
-                    {projectDetails.data.project.description}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Basic Information Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-              <div className="flex items-center gap-2 mb-3">
-                <DollarSign className="text-yellow-600" size={20} />
-                <h4 className="font-semibold text-yellow-800">Financial Details</h4>
-              </div>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Fundraising Goal:</span>
-                  <span className="font-semibold text-gray-800">
-                    AED {projectDetails.data.project.fund_raising_amount?.toLocaleString() || "0"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Share Value:</span>
-                  <span className="font-semibold text-gray-800">
-                    AED {projectDetails.data.project.share_value?.toLocaleString() || "0"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Profit Sharing:</span>
-                  <span className="font-semibold text-gray-800 capitalize">
-                    {projectDetails.data.project.profit_sharing?.toLowerCase() || "N/A"}
-                  </span>
-                </div>
-                {projectDetails.data.project.crowdfunding_share && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Crowdfunding Share:</span>
-                    <span className="font-semibold text-gray-800">
-                      {projectDetails.data.project.crowdfunding_share}%
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-              <div className="flex items-center gap-2 mb-3">
-                <Target className="text-blue-600" size={20} />
-                <h4 className="font-semibold text-blue-800">Project Info</h4>
-              </div>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Stage:</span>
-                  <span className="font-semibold text-gray-800">
-                    {projectDetails.data.project.stage_of_project || "N/A"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Category:</span>
-                  <span className="font-semibold text-gray-800">
-                    {projectDetails.data.project.category || "N/A"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Location:</span>
-                  <span className="font-semibold text-gray-800">
-                    {projectDetails.data.project.location || "N/A"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Raising For:</span>
-                  <span className="font-semibold text-gray-800">
-                    {projectDetails.data.project.money_raising_for || "N/A"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Lists Section - Scrollable if needed */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Advantages */}
-            {projectDetails.data.project.advantages && projectDetails.data.project.advantages.length > 0 && (
-              <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-                <h5 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
-                  <TrendingUp size={16} />
-                  Advantages ({projectDetails.data.project.advantages.length})
-                </h5>
-                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
-                  {projectDetails.data.project.advantages.map((advantage, index) => (
-                    <div key={index} className="flex items-start text-sm">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                      <span className="text-green-700 leading-relaxed">{advantage}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Challenges */}
-            {projectDetails.data.project.challenges && projectDetails.data.project.challenges.length > 0 && (
-              <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
-                <h5 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
-                  <Target size={16} />
-                  Challenges ({projectDetails.data.project.challenges.length})
-                </h5>
-                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
-                  {projectDetails.data.project.challenges.map((challenge, index) => (
-                    <div key={index} className="flex items-start text-sm">
-                      <div className="w-2 h-2 bg-orange-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                      <span className="text-orange-700 leading-relaxed">{challenge}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Disadvantages */}
-            {projectDetails.data.project.disadvantages && projectDetails.data.project.disadvantages.length > 0 && (
-              <div className="bg-red-50 rounded-lg p-4 border border-red-200">
-                <h5 className="font-semibold text-red-800 mb-3 flex items-center gap-2">
-                  <X size={16} />
-                  Considerations ({projectDetails.data.project.disadvantages.length})
-                </h5>
-                <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
-                  {projectDetails.data.project.disadvantages.map((disadvantage, index) => (
-                    <div key={index} className="flex items-start text-sm">
-                      <div className="w-2 h-2 bg-red-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                      <span className="text-red-700 leading-relaxed">{disadvantage}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Fund Breakdown */}
-          {projectDetails.data.project.fund_breakdown && projectDetails.data.project.fund_breakdown.length > 0 && (
-            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-              <h4 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                <PieChart size={18} className="text-green-600" />
-                Fund Breakdown
-              </h4>
-              <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-                {projectDetails.data.project.fund_breakdown.map((stage, index) => (
-                  <div
-                    key={index}
-                    className="bg-white rounded p-3 border border-gray-200 hover:shadow-sm transition-shadow"
-                  >
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="font-medium text-gray-700 text-sm">
-                        {stage.stage}
-                      </span>
-                      <span className="font-bold text-yellow-600">
-                        {stage.amount ? `AED ${stage.amount}` : "TBD"}
-                      </span>
-                    </div>
-                    {stage.time_interval && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        {stage.time_interval}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Social Links */}
-          {(projectDetails.data.project.facebook_profile ||
-            projectDetails.data.project.instagram_profile ||
-            projectDetails.data.project.linkedin_profile ||
-            projectDetails.data.project.company_website) && (
-            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-              <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                <Globe size={18} className="text-blue-600" />
-                Links & Social Media
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {projectDetails.data.project.facebook_profile && (
-                  <a
-                    href={projectDetails.data.project.facebook_profile}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
-                  >
-                    <span>Facebook</span>
-                  </a>
-                )}
-                {projectDetails.data.project.instagram_profile && (
-                  <a
-                    href={projectDetails.data.project.instagram_profile}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
-                  >
-                    <span>Instagram</span>
-                  </a>
-                )}
-                {projectDetails.data.project.linkedin_profile && (
-                  <a
-                    href={projectDetails.data.project.linkedin_profile}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
-                  >
-                    <span>LinkedIn</span>
-                  </a>
-                )}
-                {projectDetails.data.project.company_website && (
-                  <a
-                    href={projectDetails.data.project.company_website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
-                  >
-                    <Globe size={14} />
-                    <span>Website</span>
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!projectDetails.data.project.fund_breakdown?.length &&
-            !projectDetails.data.project.facebook_profile &&
-            !projectDetails.data.project.instagram_profile &&
-            !projectDetails.data.project.linkedin_profile &&
-            !projectDetails.data.project.company_website && (
-              <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
-                <FileText size={40} className="mx-auto mb-2 text-gray-300" />
-                <p>No additional details available for this project</p>
-              </div>
-            )}
-        </div>
-      </div>
-
-      {/* Footer - Sticky */}
-      <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
-        <button
-          onClick={() => setShowProjectModal(false)}
-          className="w-full px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-        >
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-)}
               </div>
             )}
             {/* Feedback Modal */}
@@ -2920,579 +3081,650 @@ const InvestorDashboard = () => {
 
             {/* Profits Section */}
 
-           {activeTab === "profits" && (
-  <div className="space-y-6 animate-fade-in">
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">
-        Transaction History
-      </h2>
+            {activeTab === "profits" && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h2 className="text-2xl font-bold mb-6 text-gray-800">
+                    Transaction History
+                  </h2>
 
-      {/* Tab Selection */}
-      <div className="mb-6 border-b border-gray-200">
-        <div className="flex space-x-4">
-          <button
-            onClick={() => setTransactionView("all")}
-            className={`pb-3 px-4 font-medium transition-colors ${
-              transactionView === "all"
-                ? "border-b-2 border-yellow-500 text-yellow-600"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            All Transactions
-          </button>
-          <button
-            onClick={() => setTransactionView("by-project")}
-            className={`pb-3 px-4 font-medium transition-colors ${
-              transactionView === "by-project"
-                ? "border-b-2 border-yellow-500 text-yellow-600"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            By Project
-          </button>
-        </div>
-      </div>
-
-      {/* All Transactions View */}
-      {transactionView === "all" && (
-        <div className="space-y-4">
-          {/* Date Filters */}
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-            <h3 className="font-semibold text-gray-700 mb-3">
-              Filter by Date
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">
-                  From Date
-                </label>
-                <input
-                  type="date"
-                  value={allTransactionsFilters.fromDate}
-                  onChange={(e) =>
-                    setAllTransactionsFilters((prev) => ({
-                      ...prev,
-                      fromDate: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">
-                  To Date
-                </label>
-                <input
-                  type="date"
-                  value={allTransactionsFilters.toDate}
-                  onChange={(e) =>
-                    setAllTransactionsFilters((prev) => ({
-                      ...prev,
-                      toDate: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                />
-              </div>
-              <div className="flex items-end">
-                <button
-                  onClick={fetchAllTransactions}
-                  disabled={allTransactionsData.loading}
-                  className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-                >
-                  {allTransactionsData.loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Loading...
-                    </>
-                  ) : (
-                    "Apply Filter"
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Transactions Table */}
-          <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
-            {allTransactionsData.loading ? (
-              <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                <p className="text-gray-600">Loading transactions...</p>
-              </div>
-            ) : allTransactionsData.error ? (
-              <div className="text-center py-8 text-red-600">
-                <p>{allTransactionsData.error}</p>
-                <button
-                  onClick={fetchAllTransactions}
-                  className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : (() => {
-                // Process all transactions from API response
-                const allTransactions = [];
-                
-                // Add initial and additional investments
-                if (allTransactionsData.data?.investments) {
-                  allTransactionsData.data.investments.forEach((investment) => {
-                    // Get project name
-                    const project = dashboardData.data?.projects?.find(
-                      (p) => p.project_id === investment.project_id
-                    );
-                    const projectName = project?.project_name || 
-                      `Project ${investment.project_id.substring(0, 8)}`;
-
-                    // Add initial investment
-                    allTransactions.push({
-                      id: `initial-${investment.project_id}`,
-                      date: investment.initial_date,
-                      type: "Initial Investment",
-                      amount: -investment.initial_amount, // Negative for outgoing
-                      project_id: investment.project_id,
-                      project_name: projectName,
-                    });
-
-                    // Add additional investments
-                    investment.additional_investments.forEach((additional, index) => {
-                      allTransactions.push({
-                        id: `additional-${investment.project_id}-${index}`,
-                        date: additional.date,
-                        type: "Additional Investment",
-                        amount: -additional.amount, // Negative for outgoing
-                        project_id: investment.project_id,
-                        project_name: projectName,
-                      });
-                    });
-                  });
-                }
-
-                // Add profit withdrawals
-                if (allTransactionsData.data?.transactions) {
-                  allTransactionsData.data.transactions.forEach((transaction) => {
-                    allTransactions.push({
-                      id: transaction.id,
-                      date: transaction.date,
-                      type: transaction.type,
-                      amount: transaction.amount, // Positive for incoming
-                      project_id: transaction.project_id,
-                      project_name: transaction.project_name,
-                    });
-                  });
-                }
-
-                // Sort by date (most recent first)
-                allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-                return allTransactions.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <FileText size={40} className="mx-auto mb-2 text-gray-300" />
-                    <p>No transactions found, Once you fill and apply filter transaction will show</p>
+                  {/* Tab Selection */}
+                  <div className="mb-6 border-b border-gray-200">
+                    <div className="flex space-x-4">
+                      <button
+                        onClick={() => setTransactionView("all")}
+                        className={`pb-3 px-4 font-medium transition-colors ${
+                          transactionView === "all"
+                            ? "border-b-2 border-yellow-500 text-yellow-600"
+                            : "text-gray-500 hover:text-gray-700"
+                        }`}
+                      >
+                        All Transactions
+                      </button>
+                      <button
+                        onClick={() => setTransactionView("by-project")}
+                        className={`pb-3 px-4 font-medium transition-colors ${
+                          transactionView === "by-project"
+                            ? "border-b-2 border-yellow-500 text-yellow-600"
+                            : "text-gray-500 hover:text-gray-700"
+                        }`}
+                      >
+                        By Project
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <>
-                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                      <table className="w-full">
-                        <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
-                          <tr>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Date
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Type
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Amount (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Project
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {allTransactions.map((transaction) => (
-                            <tr
-                              key={transaction.id}
-                              className="border-b border-gray-100 hover:bg-white transition-colors"
+
+                  {/* All Transactions View */}
+                  {transactionView === "all" && (
+                    <div className="space-y-4">
+                      {/* Date Filters */}
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <h3 className="font-semibold text-gray-700 mb-3">
+                          Filter by Date
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              From Date
+                            </label>
+                            <input
+                              type="date"
+                              value={allTransactionsFilters.fromDate}
+                              onChange={(e) =>
+                                setAllTransactionsFilters((prev) => ({
+                                  ...prev,
+                                  fromDate: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              To Date
+                            </label>
+                            <input
+                              type="date"
+                              value={allTransactionsFilters.toDate}
+                              onChange={(e) =>
+                                setAllTransactionsFilters((prev) => ({
+                                  ...prev,
+                                  toDate: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              onClick={fetchAllTransactions}
+                              disabled={allTransactionsData.loading}
+                              className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
                             >
-                              <td className="p-4 text-gray-700 text-sm">
-                                {new Date(transaction.date).toLocaleDateString("en-GB", {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                })}
-                              </td>
-                              <td className="p-4 text-sm">
-                                <span
-                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                    transaction.type === "Profit Withdrawal"
-                                      ? "bg-green-100 text-green-700"
-                                      : transaction.type === "Initial Investment"
-                                      ? "bg-blue-100 text-blue-700"
-                                      : "bg-purple-100 text-purple-700"
-                                  }`}
-                                >
-                                  {transaction.type}
-                                </span>
-                              </td>
-                              <td
-                                className={`p-4 font-semibold text-sm ${
-                                  transaction.amount >= 0
-                                    ? "text-green-600"
-                                    : "text-red-600"
-                                }`}
-                              >
-                                {transaction.amount >= 0 ? "+" : ""}
-                                {Math.abs(transaction.amount).toLocaleString()}
-                              </td>
-                              <td className="p-4 text-gray-700 text-sm">
-                                {transaction.project_name || "N/A"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                              {allTransactionsData.loading ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                  Loading...
+                                </>
+                              ) : (
+                                "Apply Filter"
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
 
-                    {/* Summary Stats */}
-                    <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Total Transactions
-                        </div>
-                        <div className="text-lg font-bold text-gray-800">
-                          {allTransactions.length}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Total Invested
-                        </div>
-                        <div className="text-lg font-bold text-red-600">
-                          AED{" "}
-                          {Math.abs(
-                            allTransactions
-                              .filter((t) => t.amount < 0)
-                              .reduce((sum, t) => sum + t.amount, 0)
-                          ).toLocaleString()}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Total Withdrawn
-                        </div>
-                        <div className="text-lg font-bold text-green-600">
-                          AED{" "}
-                          {allTransactions
-                            .filter((t) => t.amount >= 0)
-                            .reduce((sum, t) => sum + t.amount, 0)
-                            .toLocaleString()}
-                        </div>
+                      {/* Transactions Table */}
+                      <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+                        {allTransactionsData.loading ? (
+                          <div className="text-center py-8">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+                            <p className="text-gray-600">
+                              Loading transactions...
+                            </p>
+                          </div>
+                        ) : allTransactionsData.error ? (
+                          <div className="text-center py-8 text-red-600">
+                            <p>{allTransactionsData.error}</p>
+                            <button
+                              onClick={fetchAllTransactions}
+                              className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                            >
+                              Retry
+                            </button>
+                          </div>
+                        ) : (
+                          (() => {
+                            // Process all transactions from API response
+                            const allTransactions = [];
+
+                            // Add initial and additional investments
+                            if (allTransactionsData.data?.investments) {
+                              allTransactionsData.data.investments.forEach(
+                                (investment) => {
+                                  // Get project name
+                                  const project =
+                                    dashboardData.data?.projects?.find(
+                                      (p) =>
+                                        p.project_id === investment.project_id
+                                    );
+                                  const projectName =
+                                    project?.project_name ||
+                                    `Project ${investment.project_id.substring(
+                                      0,
+                                      8
+                                    )}`;
+
+                                  // Add initial investment
+                                  allTransactions.push({
+                                    id: `initial-${investment.project_id}`,
+                                    date: investment.initial_date,
+                                    type: "Initial Investment",
+                                    amount: -investment.initial_amount, // Negative for outgoing
+                                    project_id: investment.project_id,
+                                    project_name: projectName,
+                                  });
+
+                                  // Add additional investments
+                                  investment.additional_investments.forEach(
+                                    (additional, index) => {
+                                      allTransactions.push({
+                                        id: `additional-${investment.project_id}-${index}`,
+                                        date: additional.date,
+                                        type: "Additional Investment",
+                                        amount: -additional.amount, // Negative for outgoing
+                                        project_id: investment.project_id,
+                                        project_name: projectName,
+                                      });
+                                    }
+                                  );
+                                }
+                              );
+                            }
+
+                            // Add profit withdrawals
+                            if (allTransactionsData.data?.transactions) {
+                              allTransactionsData.data.transactions.forEach(
+                                (transaction) => {
+                                  allTransactions.push({
+                                    id: transaction.id,
+                                    date: transaction.date,
+                                    type: transaction.type,
+                                    amount: transaction.amount, // Positive for incoming
+                                    project_id: transaction.project_id,
+                                    project_name: transaction.project_name,
+                                  });
+                                }
+                              );
+                            }
+
+                            // Sort by date (most recent first)
+                            allTransactions.sort(
+                              (a, b) => new Date(b.date) - new Date(a.date)
+                            );
+
+                            return allTransactions.length === 0 ? (
+                              <div className="text-center py-8 text-gray-500">
+                                <FileText
+                                  size={40}
+                                  className="mx-auto mb-2 text-gray-300"
+                                />
+                                <p>
+                                  No transactions found, Once you fill and apply
+                                  filter transaction will show
+                                </p>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                  <table className="w-full">
+                                    <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
+                                      <tr>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Date
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Type
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Amount (AED)
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Project
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {allTransactions.map((transaction) => (
+                                        <tr
+                                          key={transaction.id}
+                                          className="border-b border-gray-100 hover:bg-white transition-colors"
+                                        >
+                                          <td className="p-4 text-gray-700 text-sm">
+                                            {new Date(
+                                              transaction.date
+                                            ).toLocaleDateString("en-GB", {
+                                              year: "numeric",
+                                              month: "short",
+                                              day: "numeric",
+                                            })}
+                                          </td>
+                                          <td className="p-4 text-sm">
+                                            <span
+                                              className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                transaction.type ===
+                                                "Profit Withdrawal"
+                                                  ? "bg-green-100 text-green-700"
+                                                  : transaction.type ===
+                                                    "Initial Investment"
+                                                  ? "bg-blue-100 text-blue-700"
+                                                  : "bg-purple-100 text-purple-700"
+                                              }`}
+                                            >
+                                              {transaction.type}
+                                            </span>
+                                          </td>
+                                          <td
+                                            className={`p-4 font-semibold text-sm ${
+                                              transaction.amount >= 0
+                                                ? "text-green-600"
+                                                : "text-red-600"
+                                            }`}
+                                          >
+                                            {transaction.amount >= 0 ? "+" : ""}
+                                            {Math.abs(
+                                              transaction.amount
+                                            ).toLocaleString()}
+                                          </td>
+                                          <td className="p-4 text-gray-700 text-sm">
+                                            {transaction.project_name || "N/A"}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+
+                                {/* Summary Stats */}
+                                <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Total Transactions
+                                    </div>
+                                    <div className="text-lg font-bold text-gray-800">
+                                      {allTransactions.length}
+                                    </div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Total Invested
+                                    </div>
+                                    <div className="text-lg font-bold text-red-600">
+                                      AED{" "}
+                                      {Math.abs(
+                                        allTransactions
+                                          .filter((t) => t.amount < 0)
+                                          .reduce((sum, t) => sum + t.amount, 0)
+                                      ).toLocaleString()}
+                                    </div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Total Withdrawn
+                                    </div>
+                                    <div className="text-lg font-bold text-green-600">
+                                      AED{" "}
+                                      {allTransactions
+                                        .filter((t) => t.amount >= 0)
+                                        .reduce((sum, t) => sum + t.amount, 0)
+                                        .toLocaleString()}
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()
+                        )}
                       </div>
                     </div>
-                  </>
-                );
-              })()}
-          </div>
-        </div>
-      )}
-
-      {/* By Project View */}
-      {transactionView === "by-project" && (
-        <div className="space-y-4">
-          {/* Project & Date Filters */}
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-            <h3 className="font-semibold text-gray-700 mb-3">
-              Filter by Project & Date
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">
-                  Select Project
-                </label>
-                <select
-                  value={projectTransactionsFilters.projectId}
-                  onChange={(e) =>
-                    setProjectTransactionsFilters((prev) => ({
-                      ...prev,
-                      projectId: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                >
-                  <option value="">Choose a project...</option>
-                  {investmentsData.data?.investments?.map((inv) => {
-                    const project = dashboardData.data?.projects?.find(
-                      (p) => p.project_id === inv.project_id
-                    );
-                    return (
-                      <option key={inv.project_id} value={inv.project_id}>
-                        {project?.project_name || 
-                          `Project ${inv.project_id.substring(0, 8)}`}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">
-                  From Date
-                </label>
-                <input
-                  type="date"
-                  value={projectTransactionsFilters.fromDate}
-                  onChange={(e) =>
-                    setProjectTransactionsFilters((prev) => ({
-                      ...prev,
-                      fromDate: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">
-                  To Date
-                </label>
-                <input
-                  type="date"
-                  value={projectTransactionsFilters.toDate}
-                  onChange={(e) =>
-                    setProjectTransactionsFilters((prev) => ({
-                      ...prev,
-                      toDate: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                />
-              </div>
-              <div className="flex items-end">
-                <button
-                  onClick={fetchProjectTransactions}
-                  disabled={
-                    projectTransactionsData.loading ||
-                    !projectTransactionsFilters.projectId
-                  }
-                  className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-                >
-                  {projectTransactionsData.loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Loading...
-                    </>
-                  ) : (
-                    "Apply Filter"
                   )}
-                </button>
-              </div>
-            </div>
-          </div>
 
-          {/* Project Transactions Table */}
-          <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
-            {projectTransactionsData.loading ? (
-              <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                <p className="text-gray-600">
-                  Loading project transactions...
-                </p>
-              </div>
-            ) : projectTransactionsData.error ? (
-              <div className="text-center py-8 text-red-600">
-                <p>{projectTransactionsData.error}</p>
-                <button
-                  onClick={fetchProjectTransactions}
-                  className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : !projectTransactionsFilters.projectId ? (
-              <div className="text-center py-8 text-gray-500">
-                <Target size={40} className="mx-auto mb-2 text-gray-300" />
-                <p>Please select a project to view transactions</p>
-              </div>
-            ) : (() => {
-                // Process project-specific transactions
-                const projectTransactions = [];
-                
-                // Find the selected investment
-                const selectedInvestment = investmentsData.data?.investments?.find(
-                  (inv) => inv.project_id === projectTransactionsFilters.projectId
-                );
-
-                if (selectedInvestment) {
-                  const project = dashboardData.data?.projects?.find(
-                    (p) => p.project_id === selectedInvestment.project_id
-                  );
-                  const projectName = project?.project_name || 
-                    `Project ${selectedInvestment.project_id.substring(0, 8)}`;
-
-                  // Add initial investment
-                  projectTransactions.push({
-                    id: `initial-${selectedInvestment.project_id}`,
-                    date: selectedInvestment.initial_date,
-                    type: "Initial Investment",
-                    amount: -selectedInvestment.initial_amount,
-                    project_name: projectName,
-                  });
-
-                  // Add additional investments
-                  selectedInvestment.additional_investments.forEach((additional, index) => {
-                    projectTransactions.push({
-                      id: `additional-${selectedInvestment.project_id}-${index}`,
-                      date: additional.date,
-                      type: "Additional Investment",
-                      amount: -additional.amount,
-                      project_name: projectName,
-                    });
-                  });
-                }
-
-                // Add profit withdrawals for this project
-                if (projectTransactionsData.data?.transactions) {
-                  projectTransactionsData.data.transactions.forEach((transaction) => {
-                    projectTransactions.push({
-                      id: transaction.id,
-                      date: transaction.date,
-                      type: transaction.type,
-                      amount: transaction.amount,
-                      project_name: transaction.project_name,
-                    });
-                  });
-                }
-
-                // Sort by date (most recent first)
-                projectTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-                return projectTransactions.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <FileText size={40} className="mx-auto mb-2 text-gray-300" />
-                    <p>No transactions found for this project</p>
-                  </div>
-                ) : (
-                  <>
-                    {/* Project Header */}
-                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 text-white">
-                      <h3 className="text-lg font-semibold">
-                        {projectTransactions[0]?.project_name}
-                      </h3>
-                      <p className="text-sm text-blue-100">
-                        Transaction History
-                      </p>
-                    </div>
-
-                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                      <table className="w-full">
-                        <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
-                          <tr>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Date
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Type
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Amount (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold text-sm">
-                              Status
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {projectTransactions.map((transaction) => (
-                            <tr
-                              key={transaction.id}
-                              className="border-b border-gray-100 hover:bg-white transition-colors"
+                  {/* By Project View */}
+                  {transactionView === "by-project" && (
+                    <div className="space-y-4">
+                      {/* Project & Date Filters */}
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <h3 className="font-semibold text-gray-700 mb-3">
+                          Filter by Project & Date
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              Select Project
+                            </label>
+                            <select
+                              value={projectTransactionsFilters.projectId}
+                              onChange={(e) =>
+                                setProjectTransactionsFilters((prev) => ({
+                                  ...prev,
+                                  projectId: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
                             >
-                              <td className="p-4 text-gray-700 text-sm">
-                                {new Date(transaction.date).toLocaleDateString("en-GB", {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                })}
-                              </td>
-                              <td className="p-4 text-sm">
-                                <span
-                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                    transaction.type === "Profit Withdrawal"
-                                      ? "bg-green-100 text-green-700"
-                                      : transaction.type === "Initial Investment"
-                                      ? "bg-blue-100 text-blue-700"
-                                      : "bg-purple-100 text-purple-700"
-                                  }`}
-                                >
-                                  {transaction.type}
-                                </span>
-                              </td>
-                              <td
-                                className={`p-4 font-semibold text-sm ${
-                                  transaction.amount >= 0
-                                    ? "text-green-600"
-                                    : "text-red-600"
-                                }`}
-                              >
-                                {transaction.amount >= 0 ? "+" : ""}
-                                {Math.abs(transaction.amount).toLocaleString()}
-                              </td>
-                              <td className="p-4 text-sm">
-                                <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
-                                  Completed
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                              <option value="">Choose a project...</option>
+                              {investmentsData.data?.investments?.map((inv) => {
+                                const project =
+                                  dashboardData.data?.projects?.find(
+                                    (p) => p.project_id === inv.project_id
+                                  );
+                                return (
+                                  <option
+                                    key={inv.project_id}
+                                    value={inv.project_id}
+                                  >
+                                    {project?.project_name ||
+                                      `Project ${inv.project_id.substring(
+                                        0,
+                                        8
+                                      )}`}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              From Date
+                            </label>
+                            <input
+                              type="date"
+                              value={projectTransactionsFilters.fromDate}
+                              onChange={(e) =>
+                                setProjectTransactionsFilters((prev) => ({
+                                  ...prev,
+                                  fromDate: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                              To Date
+                            </label>
+                            <input
+                              type="date"
+                              value={projectTransactionsFilters.toDate}
+                              onChange={(e) =>
+                                setProjectTransactionsFilters((prev) => ({
+                                  ...prev,
+                                  toDate: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button
+                              onClick={fetchProjectTransactions}
+                              disabled={
+                                projectTransactionsData.loading ||
+                                !projectTransactionsFilters.projectId
+                              }
+                              className="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
+                            >
+                              {projectTransactionsData.loading ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                  Loading...
+                                </>
+                              ) : (
+                                "Apply Filter"
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
 
-                    {/* Project Summary */}
-                    <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Transactions
-                        </div>
-                        <div className="text-lg font-bold text-gray-800">
-                          {projectTransactions.length}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Total Invested
-                        </div>
-                        <div className="text-lg font-bold text-red-600">
-                          AED{" "}
-                          {Math.abs(
-                            projectTransactions
-                              .filter((t) => t.amount < 0)
-                              .reduce((sum, t) => sum + t.amount, 0)
-                          ).toLocaleString()}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-sm text-gray-600">
-                          Total Withdrawn
-                        </div>
-                        <div className="text-lg font-bold text-green-600">
-                          AED{" "}
-                          {projectTransactions
-                            .filter((t) => t.amount >= 0)
-                            .reduce((sum, t) => sum + t.amount, 0)
-                            .toLocaleString()}
-                        </div>
+                      {/* Project Transactions Table */}
+                      <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+                        {projectTransactionsData.loading ? (
+                          <div className="text-center py-8">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+                            <p className="text-gray-600">
+                              Loading project transactions...
+                            </p>
+                          </div>
+                        ) : projectTransactionsData.error ? (
+                          <div className="text-center py-8 text-red-600">
+                            <p>{projectTransactionsData.error}</p>
+                            <button
+                              onClick={fetchProjectTransactions}
+                              className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                            >
+                              Retry
+                            </button>
+                          </div>
+                        ) : !projectTransactionsFilters.projectId ? (
+                          <div className="text-center py-8 text-gray-500">
+                            <Target
+                              size={40}
+                              className="mx-auto mb-2 text-gray-300"
+                            />
+                            <p>Please select a project to view transactions</p>
+                          </div>
+                        ) : (
+                          (() => {
+                            // Process project-specific transactions
+                            const projectTransactions = [];
+
+                            // Find the selected investment
+                            const selectedInvestment =
+                              investmentsData.data?.investments?.find(
+                                (inv) =>
+                                  inv.project_id ===
+                                  projectTransactionsFilters.projectId
+                              );
+
+                            if (selectedInvestment) {
+                              const project =
+                                dashboardData.data?.projects?.find(
+                                  (p) =>
+                                    p.project_id ===
+                                    selectedInvestment.project_id
+                                );
+                              const projectName =
+                                project?.project_name ||
+                                `Project ${selectedInvestment.project_id.substring(
+                                  0,
+                                  8
+                                )}`;
+
+                              // Add initial investment
+                              projectTransactions.push({
+                                id: `initial-${selectedInvestment.project_id}`,
+                                date: selectedInvestment.initial_date,
+                                type: "Initial Investment",
+                                amount: -selectedInvestment.initial_amount,
+                                project_name: projectName,
+                              });
+
+                              // Add additional investments
+                              selectedInvestment.additional_investments.forEach(
+                                (additional, index) => {
+                                  projectTransactions.push({
+                                    id: `additional-${selectedInvestment.project_id}-${index}`,
+                                    date: additional.date,
+                                    type: "Additional Investment",
+                                    amount: -additional.amount,
+                                    project_name: projectName,
+                                  });
+                                }
+                              );
+                            }
+
+                            // Add profit withdrawals for this project
+                            if (projectTransactionsData.data?.transactions) {
+                              projectTransactionsData.data.transactions.forEach(
+                                (transaction) => {
+                                  projectTransactions.push({
+                                    id: transaction.id,
+                                    date: transaction.date,
+                                    type: transaction.type,
+                                    amount: transaction.amount,
+                                    project_name: transaction.project_name,
+                                  });
+                                }
+                              );
+                            }
+
+                            // Sort by date (most recent first)
+                            projectTransactions.sort(
+                              (a, b) => new Date(b.date) - new Date(a.date)
+                            );
+
+                            return projectTransactions.length === 0 ? (
+                              <div className="text-center py-8 text-gray-500">
+                                <FileText
+                                  size={40}
+                                  className="mx-auto mb-2 text-gray-500"
+                                />
+                                <p>No transactions found for this project</p>
+                              </div>
+                            ) : (
+                              <>
+                                {/* Project Header */}
+                                <div className="bg-gradient-to-r from-slate-100 to-slate-200 p-4 text-black">
+                                  <h3 className="text-lg font-semibold">
+                                    {projectTransactions[0]?.project_name}
+                                  </h3>
+                                  <p className="text-sm text-gray-600">
+                                    Transaction History
+                                  </p>
+                                </div>
+
+                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                  <table className="w-full">
+                                    <thead className="sticky top-0 bg-gray-100 border-b border-gray-200">
+                                      <tr>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Date
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Type
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Amount (AED)
+                                        </th>
+                                        <th className="text-left p-4 text-gray-600 font-semibold text-sm">
+                                          Status
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {projectTransactions.map(
+                                        (transaction) => (
+                                          <tr
+                                            key={transaction.id}
+                                            className="border-b border-gray-100 hover:bg-white transition-colors"
+                                          >
+                                            <td className="p-4 text-gray-700 text-sm">
+                                              {new Date(
+                                                transaction.date
+                                              ).toLocaleDateString("en-GB", {
+                                                year: "numeric",
+                                                month: "short",
+                                                day: "numeric",
+                                              })}
+                                            </td>
+                                            <td className="p-4 text-sm">
+                                              <span
+                                                className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                  transaction.type ===
+                                                  "Profit Withdrawal"
+                                                    ? "bg-green-100 text-green-700"
+                                                    : transaction.type ===
+                                                      "Initial Investment"
+                                                    ? "bg-blue-100 text-blue-700"
+                                                    : "bg-purple-100 text-purple-700"
+                                                }`}
+                                              >
+                                                {transaction.type}
+                                              </span>
+                                            </td>
+                                            <td
+                                              className={`p-4 font-semibold text-sm ${
+                                                transaction.amount >= 0
+                                                  ? "text-green-600"
+                                                  : "text-red-600"
+                                              }`}
+                                            >
+                                              {transaction.amount >= 0
+                                                ? "+"
+                                                : ""}
+                                              {Math.abs(
+                                                transaction.amount
+                                              ).toLocaleString()}
+                                            </td>
+                                            <td className="p-4 text-sm">
+                                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                                                Completed
+                                              </span>
+                                            </td>
+                                          </tr>
+                                        )
+                                      )}
+                                    </tbody>
+                                  </table>
+                                </div>
+
+                                {/* Project Summary */}
+                                <div className="bg-white border-t border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Transactions
+                                    </div>
+                                    <div className="text-lg font-bold text-gray-800">
+                                      {projectTransactions.length}
+                                    </div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Total Invested
+                                    </div>
+                                    <div className="text-lg font-bold text-red-600">
+                                      AED{" "}
+                                      {Math.abs(
+                                        projectTransactions
+                                          .filter((t) => t.amount < 0)
+                                          .reduce((sum, t) => sum + t.amount, 0)
+                                      ).toLocaleString()}
+                                    </div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-sm text-gray-600">
+                                      Total Withdrawn
+                                    </div>
+                                    <div className="text-lg font-bold text-green-600">
+                                      AED{" "}
+                                      {projectTransactions
+                                        .filter((t) => t.amount >= 0)
+                                        .reduce((sum, t) => sum + t.amount, 0)
+                                        .toLocaleString()}
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()
+                        )}
                       </div>
                     </div>
-                  </>
-                );
-              })()}
-          </div>
-        </div>
-      )}
-    </div>
-  </div>
-)}
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Withdrawal Section */}
 
@@ -3691,320 +3923,65 @@ const InvestorDashboard = () => {
                       </span>
                     </h3>
 
-
-                  
-                    {kycStatus.success ?(
-                    kycStatus.message && (
-                      <div
-                        className={`p-3 rounded-lg mb-4 ${
-                          kycStatus.success
-                            ? "bg-green-50 text-green-700 border border-green-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
-                        }`}
-                      >
-                        {kycStatus.message}
-                      </div>
-                    )) : (
-                       <div className="space-y-8">
-                      {/* Personal Information Section */}
-                      <div>
-                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
-                          Passport Information
-                        </h4>
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Passport Number *
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="e.g., A12345678"
-                              required
-                              value={kycData.passportNumber}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  passportNumber: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Passport Expiry Date * (DD/MM/YYYY)
-                            </label>
-                            <input
-                              type="date"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="DD/MM/YYYY"
-                              required
-                              value={kycData.passportExpiry}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  passportExpiry: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Passport Document Upload *
-                            </label>
-                            <input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.webp"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              required
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  passportDoc: e.target.files[0],
-                                }))
-                              }
-                            />
-                            <p className="text-xs text-gray-500 mt-1">
-                              Allowed formats: PDF, JPG, JPEG, WEBP
-                            </p>
-                          </div>
+                    {kycStatus.success ? (
+                      kycStatus.message && (
+                        <div
+                          className={`p-3 rounded-lg mb-4 ${
+                            kycStatus.success
+                              ? "bg-green-50 text-green-700 border border-green-200"
+                              : "bg-red-50 text-red-700 border border-red-200"
+                          }`}
+                        >
+                          {kycStatus.message}
                         </div>
-                      </div>
-
-                      {/* Bank Account Details Section */}
-                      <div>
-                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
-                          Bank Account Details
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Bank Account Name *
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="Account Holder Name"
-                              required
-                              value={kycData.bankAccountName}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  bankAccountName: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Bank Account Number *
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="123456789"
-                              required
-                              value={kycData.bankAccountNumber}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  bankAccountNumber: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Bank Name *
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="e.g., Emirates NBD"
-                              required
-                              value={kycData.bankName}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  bankName: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              SWIFT Code *
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="EBILAEAD"
-                              required
-                              value={kycData.swiftCode}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  swiftCode: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              IBAN Number
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="AE07 0331 2345 6789 0123 456"
-                              value={kycData.ibanNumber}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  ibanNumber: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              IFSC Code
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="SBIN0000123"
-                              value={kycData.ifscCode}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  ifscCode: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Nominee Details Section */}
-                      <div>
-                        <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
-                          Nominee Details
-                        </h4>
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      )
+                    ) : (
+                      <div className="space-y-8">
+                        {/* Personal Information Section */}
+                        <div>
+                          <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
+                            Passport Information
+                          </h4>
+                          <div className="space-y-4">
                             <div>
                               <label className="block text-sm text-gray-600 mb-2">
-                                Nominee Name *
+                                Passport Number *
                               </label>
                               <input
                                 type="text"
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                                placeholder="Full Name of Nominee"
+                                placeholder="e.g., A12345678"
                                 required
-                                value={kycData.nomineeName}
+                                value={kycData.passportNumber}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
-                                    nomineeName: e.target.value,
+                                    passportNumber: e.target.value,
                                   }))
                                 }
                               />
                             </div>
                             <div>
                               <label className="block text-sm text-gray-600 mb-2">
-                                Nominee Date of Birth * (DD/MM/YYYY)
+                                Passport Expiry Date * (DD/MM/YYYY)
                               </label>
                               <input
                                 type="date"
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="DD/MM/YYYY"
                                 required
-                                value={kycData.nomineeDob}
+                                value={kycData.passportExpiry}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
-                                    nomineeDob: e.target.value,
-                                  }))
-                                }
-                              />
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label className="block text-sm text-gray-600 mb-2">
-                                Nominee Mobile Number
-                              </label>
-                              <input
-                                type="tel"
-                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                                placeholder="+971 50 123 4567"
-                                value={kycData.nomineeMobile}
-                                onChange={(e) =>
-                                  setKycData((prev) => ({
-                                    ...prev,
-                                    nomineeMobile: e.target.value,
+                                    passportExpiry: e.target.value,
                                   }))
                                 }
                               />
                             </div>
                             <div>
                               <label className="block text-sm text-gray-600 mb-2">
-                                Nominee Email ID
-                              </label>
-                              <input
-                                type="email"
-                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                                placeholder="nominee@example.com"
-                                value={kycData.nomineeEmail}
-                                onChange={(e) =>
-                                  setKycData((prev) => ({
-                                    ...prev,
-                                    nomineeEmail: e.target.value,
-                                  }))
-                                }
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="block text-sm text-gray-600 mb-2">
-                              Nominee Address
-                            </label>
-                            <textarea
-                              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                              placeholder="Full address of nominee"
-                              rows="3"
-                              value={kycData.nomineeAddress}
-                              onChange={(e) =>
-                                setKycData((prev) => ({
-                                  ...prev,
-                                  nomineeAddress: e.target.value,
-                                }))
-                              }
-                            />
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label className="block text-sm text-gray-600 mb-2">
-                                Nominee ID Card Number *
-                              </label>
-                              <input
-                                type="text"
-                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                                placeholder="ID Card Number"
-                                required
-                                value={kycData.nomineeIdNumber}
-                                onChange={(e) =>
-                                  setKycData((prev) => ({
-                                    ...prev,
-                                    nomineeIdNumber: e.target.value,
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm text-gray-600 mb-2">
-                                Nominee ID Document Upload *
+                                Passport Document Upload *
                               </label>
                               <input
                                 type="file"
@@ -4014,7 +3991,7 @@ const InvestorDashboard = () => {
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
-                                    nomineeIdDoc: e.target.files[0],
+                                    passportDoc: e.target.files[0],
                                   }))
                                 }
                               />
@@ -4024,26 +4001,278 @@ const InvestorDashboard = () => {
                             </div>
                           </div>
                         </div>
+
+                        {/* Bank Account Details Section */}
+                        <div>
+                          <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
+                            Bank Account Details
+                          </h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                Bank Account Name *
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="Account Holder Name"
+                                required
+                                value={kycData.bankAccountName}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    bankAccountName: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                Bank Account Number *
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="123456789"
+                                required
+                                value={kycData.bankAccountNumber}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    bankAccountNumber: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                Bank Name *
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="e.g., Emirates NBD"
+                                required
+                                value={kycData.bankName}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    bankName: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                SWIFT Code *
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="EBILAEAD"
+                                required
+                                value={kycData.swiftCode}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    swiftCode: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                IBAN Number
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="AE07 0331 2345 6789 0123 456"
+                                value={kycData.ibanNumber}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    ibanNumber: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                IFSC Code
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="SBIN0000123"
+                                value={kycData.ifscCode}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    ifscCode: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Nominee Details Section */}
+                        <div>
+                          <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
+                            Nominee Details
+                          </h4>
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee Name *
+                                </label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  placeholder="Full Name of Nominee"
+                                  required
+                                  value={kycData.nomineeName}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeName: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee Date of Birth * (DD/MM/YYYY)
+                                </label>
+                                <input
+                                  type="date"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  placeholder="DD/MM/YYYY"
+                                  required
+                                  value={kycData.nomineeDob}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeDob: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee Mobile Number
+                                </label>
+                                <input
+                                  type="tel"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  placeholder="+971 50 123 4567"
+                                  value={kycData.nomineeMobile}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeMobile: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee Email ID
+                                </label>
+                                <input
+                                  type="email"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  placeholder="nominee@example.com"
+                                  value={kycData.nomineeEmail}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeEmail: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-2">
+                                Nominee Address
+                              </label>
+                              <textarea
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                placeholder="Full address of nominee"
+                                rows="3"
+                                value={kycData.nomineeAddress}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    nomineeAddress: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee ID Card Number *
+                                </label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  placeholder="ID Card Number"
+                                  required
+                                  value={kycData.nomineeIdNumber}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeIdNumber: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm text-gray-600 mb-2">
+                                  Nominee ID Document Upload *
+                                </label>
+                                <input
+                                  type="file"
+                                  accept=".pdf,.jpg,.jpeg,.webp"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  required
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeIdDoc: e.target.files[0],
+                                    }))
+                                  }
+                                />
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Allowed formats: PDF, JPG, JPEG, WEBP
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={handleKycSubmit}
+                          disabled={kycStatus.loading}
+                          className="w-full px-4 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
+                        >
+                          {kycStatus.loading ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                              Submitting...
+                            </>
+                          ) : (
+                            "Submit KYC Verification"
+                          )}
+                        </button>
                       </div>
-
-                      <button
-                        onClick={handleKycSubmit}
-                        disabled={kycStatus.loading}
-                        className="w-full px-4 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors shadow-sm font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center"
-                      >
-                        {kycStatus.loading ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Submitting...
-                          </>
-                        ) : (
-                          "Submit KYC Verification"
-                        )}
-                      </button>
-                    </div>
-
                     )}
-                   
                   </div>
                 </div>
               </div>
@@ -4065,7 +4294,7 @@ const InvestorDashboard = () => {
               </div>
             )}
 
-      {activeTab === "investments" && (
+            {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -4086,167 +4315,218 @@ const InvestorDashboard = () => {
                         size={40}
                         className="mx-auto mb-3 text-gray-300"
                       />
-                      <p className="text-gray-600">No projects available for investment</p>
+                      <p className="text-gray-600">
+                        No projects available for investment
+                      </p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {dashboardData.data.projects.map(
-                        (project, index) => {
-                          // Check if user already has an investment in this project
-                          const existingInvestment = investmentsData.data?.investments?.find(
-                            (inv) => inv.project_id === project.project_id
-                          );
+                     {dashboardData.data.projects.map((project, index) => {
+  const existingInvestment = investmentsData.data?.investments?.find(
+    (inv) => inv.project_id === project.project_id
+  );
 
-                          const totalRaised = parseFloat(project.total_amount_raised) || 0;
-                          const totalRaising = parseFloat(project.total_amount_raising) || 0;
-                          const progress = totalRaising > 0 ? Math.round((totalRaised / totalRaising) * 100) : 0;
+  // **NEW: Get status from API**
+  const projectStatus = projectStatusMap[project.project_id];
+  
+  // ✅ Use API data FIRST
+  const totalRaised = projectStatus?.status === true
+    ? parseFloat(projectStatus.total_amount_raised) || 0
+    : parseFloat(project.total_amount_raised) || 0;
+    
+  const totalRaising = projectStatus?.status === true
+    ? parseFloat(projectStatus.total_amount_raising) || 0
+    : parseFloat(project.total_amount_raising) || 0;
+    
+  const progress = totalRaising > 0 
+    ? Math.min(Math.round((totalRaised / totalRaising) * 100), 100)  // ✅ Cap at 100%
+    : 0;
 
-                          return (
-                            <div
-                              key={project.project_id || index}
-                              className="bg-white rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-lg"
-                            >
-                              {/* Project Header */}
-                              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 border-b border-blue-200">
-                                <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-blue-300 mx-auto mb-3">
-                                  {project.project_logo ? (
-                                    <img
-                                      src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
-                                      alt="Project"
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center">
-                                      <span className="text-white text-lg font-bold">
-                                        {(project.project_name || project.project_id)
-                                          .substring(0, 2)
-                                          .toUpperCase()}
-                                      </span>
-                                    </div>
-                                  )}
+                        return (
+                          <div
+                            key={project.project_id || index}
+                            className="bg-white rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-lg"
+                          >
+                            {/* Project Header */}
+                            <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 border-b border-blue-200">
+                              <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-blue-300 mx-auto mb-3">
+                                {project.project_logo ? (
+                                  <img
+                                    src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
+                                    alt="Project"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center">
+                                    <span className="text-white text-lg font-bold">
+                                      {(
+                                        project.project_name ||
+                                        project.project_id
+                                      )
+                                        .substring(0, 2)
+                                        .toUpperCase()}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                              <h3 className="text-lg font-bold text-center text-gray-800 mb-1">
+                                {project.project_name ||
+                                  `Project ${project.project_id.substring(
+                                    0,
+                                    8
+                                  )}`}
+                              </h3>
+                              <p className="text-sm text-center text-blue-600">
+                                Target: AED {totalRaising.toLocaleString()}
+                              </p>
+                            </div>
+
+                            {/* Project Stats */}
+                            <div className="p-4 bg-gray-50 border-b border-gray-200">
+                              <div className="grid grid-cols-2 gap-3 mb-3">
+                                <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                                  <div className="text-xs text-gray-600">
+                                    Raised
+                                  </div>
+                                  <div className="text-sm font-bold text-green-600">
+                                    AED {totalRaised.toLocaleString()}
+                                  </div>
                                 </div>
-                                <h3 className="text-lg font-bold text-center text-gray-800 mb-1">
-                                  {project.project_name || `Project ${project.project_id.substring(0, 8)}`}
-                                </h3>
-                                <p className="text-sm text-center text-blue-600">
-                                  Target: AED {totalRaising.toLocaleString()}
-                                </p>
+                                <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                                  <div className="text-xs text-gray-600">
+                                    Progress
+                                  </div>
+                                  <div className="text-sm font-bold text-blue-600">
+                                    {progress}%
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-2">
+                                <div
+                                  className="bg-blue-500 h-2 rounded-full transition-all"
+                                  style={{ width: `${progress}%` }}
+                                ></div>
                               </div>
 
-                              {/* Project Stats */}
-                              <div className="p-4 bg-gray-50 border-b border-gray-200">
-                                <div className="grid grid-cols-2 gap-3 mb-3">
-                                  <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                    <div className="text-xs text-gray-600">Raised</div>
-                                    <div className="text-sm font-bold text-green-600">
-                                      AED {totalRaised.toLocaleString()}
-                                    </div>
-                                  </div>
-                                  <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                    <div className="text-xs text-gray-600">Progress</div>
-                                    <div className="text-sm font-bold text-blue-600">
-                                      {progress}%
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="w-full bg-gray-200 rounded-full h-2">
-                                  <div
-                                    className="bg-blue-500 h-2 rounded-full transition-all"
-                                    style={{ width: `${progress}%` }}
-                                  ></div>
-                                </div>
-                              </div>
-
-                              {/* Existing Investment (if any) */}
-                              {existingInvestment && (
-                                <div className="p-4 bg-blue-50 border-b border-blue-200">
-                                  <div className="text-sm font-semibold text-blue-800 mb-3">
-                                    Your Current Investment
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-3">
-                                    <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                      <div className="text-xs text-blue-600">Total</div>
-                                      <div className="text-sm font-bold text-blue-900">
-                                        AED {(existingInvestment.initial_amount + 
-                                          existingInvestment.additional_investments.reduce((sum, add) => sum + add.amount, 0))
-                                          .toLocaleString()}
-                                      </div>
-                                    </div>
-                                    <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                      <div className="text-xs text-blue-600">Share</div>
-                                      <div className="text-sm font-bold text-blue-900">
-                                        {existingInvestment.total_share.toFixed(2)}%
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick={() =>
-                                      setHistoryModal({
-                                        show: true,
-                                        data: [
-                                          {
-                                            amount: existingInvestment.initial_amount,
-                                            date: existingInvestment.initial_date,
-                                            type: "Initial",
-                                          },
-                                          ...existingInvestment.additional_investments.map(
-                                            (add) => ({
-                                              amount: add.amount,
-                                              date: add.date,
-                                              type: "Additional",
-                                            })
-                                          ),
-                                        ],
-                                        projectName: project.project_name || "Investment History",
-                                      })
-                                    }
-                                    className="text-sm text-blue-700 font-medium hover:underline mt-2"
-                                  >
-                                    View Investment History
-                                  </button>
+                              {/* **NEW: Show API status indicator** */}
+                              {projectStatus?.status === true && (
+                                <div className="mt-2 text-xs text-green-600 flex items-center gap-1">
+                                  <CheckCircle size={12} />
+                                  <span>Live data</span>
                                 </div>
                               )}
+                            </div>
 
-                              {/* Make/Add Investment */}
-                              <div className="p-4 bg-gray-50">
-                                <div className="text-sm font-semibold text-gray-700 mb-2">
-                                  {existingInvestment ? "Add More to Investment" : "Make Initial Investment"}
+                            {/* Existing Investment (if any) */}
+                            {existingInvestment && (
+                              <div className="p-4 bg-blue-50 border-b border-blue-200">
+                                <div className="text-sm font-semibold text-blue-800 mb-3">
+                                  Your Current Investment
                                 </div>
-                                <div className="flex gap-2">
-                                  <input
-                                    type="number"
-                                    placeholder="Amount (AED)"
-                                    className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    min="1"
-                                    id={`investment-${project.project_id}`}
-                                  />
-                                  <button
-                                    onClick={() => {
-                                      const amount = document.getElementById(
-                                        `investment-${project.project_id}`
-                                      ).value;
-                                      if (amount && parseFloat(amount) > 0) {
-                                        setPaymentModal({
-                                          show: true,
-                                          projectId: project.project_id,
-                                          amount: amount,
-                                          projectName: project.project_name || project.project_id,
-                                          type: existingInvestment ? "additional" : "initial",
-                                        });
-                                      } else {
-                                        alert("Please enter a valid amount");
-                                      }
-                                    }}
-                                    className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                                  >
-                                    {existingInvestment ? "Add" : "Invest"}
-                                  </button>
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                                    <div className="text-xs text-blue-600">
+                                      Total
+                                    </div>
+                                    <div className="text-sm font-bold text-blue-900">
+                                      AED{" "}
+                                      {(
+                                        existingInvestment.initial_amount +
+                                        existingInvestment.additional_investments.reduce(
+                                          (sum, add) => sum + add.amount,
+                                          0
+                                        )
+                                      ).toLocaleString()}
+                                    </div>
+                                  </div>
+                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                                    <div className="text-xs text-blue-600">
+                                      Share
+                                    </div>
+                                    <div className="text-sm font-bold text-blue-900">
+                                      {existingInvestment.total_share.toFixed(
+                                        2
+                                      )}
+                                      %
+                                    </div>
+                                  </div>
                                 </div>
+                                <button
+                                  onClick={() =>
+                                    setHistoryModal({
+                                      show: true,
+                                      data: [
+                                        {
+                                          amount:
+                                            existingInvestment.initial_amount,
+                                          date: existingInvestment.initial_date,
+                                          type: "Initial",
+                                        },
+                                        ...existingInvestment.additional_investments.map(
+                                          (add) => ({
+                                            amount: add.amount,
+                                            date: add.date,
+                                            type: "Additional",
+                                          })
+                                        ),
+                                      ],
+                                      projectName:
+                                        project.project_name ||
+                                        "Investment History",
+                                    })
+                                  }
+                                  className="text-sm text-blue-700 font-medium hover:underline mt-2"
+                                >
+                                  View Investment History
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Make/Add Investment */}
+                            <div className="p-4 bg-gray-50">
+                              <div className="text-sm font-semibold text-gray-700 mb-2">
+                                {existingInvestment
+                                  ? "Add More to Investment"
+                                  : "Make Initial Investment"}
+                              </div>
+                              <div className="flex gap-2">
+                                <input
+                                  type="number"
+                                  placeholder="Amount (AED)"
+                                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  min="1"
+                                  id={`investment-${project.project_id}`}
+                                />
+                                <button
+                                  onClick={() => {
+                                    const amount = document.getElementById(
+                                      `investment-${project.project_id}`
+                                    ).value;
+                                    if (amount && parseFloat(amount) > 0) {
+                                      setPaymentModal({
+                                        show: true,
+                                        projectId: project.project_id,
+                                        amount: amount,
+                                        projectName:
+                                          project.project_name ||
+                                          project.project_id,
+                                        type: existingInvestment
+                                          ? "additional"
+                                          : "initial",
+                                      });
+                                    } else {
+                                      alert("Please enter a valid amount");
+                                    }
+                                  }}
+                                  className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                                >
+                                  {existingInvestment ? "Add" : "Invest"}
+                                </button>
                               </div>
                             </div>
-                          );
-                        }
-                      )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

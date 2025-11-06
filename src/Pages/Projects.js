@@ -269,8 +269,8 @@ function Projects() {
                           <span className="font-semibold">
                             {totalInvestors}
                           </span>{" "}
-                          {totalInvestors === 1 ? "Investor" : "Investors"}{" "}
-                          backing this project
+                          {totalInvestors === 1 ? "-Investor" : "-Investors"}{" "}
+                           backing this project
                         </>
                       ) : (
                         <span className="text-gray-400">

@@ -1,9 +1,6 @@
 
 // src/api/AuthApiService.js
-const API_BASE_URL =
-  process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== ""
-    ? process.env.REACT_APP_API_URL
-    : "https://eternalshares.com/api";
+const API_BASE_URL = process.env.REACT_APP_API_URL
 const API_KEY = process.env.REACT_APP_X_API_KEY;
 
 class AuthApiService {
