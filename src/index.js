@@ -6,11 +6,8 @@ import reportWebVitals from "./reportWebVitals";
 import "./i18n";
 import axios from "axios";
 
-const API_BASE_URL =
-  process.env.REACT_APP_BACKEND_URL &&
-  process.env.REACT_APP_BACKEND_URL.trim() !== ""
-    ? `${process.env.REACT_APP_BACKEND_URL}/api`
-    : "https://eternalshares.com/api";
+const API_BASE_URL = `${process.env.REACT_APP_BACKEND_URL}/api`
+
 
 axios.defaults.baseURL = API_BASE_URL;
 axios.defaults.withCredentials = true;

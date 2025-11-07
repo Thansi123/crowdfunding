@@ -115,7 +115,7 @@ function Leadership() {
     }
 
     // Use the correct URL pattern we discovered
-    const baseUrl = "https://eternalshares.com";
+    const baseUrl = process.env.REACT_APP_BACKEND_URL;
     const imageUrl = `${baseUrl}/api/uploads/${filename}`;
 
     console.log('Image URL:', imageUrl);
