@@ -1087,7 +1087,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                         </button>
                       </div>
 
-                     
+
                       {/* Competitor Features - FIXED */}
                       <div className="space-y-3 mb-3">
                         <label className="text-sm font-medium text-gray-700">Features:</label>
@@ -1620,7 +1620,12 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                                         <input
                                           type="file"
                                           accept="image/*"
-                                          onChange={(e) => handleShareholderPhotoChange(index, e.target.files[0])}
+                                          onChange={(e) => {
+                                            const file = e.target.files[0];
+                                            if (file) {
+                                              handleShareholderPhotoChange(index, file);
+                                            }
+                                          }}
                                           className="hidden"
                                           id={`ideation-shareholder-photo-${index}`}
                                         />
@@ -1770,7 +1775,12 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                                     <input
                                       type="file"
                                       accept="image/*"
-                                      onChange={(e) => handleShareholderPhotoChange(index, e.target.files[0])}
+                                      onChange={(e) => {
+                                        const file = e.target.files[0];
+                                        if (file) {
+                                          handleShareholderPhotoChange(index, file);
+                                        }
+                                      }}
                                       className="hidden"
                                       id={`shareholder-photo-${index}`}
                                     />
