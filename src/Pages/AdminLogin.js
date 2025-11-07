@@ -71,6 +71,7 @@ function AdminLogin() {
           {/* Submit */}
           <button
             type="submit"
+            onClick={() => navigate("/admin-panel")}
             className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white py-2 rounded-lg shadow-lg hover:opacity-90 hover:scale-105 transition transform"
           >
             Login as Admin

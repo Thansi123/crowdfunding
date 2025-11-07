@@ -2056,8 +2056,8 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   Has Company Website?
                 </label>
                 <select
-                  name="has_company_website"
-                  value={formData.has_company_website}
+                  name="has_company_url"
+                  value={formData.has_company_url}
                   onChange={handleInputChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 >

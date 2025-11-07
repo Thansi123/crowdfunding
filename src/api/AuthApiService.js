@@ -1441,7 +1441,7 @@ class AuthApiService {
       formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
-      formData.append("has_company_website", projectData.has_company_website || "No");
+      formData.append("has_company_url", projectData.has_company_url || "No");
       formData.append("location", projectData.location || "UAE");
       formData.append("subtitle", projectData.subtitle || "");
       formData.append("bank_location", projectData.bank_location || "UAE");
@@ -1509,7 +1509,8 @@ class AuthApiService {
         shareholders_list: projectData.stage_data?.shareholders_list?.map((shareholder, index) => ({
           amount_invested: shareholder.amount_invested || "",
           name: shareholder.name || "",
-          photo: shareholder.photo ? `shareholder_photo_${index}` : "",
+          photo: shareholder.photo ? shareholder.photo.name : "", 
+          photo_path: shareholder.photo ? `Uploads/projects/shareholders/${shareholder.photo.name}` : "", 
           shares_percentage: shareholder.shares_percentage || ""
         })) || [],
         revenues: projectData.stage_data?.revenues?.filter(r => r && r.trim() !== "") || [""],
@@ -1525,10 +1526,9 @@ class AuthApiService {
       if (projectData.stage_data?.shareholders_list) {
         projectData.stage_data.shareholders_list.forEach((shareholder, index) => {
           if (shareholder.photo instanceof File) {
-            formData.append(`shareholder_photo_${index}`, shareholder.photo);
+            // Use the actual filename as the field name to match JSON
+            formData.append(shareholder.photo.name, shareholder.photo); // ✅ Match filename in JSON
             console.log(`👤 Shareholder ${index + 1} photo added:`, shareholder.photo.name);
-          } else if (shareholder.photo) {
-            console.log(`👤 Shareholder ${index + 1} photo exists but is not a File:`, typeof shareholder.photo);
           }
         });
       }
@@ -1926,8 +1926,8 @@ class AuthApiService {
         formData.append("instagram_profile", projectData.instagram_profile);
       if (projectData.linkedin_profile)
         formData.append("linkedin_profile", projectData.linkedin_profile);
-      if (projectData.has_company_website)
-        formData.append("has_company_website", projectData.has_company_website);
+      if (projectData.has_company_url)
+        formData.append("has_company_url", projectData.has_company_url);
       if (projectData.profit_within_days)
         formData.append("profit_within_days", projectData.profit_within_days);
 
