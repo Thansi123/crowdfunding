@@ -6,12 +6,10 @@ import {
   TrendingUp, 
   Users, 
   Shield, 
-  Star, 
   ArrowRight,
   Target,
   DollarSign,
   Zap,
-  Crown,
   Sparkles,
   Gem,
   Trophy,
@@ -21,13 +19,19 @@ import {
   Building,
   Globe,
   Award,
-  Clock
+  Clock,
+  CheckCircle,
+  Heart,
+  Scale,
+  Star
 } from "lucide-react";
 
 function Home() {
   const navigate = useNavigate();
   const [isHoveredFounder, setIsHoveredFounder] = useState(false);
   const [isHoveredInvestor, setIsHoveredInvestor] = useState(false);
+  const [isClickedFounder, setIsClickedFounder] = useState(false);
+  const [isClickedInvestor, setIsClickedInvestor] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -78,241 +82,385 @@ function Home() {
     }
   };
 
-  const floatingElements = Array.from({ length: 20 }, (_, i) => ({
+  const handleCardClick = (cardType) => {
+    if (cardType === 'founder') {
+      setIsClickedFounder(true);
+      setTimeout(() => setIsClickedFounder(false), 600);
+    } else {
+      setIsClickedInvestor(true);
+      setTimeout(() => setIsClickedInvestor(false), 600);
+    }
+  };
+
+  // Background hovering elements
+  const backgroundHovers = Array.from({ length: 4 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
-    delay: Math.random() * 5,
-    duration: 4 + Math.random() * 6,
-    size: Math.random() * 4 + 1
+    size: Math.random() * 200 + 100,
+    duration: 15 + Math.random() * 20,
+    delay: Math.random() * 5
   }));
 
-  const stats = [
-   
-   
-  ];
+  // Subtle golden sparkles
+  const goldenSparkles = Array.from({ length: 6 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    delay: Math.random() * 2,
+    duration: 3 + Math.random() * 2,
+    size: Math.random() * 3 + 1
+  }));
 
   const founderFeatures = [
-    { icon: BarChart3, text: "Strategic Equity Partnerships", desc: "Smart equity sharing with zero personal risk" },
-    { icon: Globe, text: "Global Reach", desc: "Expand your startup to international markets" },
-    { icon: Building, text: "Legal Framework", desc: "Complete legal and compliance support" },
-    { icon: Rocket, text: "Growth Mentorship", desc: "Guidance from industry leaders and experts" },
-    { icon: Shield, text: "Verified Investor Network", desc: "Access to 10,000+ pre-vetted investors" },
-    { icon: Award, text: "Premium Recognition", desc: "Get featured in our elite portfolio" }
+    { icon: Scale, text: "Halal Equity Partnerships", desc: "Sharia-compliant profit sharing with zero personal risk" },
+    { icon: Building, text: "Islamic Legal Framework", desc: "Complete Sharia-compliant legal and compliance support" },
+    { icon: Users, text: "Verified  Investors", desc: "Access to 10,000+ pre-vetted Halal investors" },
+    { icon: Globe, text: "Global Halal Reach", desc: "Expand your startup to international Muslim markets" },
+    { icon: Rocket, text: "Islamic Mentorship", desc: "Guidance from Sharia-compliant industry leaders" },
+    { icon: Star, text: "Halal Recognition", desc: "Get featured in our certified Halal portfolio" }
   ];
 
   const investorFeatures = [
-    { icon: DollarSign, text: "Start from 100 AED", desc: "Low entry point for everyone" },
-    { icon: Shield, text: "Vetted Projects", desc: "Thoroughly verified investment opportunities" },
-    { icon: Zap, text: "Instant Withdrawals", desc: "Quick and hassle-free fund access" },
-    { icon: TrendingUp, text: "Up to 90% Returns", desc: "Industry-leading profit sharing" },
-    { icon: BarChart3, text: "Real-time Analytics", desc: "Live tracking of your portfolio" },
-    { icon: Globe, text: "Diversified Portfolio", desc: "Spread investments across sectors" }
+    { icon: DollarSign, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
+    { icon: Zap, text: "Instant Halal Withdrawals", desc: "Quick and Sharia-compliant fund access" },
+    { icon: BarChart3, text: "Real-time Halal Analytics", desc: "Live tracking of your Islamic portfolio" },
+    { icon: Shield, text: "Sharia-Vetted Projects", desc: "Thoroughly verified Halal investment opportunities" },
+    { icon: Heart, text: "Ethical Profit Sharing", desc: "Halal revenue sharing based on actual business performance" },
+    { icon: Globe, text: "Diversified Halal Portfolio", desc: "Spread investments across Sharia-compliant sectors" }
   ];
 
   return (
     <div className="relative min-h-screen bg-white overflow-hidden">
-      {/* Subtle Background Pattern */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-50/30 to-yellow-50/30" />
-      
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0">
-        {/* Floating Gold Particles */}
-        {floatingElements.map((element) => (
+      {/* Background Hovering Elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        {/* Large Floating Golden Orbs */}
+        {backgroundHovers.map((orb) => (
           <motion.div
-            key={element.id}
-            className="absolute bg-gradient-to-r from-amber-400 to-yellow-400 rounded-full"
+            key={orb.id}
+            className="absolute rounded-full bg-gradient-to-br from-yellow-50/30 to-yellow-100/20"
             style={{
-              left: `${element.x}%`,
-              top: `${element.y}%`,
-              width: `${element.size}px`,
-              height: `${element.size}px`,
+              left: `${orb.x}%`,
+              top: `${orb.y}%`,
+              width: orb.size,
+              height: orb.size,
+              filter: 'blur(40px)'
             }}
             animate={{
-              y: [0, -40, 0],
-              opacity: [0, 0.3, 0],
-              scale: [1, 1.8, 1],
-              rotate: [0, 180, 360],
+              x: [0, Math.random() * 100 - 50, 0],
+              y: [0, Math.random() * 100 - 50, 0],
+              scale: [1, 1.2, 1],
+              opacity: [0.1, 0.2, 0.1],
             }}
             transition={{
-              duration: element.duration,
+              duration: orb.duration,
               repeat: Infinity,
-              delay: element.delay,
+              delay: orb.delay,
+              ease: "easeInOut"
             }}
           />
         ))}
 
-        {/* Animated Gold Orbs */}
+        {/* Subtle Moving Gradient Background */}
         <motion.div
-          className="absolute top-1/4 left-1/4 w-80 h-80 bg-gradient-to-r from-amber-200/20 to-yellow-200/10 rounded-full blur-3xl"
+          className="absolute inset-0 opacity-10"
           animate={{
-            scale: [1, 1.4, 1],
-            opacity: [0.05, 0.1, 0.05],
+            background: [
+              "radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.03) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.02) 0%, transparent 50%)",
+              "radial-gradient(circle at 40% 40%, rgba(245, 158, 11, 0.02) 0%, transparent 50%), radial-gradient(circle at 60% 60%, rgba(245, 158, 11, 0.03) 0%, transparent 50%)",
+              "radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.03) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.02) 0%, transparent 50%)",
+            ]
           }}
-          transition={{ duration: 8, repeat: Infinity }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            repeatType: "reverse"
+          }}
+        />
+
+        {/* Golden gradient accents */}
+        <motion.div
+          className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-yellow-50/40 to-transparent rounded-full"
+          animate={{
+            opacity: [0.3, 0.5, 0.3],
+            scale: [1, 1.1, 1],
+          }}
+          transition={{
+            duration: 8,
+            repeat: Infinity,
+          }}
         />
         <motion.div
-          className="absolute bottom-1/3 right-1/4 w-96 h-96 bg-gradient-to-r from-yellow-200/15 to-amber-200/10 rounded-full blur-3xl"
+          className="absolute bottom-0 left-0 w-64 h-64 bg-gradient-to-tr from-yellow-50/30 to-transparent rounded-full"
           animate={{
-            scale: [1.3, 1, 1.3],
-            opacity: [0.08, 0.05, 0.08],
+            opacity: [0.2, 0.4, 0.2],
+            scale: [1.1, 1, 1.1],
           }}
-          transition={{ duration: 10, repeat: Infinity }}
+          transition={{
+            duration: 10,
+            repeat: Infinity,
+          }}
+        />
+        
+        {/* Subtle Golden Sparkles */}
+        {goldenSparkles.map((sparkle) => (
+          <motion.div
+            key={sparkle.id}
+            className="absolute bg-gradient-to-br from-yellow-300/40 to-yellow-400/30 rounded-full"
+            style={{
+              left: `${sparkle.x}%`,
+              top: `${sparkle.y}%`,
+              width: `${sparkle.size}px`,
+              height: `${sparkle.size}px`,
+            }}
+            animate={{
+              y: [0, -10, 0],
+              opacity: [0.2, 0.4, 0.2],
+              scale: [1, 1.2, 1],
+            }}
+            transition={{
+              duration: sparkle.duration,
+              repeat: Infinity,
+              delay: sparkle.delay,
+            }}
+          />
+        ))}
+
+        {/* Very Subtle Moving Lines */}
+        <motion.div
+          className="absolute inset-0 opacity-5"
+          style={{
+            backgroundImage: `
+              linear-gradient(90deg, transparent 50%, rgba(245, 158, 11, 0.1) 50%),
+              linear-gradient(transparent 50%, rgba(245, 158, 11, 0.1) 50%)
+            `,
+            backgroundSize: '100px 100px',
+          }}
+          animate={{
+            backgroundPosition: ['0px 0px', '100px 100px'],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
         />
       </div>
 
-      {/* Mouse Follow Effect */}
-      <div
-        className="pointer-events-none fixed inset-0 z-30 transition-opacity duration-300"
-        style={{
-          background: `radial-gradient(800px at ${mousePosition.x}px ${mousePosition.y}px, rgba(245, 158, 11, 0.08), transparent 80%)`,
+      {/* Interactive Background on Hover */}
+      <motion.div
+        className="absolute inset-0 z-0"
+        animate={{
+          background: [
+            "radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.02) 0%, transparent 50%)",
+            "radial-gradient(circle at 70% 70%, rgba(245, 158, 11, 0.01) 0%, transparent 50%)",
+            "radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.02) 0%, transparent 50%)",
+          ]
+        }}
+        transition={{
+          duration: 15,
+          repeat: Infinity,
         }}
       />
 
-      <section className="relative flex flex-col items-center justify-center text-center px-6 sm:pt-20 pt-16 md:pt-24 lg:pt-28 pb-16 min-h-screen">
+      {/* Very Light Golden Mouse Follow */}
+      <div
+        className="pointer-events-none fixed inset-0 z-30 transition-opacity duration-500"
+        style={{
+          background: `radial-gradient(300px at ${mousePosition.x}px ${mousePosition.y}px, rgba(245, 158, 11, 0.03), transparent 70%)`,
+        }}
+      />
+
+      <section className="relative flex flex-col items-center justify-center px-6 sm:pt-16 pt-12 md:pt-20 lg:pt-24 pb-12 min-h-screen">
+        
         {/* Header Section */}
         <motion.div
-          className="relative z-20 max-w-4xl mx-auto"
+          className="relative z-20 max-w-4xl mx-auto text-center"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Luxury Badge */}
+          {/* Golden Badge with Subtle Sparkle */}
           <motion.div
-            className="inline-flex items-center gap-3 bg-gradient-to-r from-amber-600 to-yellow-600 text-white px-6 py-3 rounded-full mb-8 shadow-2xl shadow-amber-500/40 border border-amber-300"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-6 py-3 rounded-full mb-8 shadow-lg border border-yellow-500/40 relative overflow-hidden"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
+            whileHover={{
+              scale: 1.02,
+              boxShadow: "0 8px 25px rgba(245, 158, 11, 0.15)"
+            }}
           >
-            <Gem className="w-5 h-5" />
-            <span className="font-bold text-xs tracking-wider">ELITE CROWDFUNDING PLATFORM</span>
-            <Sparkles className="w-4 h-4" />
+            {/* Subtle golden shine effect on hover */}
+            <motion.div
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-200/20 to-transparent"
+              initial={{ x: "-100%" }}
+              whileHover={{ x: "100%" }}
+              transition={{ duration: 0.8 }}
+            />
+            <Gem className="w-5 h-5 relative z-10" />
+            <span className="font-bold text-sm tracking-wider relative z-10">100% HALAL CROWDFUNDING PLATFORM</span>
+            <Sparkles className="w-4 h-4 relative z-10" />
           </motion.div>
 
-          {/* Main Heading - Fixed size and alignment */}
+          {/* Main Heading */}
           <motion.div
             className="mb-6"
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.8 }}
           >
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-snug">
-              <span className="bg-gradient-to-r from-amber-600 via-yellow-600 to-amber-700 bg-clip-text text-transparent">
-                Crowdfunding
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+              <span className="bg-gradient-to-r from-gray-900 via-gray-800 to-yellow-600 bg-clip-text text-transparent">
+              Connect Capital with
               </span>
               <span className="text-gray-900 mx-2"> </span>
-              <span className="bg-gradient-to-r from-amber-700 to-yellow-700 bg-clip-text text-transparent">
-                EternalShares
+              <span className="bg-gradient-to-r from-yellow-600 to-gray-900 bg-clip-text text-transparent">
+                    Innovation
               </span>
             </h1>
           </motion.div>
 
           <motion.p
-            className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-12 leading-relaxed font-light"
+            className="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 1, delay: 0.3 }}
           >
-            Where <span className="text-amber-600 font-semibold">Visionary Founders</span> meet{" "}
-            <span className="text-amber-600 font-semibold">Strategic Investors</span>. 
+            Where <span className="text-yellow-600 font-semibold">Visionary Founders</span> meet{" "}
+            <span className="text-gray-900 font-semibold">Strategic Investors</span>. 
             Building tomorrow's unicorns, today.
           </motion.p>
 
-          {/* Stats Grid */}
-          <motion.div
-            className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-16 max-w-4xl mx-auto"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.6 }}
-          >
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                className="text-center group"
-                whileHover={{ y: -4, scale: 1.02 }}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.8 + index * 0.1 }}
-              >
-                <div className="bg-white backdrop-blur-xl rounded-2xl p-4 border border-amber-200 group-hover:border-amber-300 transition-all duration-500 shadow-xl shadow-amber-500/10">
-                  <stat.icon className={`w-8 h-8 mx-auto mb-3 ${stat.color}`} />
-                  <div className="text-xl font-bold text-amber-600 mb-1">{stat.number}</div>
-                  <div className="text-gray-600 font-medium text-xs">{stat.label}</div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+          {/* Golden Divider */}
+          <div className="w-32 h-1 bg-gradient-to-r from-yellow-600 to-gray-900 rounded-full mx-auto mb-12" />
+
         </motion.div>
 
-        {/* Luxury Cards Section */}
+        {/* Cards with Improved Readability */}
         <motion.div
-          className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-w-6xl w-full relative z-20"
+          className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-w-7xl w-full relative z-20"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.8 }}
         >
+          
           {/* For Founders Card */}
           <motion.div
-            className="relative group"
+            className="relative group cursor-pointer"
             onHoverStart={() => setIsHoveredFounder(true)}
             onHoverEnd={() => setIsHoveredFounder(false)}
-            whileHover={{ y: -5 }}
+            whileHover={{ y: -4 }}
+            onClick={() => handleCardClick('founder')}
+            whileTap={{ scale: 0.98 }}
           >
-            {/* Animated Background Glow */}
+            {/* Click Ripple Effect */}
             <motion.div
-              className="absolute inset-0 bg-gradient-to-br from-amber-200/40 to-yellow-200/30 rounded-3xl blur-xl group-hover:blur-2xl transition-all duration-700 opacity-70"
+              className="absolute inset-0 rounded-3xl bg-gradient-to-r from-yellow-400/20 to-yellow-600/20 opacity-0 pointer-events-none"
               animate={{
-                background: [
-                  "linear-gradient(45deg, rgba(245,158,11,0.2), rgba(234,179,8,0.1))",
-                  "linear-gradient(135deg, rgba(245,158,11,0.3), rgba(234,179,8,0.2))",
-                  "linear-gradient(225deg, rgba(245,158,11,0.2), rgba(234,179,8,0.1))",
-                ]
+                opacity: isClickedFounder ? [0, 0.3, 0] : 0,
+                scale: isClickedFounder ? [0.8, 1.1, 1.2] : 1,
               }}
-              transition={{ duration: 4, repeat: Infinity, repeatType: "reverse" }}
+              transition={{
+                duration: 0.6,
+                ease: "easeOut"
+              }}
+            />
+
+            {/* Golden Sparkle Overlay on Hover */}
+            <motion.div
+              className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+              animate={{
+                background: isHoveredFounder ? [
+                  "radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.02), transparent 50%)",
+                  "radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.03), transparent 50%)",
+                  "radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.02), transparent 50%)"
+                ] : "transparent",
+              }}
+              transition={{ duration: 3, repeat: isHoveredFounder ? Infinity : 0 }}
+            />
+            
+            {/* Click Pulse Border */}
+            <motion.div
+              className="absolute inset-0 rounded-3xl border-4 border-yellow-400/30 opacity-0 pointer-events-none"
+              animate={{
+                opacity: isClickedFounder ? [0, 0.8, 0] : 0,
+                scale: isClickedFounder ? [1, 1.02, 1.05] : 1,
+              }}
+              transition={{
+                duration: 0.5,
+                ease: "easeOut"
+              }}
             />
             
             {/* Main Card */}
-            <div className="relative bg-white backdrop-blur-2xl rounded-3xl p-6 border border-amber-200 group-hover:border-amber-300 transition-all duration-500 h-full overflow-hidden shadow-2xl shadow-amber-500/20">
+            <div className="relative bg-white rounded-3xl p-8 border border-gray-200 group-hover:border-yellow-200 transition-all duration-300 h-full overflow-hidden shadow-lg hover:shadow-xl">
               
               <div className="relative z-10 h-full flex flex-col">
                 {/* Card Header */}
                 <motion.div 
-                  className="flex items-center gap-4 mb-6"
+                  className="flex items-center gap-6 mb-8"
                   whileHover={{ scale: 1.01 }}
                 >
-                  <div className="p-3 bg-gradient-to-br from-amber-600 to-yellow-600 rounded-xl shadow-xl shadow-amber-500/30">
-                    <Lightbulb className="w-8 h-8 text-white" />
-                  </div>
+                  <motion.div 
+                    className="p-4 bg-gradient-to-br from-gray-900 to-yellow-600 rounded-2xl shadow-lg relative overflow-hidden"
+                    whileHover={{
+                      scale: 1.05,
+                      boxShadow: "0 8px 25px rgba(245, 158, 11, 0.2)"
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    {/* Subtle golden shine */}
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-200/30 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.6 }}
+                    />
+                    <Lightbulb className="w-10 h-10 text-white relative z-10" />
+                  </motion.div>
                   <div className="text-left flex-1">
-                    <h2 className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-yellow-600 bg-clip-text text-transparent">
+                    <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-yellow-600 bg-clip-text text-transparent mb-2">
                       For Founders
                     </h2>
-                    <p className="text-gray-600 font-semibold text-base mt-1">Launch Your Vision</p>
-                    <div className="flex items-center gap-3 mt-2">
-                      <Target className="w-4 h-4 text-amber-500" />
-                      <span className="text-gray-500 text-xs">10,000+ Successful Launches</span>
+                    <p className="text-gray-600 font-semibold text-xl">Launch Your Vision</p>
+                    <div className="flex items-center gap-3 mt-3">
+                      <Target className="w-5 h-5 text-yellow-600" />
+                      <span className="text-gray-500 text-base">10,000+ Successful Halal Launches</span>
                     </div>
                   </div>
                 </motion.div>
 
-                {/* Features Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6 flex-1">
+                {/* Golden Divider */}
+                <div className="w-full h-0.5 bg-gradient-to-r from-yellow-100 to-gray-100 mb-6" />
+
+                {/* Features with Improved Readability */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 flex-1">
                   {founderFeatures.map((feature, index) => (
                     <motion.div
                       key={feature.text}
-                      className="bg-amber-50 backdrop-blur-lg rounded-xl p-3 border border-amber-200 hover:border-amber-300 transition-all duration-300 group/feature"
+                      className="bg-gray-50 rounded-xl p-4 border border-gray-100 hover:border-yellow-200 transition-all duration-300 group/feature relative"
                       whileHover={{ scale: 1.02, y: -2 }}
-                      initial={{ opacity: 0, x: -15 }}
+                      whileTap={{ scale: 0.98 }}
+                      initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 1 + index * 0.1 }}
                     >
-                      <div className="flex items-start gap-2">
-                        <div className="p-1.5 bg-amber-100 rounded-lg">
-                          <feature.icon className="w-4 h-4 text-amber-600" />
-                        </div>
-                        <div className="text-left">
-                          <h4 className="text-gray-800 font-semibold text-xs mb-1">{feature.text}</h4>
-                          <p className="text-gray-600 text-xs leading-tight">{feature.desc}</p>
+                      {/* Subtle golden background on hover */}
+                      <motion.div
+                        className="absolute inset-0 bg-yellow-50 rounded-xl opacity-0 group-hover/feature:opacity-100 transition-opacity duration-300"
+                      />
+                      <div className="flex items-start gap-4 relative z-10">
+                        <motion.div 
+                          className="p-3 bg-yellow-100 rounded-lg"
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                        >
+                          <feature.icon className="w-6 h-6 text-yellow-600" />
+                        </motion.div>
+                        <div className="text-left flex-1">
+                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">{feature.text}</h4>
+                          <p className="text-gray-600 text-base leading-relaxed">{feature.desc}</p>
                         </div>
                       </div>
                     </motion.div>
@@ -320,22 +468,36 @@ function Home() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col lg:flex-row gap-3 mt-auto">
+                <div className="flex flex-col lg:flex-row gap-4 mt-auto">
                   <Link
                     to="/why-founders"
-                    className="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-700 px-4 py-3 rounded-lg font-bold transition-all duration-300 border border-amber-200 hover:border-amber-300 flex items-center justify-center gap-2 group/btn backdrop-blur-lg text-sm"
+                    className="flex-1 bg-gray-50 hover:bg-yellow-50 text-gray-700 px-6 py-4 rounded-xl font-semibold transition-all duration-300 border border-gray-200 hover:border-yellow-200 flex items-center justify-center gap-3 group/btn text-lg relative overflow-hidden"
                   >
-                   Why Founders
-                    <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                    {/* Golden shine on hover */}
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-100/40 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.6 }}
+                    />
+                    <span className="relative z-10">Why Founders</span>
+                    <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform relative z-10" />
                   </Link>
                   <motion.button
                     onClick={handleClick}
-                    className="flex-1 bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white px-4 py-3 rounded-lg font-bold shadow-xl shadow-amber-500/30 hover:shadow-amber-500/50 transition-all duration-300 flex items-center justify-center gap-2 text-sm"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
+                    className="flex-1 bg-gradient-to-r from-gray-900 to-yellow-600 hover:from-gray-800 hover:to-yellow-500 text-white px-6 py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 text-lg relative overflow-hidden"
+                    whileHover={{ scale: 1.03, y: -1 }}
+                    whileTap={{ scale: 0.95 }}
                   >
-                    <Zap className="w-4 h-4" />
-                    Launch Project
+                    {/* Golden sparkle effect */}
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-200/20 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.8 }}
+                    />
+                    <Zap className="w-5 h-5 relative z-10" />
+                    <span className="relative z-10">Launch Project</span>
                   </motion.button>
                 </div>
               </div>
@@ -344,66 +506,118 @@ function Home() {
 
           {/* For Investors Card */}
           <motion.div
-            className="relative group"
+            className="relative group cursor-pointer"
             onHoverStart={() => setIsHoveredInvestor(true)}
             onHoverEnd={() => setIsHoveredInvestor(false)}
-            whileHover={{ y: -5 }}
+            whileHover={{ y: -4 }}
+            onClick={() => handleCardClick('investor')}
+            whileTap={{ scale: 0.98 }}
           >
-            {/* Animated Background Glow */}
+            {/* Click Ripple Effect */}
             <motion.div
-              className="absolute inset-0 bg-gradient-to-br from-yellow-200/40 to-amber-200/30 rounded-3xl blur-xl group-hover:blur-2xl transition-all duration-700 opacity-70"
+              className="absolute inset-0 rounded-3xl bg-gradient-to-r from-yellow-400/20 to-yellow-600/20 opacity-0 pointer-events-none"
               animate={{
-                background: [
-                  "linear-gradient(45deg, rgba(234,179,8,0.2), rgba(245,158,11,0.1))",
-                  "linear-gradient(135deg, rgba(234,179,8,0.3), rgba(245,158,11,0.2))",
-                  "linear-gradient(225deg, rgba(234,179,8,0.2), rgba(245,158,11,0.1))",
-                ]
+                opacity: isClickedInvestor ? [0, 0.3, 0] : 0,
+                scale: isClickedInvestor ? [0.8, 1.1, 1.2] : 1,
               }}
-              transition={{ duration: 4, repeat: Infinity, repeatType: "reverse" }}
+              transition={{
+                duration: 0.6,
+                ease: "easeOut"
+              }}
+            />
+
+            {/* Golden Sparkle Overlay on Hover */}
+            <motion.div
+              className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+              animate={{
+                background: isHoveredInvestor ? [
+                  "radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.02), transparent 50%)",
+                  "radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.03), transparent 50%)",
+                  "radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.02), transparent 50%)"
+                ] : "transparent",
+              }}
+              transition={{ duration: 3, repeat: isHoveredInvestor ? Infinity : 0 }}
+            />
+
+            {/* Click Pulse Border */}
+            <motion.div
+              className="absolute inset-0 rounded-3xl border-4 border-yellow-400/30 opacity-0 pointer-events-none"
+              animate={{
+                opacity: isClickedInvestor ? [0, 0.8, 0] : 0,
+                scale: isClickedInvestor ? [1, 1.02, 1.05] : 1,
+              }}
+              transition={{
+                duration: 0.5,
+                ease: "easeOut"
+              }}
             />
             
             {/* Main Card */}
-            <div className="relative bg-white backdrop-blur-2xl rounded-3xl p-6 border border-yellow-200 group-hover:border-yellow-300 transition-all duration-500 h-full overflow-hidden shadow-2xl shadow-yellow-500/20">
+            <div className="relative bg-white rounded-3xl p-8 border border-gray-200 group-hover:border-gray-300 transition-all duration-300 h-full overflow-hidden shadow-lg hover:shadow-xl">
               
               <div className="relative z-10 h-full flex flex-col">
                 {/* Card Header */}
                 <motion.div 
-                  className="flex items-center gap-4 mb-6"
+                  className="flex items-center gap-6 mb-8"
                   whileHover={{ scale: 1.01 }}
                 >
-                  <div className="p-3 bg-gradient-to-br from-yellow-600 to-amber-600 rounded-xl shadow-xl shadow-yellow-500/30">
-                    <Coins className="w-8 h-8 text-white" />
-                  </div>
+                  <motion.div 
+                    className="p-4 bg-gradient-to-br from-yellow-600 to-gray-900 rounded-2xl shadow-lg relative overflow-hidden"
+                    whileHover={{
+                      scale: 1.05,
+                      boxShadow: "0 8px 25px rgba(245, 158, 11, 0.15)"
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-200/20 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.6 }}
+                    />
+                    <Coins className="w-10 h-10 text-white relative z-10" />
+                  </motion.div>
                   <div className="text-left flex-1">
-                    <h2 className="text-2xl font-bold bg-gradient-to-r from-yellow-600 to-amber-600 bg-clip-text text-transparent">
+                    <h2 className="text-3xl font-bold bg-gradient-to-r from-yellow-600 to-gray-900 bg-clip-text text-transparent mb-2">
                       For Investors
                     </h2>
-                    <p className="text-gray-600 font-semibold text-base mt-1">Wealth Creation</p>
-                    <div className="flex items-center gap-3 mt-2">
-                      <DollarSign className="w-4 h-4 text-yellow-500" />
-                      <span className="text-gray-500 text-xs">50% Average Annual Returns</span>
+                    <p className="text-gray-600 font-semibold text-xl">Halal Wealth Creation</p>
+                    <div className="flex items-center gap-3 mt-3">
+                      <DollarSign className="w-5 h-5 text-gray-600" />
+                      <span className="text-gray-500 text-base">50% Average Halal Annual Returns</span>
                     </div>
                   </div>
                 </motion.div>
 
-                {/* Features Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6 flex-1">
+                {/* Divider */}
+                <div className="w-full h-0.5 bg-gradient-to-r from-gray-100 to-yellow-100 mb-6" />
+
+                {/* Features Grid with Better Readability */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 flex-1">
                   {investorFeatures.map((feature, index) => (
                     <motion.div
                       key={feature.text}
-                      className="bg-yellow-50 backdrop-blur-lg rounded-xl p-3 border border-yellow-200 hover:border-yellow-300 transition-all duration-300 group/feature"
+                      className="bg-gray-50 rounded-xl p-4 border border-gray-100 hover:border-yellow-200 transition-all duration-300 group/feature relative"
                       whileHover={{ scale: 1.02, y: -2 }}
-                      initial={{ opacity: 0, x: -15 }}
+                      whileTap={{ scale: 0.98 }}
+                      initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 1.2 + index * 0.1 }}
                     >
-                      <div className="flex items-start gap-2">
-                        <div className="p-1.5 bg-yellow-100 rounded-lg">
-                          <feature.icon className="w-4 h-4 text-yellow-600" />
-                        </div>
-                        <div className="text-left">
-                          <h4 className="text-gray-800 font-semibold text-xs mb-1">{feature.text}</h4>
-                          <p className="text-gray-600 text-xs leading-tight">{feature.desc}</p>
+                      <motion.div
+                        className="absolute inset-0 bg-yellow-50 rounded-xl opacity-0 group-hover/feature:opacity-100 transition-opacity duration-300"
+                      />
+                      <div className="flex items-start gap-4 relative z-10">
+                        <motion.div 
+                          className="p-3 bg-gray-100 rounded-lg group-hover/feature:bg-yellow-100 transition-colors duration-300"
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                        >
+                          <feature.icon className="w-6 h-6 text-gray-600 group-hover/feature:text-yellow-600 transition-colors duration-300" />
+                        </motion.div>
+                        <div className="text-left flex-1">
+                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">{feature.text}</h4>
+                          <p className="text-gray-600 text-base leading-relaxed">{feature.desc}</p>
                         </div>
                       </div>
                     </motion.div>
@@ -411,26 +625,70 @@ function Home() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col lg:flex-row gap-3 mt-auto">
+                <div className="flex flex-col lg:flex-row gap-4 mt-auto">
                   <Link
                     to="/why-invest"
-                    className="flex-1 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 px-4 py-3 rounded-lg font-bold transition-all duration-300 border border-yellow-200 hover:border-yellow-300 flex items-center justify-center gap-2 group/btn backdrop-blur-lg text-sm"
+                    className="flex-1 bg-gray-50 hover:bg-yellow-50 text-gray-700 px-6 py-4 rounded-xl font-semibold transition-all duration-300 border border-gray-200 hover:border-yellow-200 flex items-center justify-center gap-3 group/btn text-lg relative overflow-hidden"
                   >
-                    Why Investors
-                    <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-100/40 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.6 }}
+                    />
+                    <span className="relative z-10">Why Investors</span>
+                    <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform relative z-10" />
                   </Link>
                   <motion.button
                     onClick={handleInvest}
-                    className="flex-1 bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-white px-4 py-3 rounded-lg font-bold shadow-xl shadow-yellow-500/30 hover:shadow-yellow-500/50 transition-all duration-300 flex items-center justify-center gap-2 text-sm"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
+                    className="flex-1 bg-gradient-to-r from-yellow-600 to-gray-900 hover:from-yellow-500 hover:to-gray-800 text-white px-6 py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 text-lg relative overflow-hidden"
+                    whileHover={{ scale: 1.03, y: -1 }}
+                    whileTap={{ scale: 0.95 }}
                   >
-                    <TrendingUp className="w-4 h-4" />
-                    Invest Now
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-200/20 to-transparent"
+                      initial={{ x: "-100%" }}
+                      whileHover={{ x: "100%" }}
+                      transition={{ duration: 0.8 }}
+                    />
+                    <TrendingUp className="w-5 h-5 relative z-10" />
+                    <span className="relative z-10">Invest Halal</span>
                   </motion.button>
                 </div>
               </div>
             </div>
+          </motion.div>
+        </motion.div>
+
+        {/* Halal Trust Badge */}
+        <motion.div
+          className="relative z-20 mt-12 text-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.5 }}
+        >
+          <motion.div
+            className="inline-flex items-center gap-4 bg-white px-8 py-4 rounded-full border border-yellow-200 shadow-lg"
+            whileHover={{ 
+              boxShadow: "0 8px 25px rgba(245, 158, 11, 0.1)",
+              borderColor: "rgba(245, 158, 11, 0.3)"
+            }}
+          >
+            <motion.div
+              animate={{ rotate: [0, 10, 0] }}
+              transition={{ duration: 2, repeat: Infinity, repeatDelay: 5 }}
+            >
+              <Scale className="w-6 h-6 text-yellow-500" />
+            </motion.div>
+            <span className="text-gray-700 text-lg font-semibold">
+              100% Sharia-Compliant • Trusted by 50,000+ Halal Investors & Founders
+            </span>
+            <motion.div
+              animate={{ rotate: [0, -10, 0] }}
+              transition={{ duration: 2, repeat: Infinity, repeatDelay: 5, delay: 1 }}
+            >
+              <Scale className="w-6 h-6 text-yellow-500" />
+            </motion.div>
           </motion.div>
         </motion.div>
       </section>
