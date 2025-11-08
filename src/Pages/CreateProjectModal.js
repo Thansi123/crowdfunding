@@ -1250,20 +1250,6 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
               </div>
 
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Share Value (AED) *
-                </label>
-                <input
-                  type="text"
-                  name="share_value"
-                  value={formData.share_value}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  placeholder="Current share value"
-                />
-              </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -2056,8 +2042,8 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   Has Company Website?
                 </label>
                 <select
-                  name="has_company_url"
-                  value={formData.has_company_url}
+                  name="has_company_website"
+                  value={formData.has_company_website}
                   onChange={handleInputChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 >

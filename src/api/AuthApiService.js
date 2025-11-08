@@ -1441,7 +1441,8 @@ class AuthApiService {
       formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
-      formData.append("has_company_url", projectData.has_company_url || "No");
+      formData.append("company_url", projectData.company_url || "");
+      formData.append("has_company_website", projectData.has_company_website || "No");
       formData.append("location", projectData.location || "UAE");
       formData.append("subtitle", projectData.subtitle || "");
       formData.append("bank_location", projectData.bank_location || "UAE");
@@ -1510,7 +1511,7 @@ class AuthApiService {
           amount_invested: shareholder.amount_invested || "",
           name: shareholder.name || "",
           photo: shareholder.photo ? shareholder.photo.name : "", 
-          photo_path: shareholder.photo ? `Uploads/projects/shareholders/${shareholder.photo.name}` : "", 
+          photo_path: shareholder.photo ? `uploads/projects/shareholders/${shareholder.photo.name}` : "", 
           shares_percentage: shareholder.shares_percentage || ""
         })) || [],
         revenues: projectData.stage_data?.revenues?.filter(r => r && r.trim() !== "") || [""],
