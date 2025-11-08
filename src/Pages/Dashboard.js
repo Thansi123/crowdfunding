@@ -152,6 +152,13 @@ const InvestorDashboard = () => {
     error: "",
     lastUpdated: null,
   });
+  // Scheduled meetings (links posted by founders)
+  const [scheduledMeetings, setScheduledMeetings] = useState({
+    loading: false,
+    data: null,
+    error: "",
+    lastUpdated: null,
+  });
 
   const [investmentType, setInvestmentType] = useState("initial");
 
@@ -328,7 +335,210 @@ const InvestorDashboard = () => {
         fetchInvestorDashboard();
       }
     }
-  }, [activeTab]);
+  }, [activeTab, investments]);
+
+  // Fetch meetings when switching to Meetings tab
+  useEffect(() => {
+    if (activeTab !== "meetings") return;
+
+    const userData = sessionStorage.getItem("user");
+    const userEmail = userData ? JSON.parse(userData).email : null;
+    if (!userEmail) return;
+
+    // Scheduled meetings
+    const fetchScheduled = async () => {
+      try {
+        setScheduledMeetings((p) => ({ ...p, loading: true, error: "" }));
+
+        console.log("🔍 DEBUG fetchScheduled - investments:", investments);
+
+        // If investor has projects, fetch per project id (API may require project_id)
+        const projectIds = (investments || [])
+          .map((i) => i.projectId || i.project_id || i.id)
+          .filter(Boolean);
+
+        console.log("🔍 DEBUG fetchScheduled - projectIds:", projectIds);
+
+        if (projectIds.length > 0) {
+          const results = await Promise.all(
+            projectIds.map((pid) => AuthApiService.getChatMeetHistory(userEmail, pid).catch(() => null))
+          );
+
+          // Merge arrays from various response shapes
+          const all = [];
+          results.forEach((r) => {
+            if (!r) return;
+            const arr = Array.isArray(r.meetings)
+              ? r.meetings
+              : Array.isArray(r.history)
+              ? r.history
+              : Array.isArray(r.data)
+              ? r.data
+              : [];
+            all.push(...arr);
+          });
+
+          // De-duplicate by link + project_id
+          const seen = new Set();
+          const merged = all.filter((m) => {
+            const link = m.meet_link || m.meeting_link || m.link || m.url || "";
+            const pid = m.project_id || m.projectId || "";
+            const key = `${pid}|${link}`;
+            if (!link) return false;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+
+          // If API returned nothing, derive from investments' google meet link fields
+          let effective = merged;
+          console.log("🔍 DEBUG - merged from API:", merged);
+          if (effective.length === 0 && Array.isArray(investments) && investments.length) {
+            console.log("🔍 DEBUG - Deriving from investments...");
+            const derived = investments
+              .map((inv) => {
+                const link = inv?.google_meet?.link || inv?.meet_link || inv?.meeting_link || inv?.meetingLink || "";
+                console.log("🔍 DEBUG - Investment item:", inv, "Link found:", link);
+                if (!link) return null;
+                return {
+                  meet_link: link,
+                  project_id: inv.projectId || inv.project_id || inv.id,
+                  title: inv.projectName || inv.title || "Meeting",
+                  scheduled_at: inv.google_meet?.time || inv.updated_at || inv.created_at,
+                };
+              })
+              .filter(Boolean);
+            console.log("🔍 DEBUG - Derived from investments:", derived);
+            effective = derived;
+          }
+
+          // If still empty, fetch full project details for each project (works for investors)
+          if (effective.length === 0 && projectIds.length) {
+            console.log("🔍 DEBUG - Fetching full project details for IDs:", projectIds);
+            try {
+              const projectDetails = await Promise.all(
+                projectIds.map((pid) => AuthApiService.getInvestorProject(pid).catch(() => null))
+              );
+              console.log("🔍 DEBUG - Project details received:", projectDetails);
+              const derivedFromProjects = projectDetails
+                .map((resp, idx) => {
+                  if (!resp) return null;
+                  const p = resp.project || resp.data || resp || {};
+                  console.log("🔍 DEBUG - Processing project response:", resp, "Extracted project:", p);
+                  const link = p?.google_meet?.link || p?.meet_link || p?.meeting_link || p?.meetingLink || "";
+                  console.log("🔍 DEBUG - Link extracted from project:", link);
+                  if (!link) return null;
+                  const pid = p.project_id || p.projectId || projectIds[idx];
+                  return {
+                    meet_link: link,
+                    project_id: pid,
+                    title: p.title || p.name || "Meeting",
+                    scheduled_at: p.google_meet?.time || p.updated_at || p.created_at,
+                  };
+                })
+                .filter(Boolean);
+              console.log("🔍 DEBUG - Derived from project details:", derivedFromProjects);
+              effective = derivedFromProjects;
+            } catch (projErr) {
+              console.warn("⚠️ Failed to derive meetings from project details:", projErr?.message || projErr);
+            }
+          }
+
+          console.log("🔍 DEBUG - Final effective meetings:", effective);
+          setScheduledMeetings({
+            loading: false,
+            data: { meetings: effective },
+            error: "",
+            lastUpdated: new Date(),
+          });
+          return;
+        }
+
+        // If no project IDs yet, try deriving directly from investments' google_meet
+        if (Array.isArray(investments) && investments.length) {
+          const derived = investments
+            .map((inv) => {
+              const link = inv?.google_meet?.link || inv?.meet_link || inv?.meeting_link || inv?.meetingLink || "";
+              if (!link) return null;
+              return {
+                meet_link: link,
+                project_id: inv.projectId || inv.project_id || inv.id,
+                title: inv.projectName || inv.title || "Meeting",
+                scheduled_at: inv.google_meet?.time || inv.updated_at || inv.created_at,
+              };
+            })
+            .filter(Boolean);
+
+          // If derived is still empty and we have project IDs, fetch full project details
+          console.log("🔍 DEBUG - No projectIds path, derived:", derived);
+          if (derived.length === 0 && Array.isArray(investments) && investments.length) {
+            const ids = investments.map((inv) => inv.projectId || inv.project_id || inv.id).filter(Boolean);
+            console.log("🔍 DEBUG - Extracted IDs for project details fetch:", ids);
+            if (ids.length) {
+              try {
+                const projectDetails = await Promise.all(
+                  ids.map((pid) => AuthApiService.getInvestorProject(pid).catch(() => null))
+                );
+                console.log("🔍 DEBUG - Project details from fallback:", projectDetails);
+                const derivedFromProjects = projectDetails
+                  .map((resp, idx) => {
+                    if (!resp) return null;
+                    const p = resp.project || resp.data || resp || {};
+                    console.log("🔍 DEBUG - Fallback project item:", resp, "Project:", p);
+                    const link = p?.google_meet?.link || p?.meet_link || p?.meeting_link || p?.meetingLink || "";
+                    console.log("🔍 DEBUG - Fallback link:", link);
+                    if (!link) return null;
+                    const pid = p.project_id || p.projectId || ids[idx];
+                    return {
+                      meet_link: link,
+                      project_id: pid,
+                      title: p.title || p.name || "Meeting",
+                      scheduled_at: p.google_meet?.time || p.updated_at || p.created_at,
+                    };
+                  })
+                  .filter(Boolean);
+                console.log("🔍 DEBUG - Final derivedFromProjects:", derivedFromProjects);
+                setScheduledMeetings({ loading: false, data: { meetings: derivedFromProjects }, error: "", lastUpdated: new Date() });
+              } catch (projErr) {
+                console.warn("⚠️ Failed to derive meetings from project details:", projErr?.message || projErr);
+                setScheduledMeetings({ loading: false, data: { meetings: derived }, error: "", lastUpdated: new Date() });
+              }
+            } else {
+              console.log("🔍 DEBUG - No IDs to fetch project details for");
+              setScheduledMeetings({ loading: false, data: { meetings: derived }, error: "", lastUpdated: new Date() });
+            }
+          } else {
+            console.log("🔍 DEBUG - Using derived directly:", derived);
+            setScheduledMeetings({ loading: false, data: { meetings: derived }, error: "", lastUpdated: new Date() });
+          }
+        } else {
+          // Keep empty until investments load
+          setScheduledMeetings({ loading: false, data: { meetings: [] }, error: "", lastUpdated: new Date() });
+        }
+      } catch (e) {
+        setScheduledMeetings({ loading: false, data: null, error: e.message || "Failed to load meetings", lastUpdated: null });
+      }
+    };
+
+    // Meeting join history
+    const fetchHistory = async () => {
+      try {
+        setMeetingHistory((p) => ({ ...p, loading: true, error: "" }));
+        const resp = await AuthApiService.getInvestorMeetingHistory();
+        setMeetingHistory({
+          loading: false,
+          data: resp,
+          error: "",
+          lastUpdated: new Date(),
+        });
+      } catch (e) {
+        setMeetingHistory({ loading: false, data: null, error: e.message || "Failed to load meeting history", lastUpdated: null });
+      }
+    };
+
+    fetchScheduled();
+    fetchHistory();
+  }, [activeTab, investments]);
 
   // Add this with your other useEffect hooks
   useEffect(() => {
@@ -1041,7 +1251,7 @@ const InvestorDashboard = () => {
     }
   };
 
-  const handleJoinMeeting = async (projectId, projectName) => {
+  const handleJoinMeeting = async (projectId, projectName, meetLink) => {
     setMeetingJoin((prev) => ({ ...prev, loading: true, message: "" }));
 
     try {
@@ -1055,10 +1265,12 @@ const InvestorDashboard = () => {
         throw new Error("User email not found. Please log in again.");
       }
 
+      // Payload per API: POST /api/investor/join-meeting { email, joined: true, project_id }
       const meetingData = {
         email: userEmail,
-        jinhei: true, // As shown in API documentation
-        projectId: projectId, // This maps to KOMSGA4d field
+        joined: true,
+        project_id: projectId,
+        meet_link: meetLink,
       };
 
       const response = await AuthApiService.joinGoogleMeeting(meetingData);
@@ -1076,6 +1288,12 @@ const InvestorDashboard = () => {
       setTimeout(() => {
         setMeetingJoin((prev) => ({ ...prev, message: "", success: false }));
       }, 5000);
+
+      // Refresh meeting history after join
+      try {
+        const hist = await AuthApiService.getInvestorMeetingHistory();
+        setMeetingHistory({ loading: false, data: hist, error: "", lastUpdated: new Date() });
+      } catch {}
     } catch (error) {
       console.error("❌ Failed to record meeting join:", error);
 
@@ -3795,10 +4013,14 @@ const InvestorDashboard = () => {
             {/* Meetings Section */}
             {activeTab === "meetings" && (
               <div className="space-y-6 animate-fade-in">
+                {/* Scheduled meetings */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
+                  <h2 className="text-2xl font-bold mb-2 mt-4 text-gray-800">
                     Scheduled Meetings
                   </h2>
+                  <p className="text-sm text-gray-500 mb-6">
+                    Upcoming Google Meet links shared by founders
+                  </p>
 
                   {/* Meeting Join Status */}
                   {meetingJoin.message && (
@@ -3813,89 +4035,107 @@ const InvestorDashboard = () => {
                     </div>
                   )}
 
-                  <div className="space-y-4">
-                    {investments
-                      .filter((inv) => inv.meetingLink)
-                      .map((investment) => (
-                        <div
-                          key={investment.id}
-                          className="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-md transition-shadow"
-                        >
-                          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-semibold text-base text-gray-800 truncate">
-                                {investment.projectName} - Progress Update
-                              </h3>
-                              <p className="text-xs text-gray-500 mt-1">
-                                Attendee: {investor.name}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                Project ID: {investment.id}
-                              </p>
+                  {scheduledMeetings.loading ? (
+                    <div className="text-sm text-gray-500">Loading meetings...</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {(Array.isArray((scheduledMeetings.data && (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)))
+                        ? (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)
+                        : [])
+                        .map((m, idx) => {
+                          const link = m.meet_link || m.link || m.meeting_link || m.url;
+                          const pid = m.project_id || m.projectId || m.id;
+                          const title = m.title || m.topic || `Project ${pid?.substring?.(0,8) || ''}`;
+                          const when = m.scheduled_at || m.when || m.created_at || m.updated_at;
+                          if (!link) return null;
+                          return (
+                            <div key={`${pid || idx}`} className="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-md transition-shadow">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <h3 className="font-semibold text-base text-gray-800 truncate">{title}</h3>
+                                  {pid && (
+                                    <p className="text-xs text-gray-500">Project ID: {pid}</p>
+                                  )}
+                                  {when && (
+                                    <p className="text-xs text-gray-500">When: {new Date(when).toLocaleString()}</p>
+                                  )}
+                                </div>
+                                <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium whitespace-nowrap self-start">Upcoming</span>
+                              </div>
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <a
+                                  href={link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => handleJoinMeeting(pid, title, link)}
+                                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 text-center transition-colors font-medium flex items-center justify-center space-x-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                  disabled={meetingJoin.loading}
+                                >
+                                  {meetingJoin.loading ? (
+                                    <>
+                                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                      <span>Joining...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Video size={16} />
+                                      <span>Join Meeting</span>
+                                    </>
+                                  )}
+                                </a>
+                              </div>
                             </div>
-                            <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium whitespace-nowrap self-start">
-                              Upcoming
+                          );
+                        })}
+
+                      {!(Array.isArray(scheduledMeetings.data?.meetings) || Array.isArray(scheduledMeetings.data?.history) || Array.isArray(scheduledMeetings.data?.data)) && (
+                        <div className="text-center py-8 bg-gray-50 rounded-lg border border-gray-200">
+                          <Video size={40} className="mx-auto mb-3 text-gray-300" />
+                          <p className="text-gray-600">No scheduled meetings</p>
+                          <p className="text-sm text-gray-500 mt-1">Meetings will appear here when scheduled</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Meeting history */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h2 className="text-2xl font-bold mb-2 text-gray-800">Meeting History</h2>
+                  <p className="text-sm text-gray-500 mb-4">Your Google Meet attendance</p>
+                  {meetingHistory.loading ? (
+                    <div className="text-sm text-gray-500">Loading history...</div>
+                  ) : (
+                    <div className="space-y-3">
+                      {(Array.isArray(meetingHistory.data?.history)
+                        ? meetingHistory.data.history
+                        : Array.isArray(meetingHistory.data?.data)
+                        ? meetingHistory.data.data
+                        : Array.isArray(meetingHistory.data?.meetings)
+                        ? meetingHistory.data.meetings
+                        : [])
+                        .map((h, idx) => (
+                          <div key={idx} className="flex items-center justify-between border border-gray-200 rounded-lg p-3">
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-gray-800 truncate">Project: {h.project_id || h.projectId || '-'}</div>
+                              <div className="text-xs text-gray-500">Joined at: {h.joined_at ? new Date(h.joined_at).toLocaleString() : (h.created_at ? new Date(h.created_at).toLocaleString() : '-')}</div>
+                              <div className="text-xs text-gray-500">Email: {h.email || '-'}</div>
+                            </div>
+                            <span className={`px-2 py-1 text-xs rounded-full font-medium ${h.joined ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
+                              {h.joined ? 'Attended' : 'Missed'}
                             </span>
                           </div>
-                          <div className="flex flex-col gap-3">
-                            <div className="flex items-center space-x-2 text-xs text-gray-600">
-                              <Video size={14} />
-                              <span>Google Meet</span>
-                            </div>
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <a
-                                href={investment.meetingLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() =>
-                                  handleJoinMeeting(
-                                    investment.id,
-                                    investment.projectName
-                                  )
-                                }
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 text-center transition-colors font-medium flex items-center justify-center space-x-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                                disabled={meetingJoin.loading}
-                              >
-                                {meetingJoin.loading ? (
-                                  <>
-                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                    <span>Joining...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Video size={16} />
-                                    <span>Join Meeting</span>
-                                  </>
-                                )}
-                              </a>
-                              <button
-                                onClick={() => {
-                                  setSelectedMeeting(investment);
-                                  setShowFeedbackModal(true);
-                                }}
-                                className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors font-medium"
-                              >
-                                Give Feedback
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+                        ))}
 
-                    {investments.filter((inv) => inv.meetingLink).length ===
-                      0 && (
-                      <div className="text-center py-8 bg-gray-50 rounded-lg border border-gray-200">
-                        <Video
-                          size={40}
-                          className="mx-auto mb-3 text-gray-300"
-                        />
-                        <p className="text-gray-600">No scheduled meetings</p>
-                        <p className="text-sm text-gray-500 mt-1">
-                          Meetings will appear here when scheduled
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                      {!(
+                        (Array.isArray(meetingHistory.data?.history) && meetingHistory.data.history.length) ||
+                        (Array.isArray(meetingHistory.data?.data) && meetingHistory.data.data.length) ||
+                        (Array.isArray(meetingHistory.data?.meetings) && meetingHistory.data.meetings.length)
+                      ) && (
+                        <div className="text-center py-6 text-sm text-gray-500">No meeting history yet.</div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

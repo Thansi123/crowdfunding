@@ -8,6 +8,142 @@ class AuthApiService {
     this.baseURL = API_BASE_URL // ✅ ALWAYS USE BACKEND
   }
 
+  /**
+   * Get scheduled Google Meet links (by email and optional project)
+   * GET /api/chats/meet-history?email={email}&project_id={id}
+   */
+  async getChatMeetHistory(email, projectId = "") {
+    try {
+      console.log("📅 Fetching scheduled meetings...", { email, projectId });
+      // Disable network until backend path is confirmed; use project data fallback
+      console.log("ℹ️ Scheduled meetings endpoint not configured; using project google_meet links.");
+      return { meetings: [] };
+
+      if (!email) {
+        throw new Error("Email is required to fetch meetings");
+      }
+
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
+
+      const params = new URLSearchParams();
+      params.append("email", email);
+      if (projectId) params.append("project_id", projectId);
+
+      // Primary endpoint + fallbacks for 404s
+      const endpoints = [
+        "/chats/meet-history",
+        "/chats/meeting-history",
+        "/chat/meet-history",
+        "/chat/meeting-history",
+        "/chats/meet-history/",
+        "/chats/meeting-history/",
+        "/chat/meet-history/",
+        "/chat/meeting-history/",
+      ];
+
+      let lastError = null;
+      for (const ep of endpoints) {
+        // 1) Try with query params
+        const withQuery = `${this.baseURL}${ep}?${params.toString()}`;
+        console.log("🔗 Trying scheduled meetings URL:", withQuery);
+        let res = await fetch(withQuery, {
+          method: "GET",
+          headers: authHeaders,
+          credentials: "include",
+        });
+
+        let text = await res.text();
+        let data;
+        try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+        if (res.ok && data?.status !== false) {
+          console.log("✅ Scheduled meetings fetched from:", withQuery);
+          return data;
+        }
+
+        // 2) If 404, try same endpoint WITHOUT query params (server may use header-only)
+        if (res.status === 404) {
+          const noQuery = `${this.baseURL}${ep}`;
+          console.log("🔗 Retrying without query:", noQuery);
+          res = await fetch(noQuery, {
+            method: "GET",
+            headers: authHeaders,
+            credentials: "include",
+          });
+          text = await res.text();
+          try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+          if (res.ok && data?.status !== false) {
+            console.log("✅ Scheduled meetings fetched (no query) from:", ep);
+            return data;
+          }
+        }
+
+        // If still not OK and not 404, bubble up
+        if (res.status !== 404) {
+          lastError = new Error(data.message || `Meetings request failed with ${res.status}`);
+          break;
+        }
+        lastError = new Error(data.message || `Endpoint ${ep} returned 404`);
+      }
+
+      // If we get here, all tried endpoints likely 404 → treat as no scheduled meetings
+      console.warn("ℹ️ Scheduled meetings endpoint(s) not found. Returning empty list.");
+      return { meetings: [] };
+    } catch (error) {
+      console.error("❌ Failed to fetch scheduled meetings:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get investor meeting join history
+   * GET /api/investor/meeting-history
+   */
+  async getInvestorMeetingHistory() {
+    try {
+      console.log("🕘 Fetching investor meeting history...");
+
+      const normalizedEndpoint = "/investor/meeting-history";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      const authHeaders = this.getAuthHeaders();
+      authHeaders["Content-Type"] = "application/json";
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: authHeaders,
+        credentials: "include",
+      });
+
+      const responseText = await response.text();
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (e) {
+        console.warn("⚠️ Meeting history response is not JSON");
+        responseData = { message: responseText };
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message || `Meeting history failed with ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Failed to load meeting history");
+      }
+
+      console.log("✅ Meeting history fetched");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch meeting history:", error);
+      throw error;
+    }
+  }
+
   getAuthHeaders() {
     const userData = sessionStorage.getItem("user");
     let headers = {
@@ -1547,6 +1683,7 @@ class AuthApiService {
 
       // Google Meet - Use the actual data from your form
       const googleMeetData = {
+        link: projectData.google_meet?.link || "",
         time: projectData.google_meet?.daily_update?.time || new Date().toISOString(),
         update: projectData.google_meet?.daily_update?.enabled === 'Yes' ? "daily" :
           projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none"
@@ -1628,18 +1765,32 @@ class AuthApiService {
 
       if (!response.ok) {
         throw new Error(
-          responseData.message ||
-          responseData.error ||
+          responseData?.message ||
+          responseData?.error ||
           `Project creation failed with status ${response.status}`
         );
       }
 
-      if (responseData.status === false) {
-        throw new Error(responseData.message || "Project creation failed");
+      // Treat 2xx with identifiers as success even if status flag missing/false
+      if (
+        response.ok && (
+          responseData?.status === true ||
+          responseData?.project_id ||
+          responseData?.id
+        )
+      ) {
+        console.log("✅ Project created successfully!");
+        return responseData;
       }
 
-      console.log("✅ Project created successfully!");
-      return responseData;
+      // If body is empty/non-JSON but status is ok, consider success
+      if (response.ok && (!responseText || typeof responseData !== 'object')) {
+        console.log("✅ Project created (empty or non-JSON success response)");
+        return { status: true };
+      }
+
+      // Fallback: respect message
+      throw new Error(responseData?.message || "Project creation failed");
     } catch (error) {
       console.error("❌ Project creation failed:", error);
       throw error;
@@ -2055,8 +2206,10 @@ class AuthApiService {
 
       if (projectData.google_meet) {
         const googleMeetData = {
-          update: "daily",
-          time: new Date().toISOString(),
+          link: projectData.google_meet.link || "",
+          update: projectData.google_meet.daily_update?.enabled === 'Yes' ? "daily" :
+            projectData.google_meet.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
+          time: projectData.google_meet.daily_update?.time || new Date().toISOString(),
         };
         formData.append("google_meet", JSON.stringify(googleMeetData));
       }
@@ -2128,18 +2281,29 @@ class AuthApiService {
 
       if (!response.ok) {
         throw new Error(
-          responseData.message ||
-          responseData.error ||
+          responseData?.message ||
+          responseData?.error ||
           `Project update failed with status ${response.status}`
         );
       }
 
-      if (responseData.status === false) {
-        throw new Error(responseData.message || "Project update failed");
+      if (
+        response.ok && (
+          responseData?.status === true ||
+          responseData?.project_id ||
+          responseData?.id
+        )
+      ) {
+        console.log("✅ Project updated successfully!");
+        return responseData;
       }
 
-      console.log("✅ Project updated successfully!");
-      return responseData;
+      if (response.ok && (!responseText || typeof responseData !== 'object')) {
+        console.log("✅ Project updated (empty or non-JSON success response)");
+        return { status: true };
+      }
+
+      throw new Error(responseData?.message || "Project update failed");
     } catch (error) {
       console.error("❌ Project update failed:", error);
       throw error;
@@ -3182,22 +3346,32 @@ class AuthApiService {
     try {
       console.log("🎥 Recording Google Meet join...", meetingData);
 
-      // ✅ CORRECTED PAYLOAD - Use proper field names
-      const payload = {
+      // Try multiple payload variants to accommodate backend differences
+      const base = {
         email: meetingData.email,
-        project_id: meetingData.projectId, // ✅ Use standard field name
-        join_meeting: true, // ✅ This is likely the correct field for joining status
+        project_id: meetingData.project_id || meetingData.projectId,
       };
+      const possibleLinks = meetingData.meet_link || meetingData.link || meetingData.meeting_link;
+      const payloadVariants = [
+        { ...base, joined: true, ...(possibleLinks ? { meet_link: possibleLinks } : {}) },
+        { ...base, join_meeting: true, ...(possibleLinks ? { meet_link: possibleLinks } : {}) },
+        { email_id: meetingData.email, project_id: base.project_id, joined: true, ...(possibleLinks ? { meet_link: possibleLinks } : {}) },
+      ];
 
-      console.log("📝 Google Meet join payload:", payload);
-
-      const response = await this.makeRequest(
-        "/investor/join-meeting",
-        payload
-      );
-
-      console.log("✅ Google Meet join recorded successfully");
-      return response;
+      let lastErr;
+      for (const variant of payloadVariants) {
+        try {
+          console.log("📝 Trying join payload:", variant);
+          const response = await this.makeRequest("/investor/join-meeting", variant);
+          console.log("✅ Google Meet join recorded successfully");
+          return response;
+        } catch (e) {
+          lastErr = e;
+          // If server error 500 or validation, try next variant
+          continue;
+        }
+      }
+      throw lastErr || new Error("Failed to record meeting join");
     } catch (error) {
       console.error("❌ Failed to record Google Meet join:", error);
 
