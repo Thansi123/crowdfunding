@@ -29,6 +29,30 @@ import QuickStats from "./QuickStats";
 import Withdrawal from "./Withdrawal";
 
 const InvestorDashboard = () => {
+  // Helper function to construct full file URLs
+  const getFileUrl = (filePath) => {
+    if (!filePath) return null;
+    
+    // If already a full URL, return as-is
+    if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+      return filePath;
+    }
+    
+    // Get API base URL
+    const apiBaseUrl = process.env.REACT_APP_API_URL || '';
+    
+    // Remove trailing slash from base URL if present
+    const baseUrl = apiBaseUrl.endsWith('/') ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
+    
+    // Ensure path starts with /
+    const path = filePath.startsWith('/') ? filePath : `/${filePath}`;
+    
+    const fullUrl = `${baseUrl}${path}`;
+    console.log('🔗 Constructed file URL:', { filePath, apiBaseUrl, fullUrl });
+    
+    return fullUrl;
+  };
+
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -98,6 +122,14 @@ const InvestorDashboard = () => {
   const [profileError, setProfileError] = useState("");
 
   const [profilePhoto, setProfilePhoto] = useState(null);
+  
+  // Bank statement modal state
+  const [bankStatementModal, setBankStatementModal] = useState({
+    show: false,
+    fileUrl: "",
+    fileType: "",
+  });
+  
   // Add this with your other state variables
   const [projectManagement, setProjectManagement] = useState({
     projectId: "",
@@ -207,6 +239,31 @@ const InvestorDashboard = () => {
     message: "",
     success: false,
   });
+
+  // AML State - Anti-Money Laundering Verification
+  const [amlData, setAmlData] = useState({
+    email: investor.email,
+    sourceOfFunds: "",
+    otherSourceDetails: "",
+    annualIncome: "",
+    netWorth: "",
+    bankStatement: null,
+  });
+
+  // AML Submission Status
+  const [amlStatus, setAmlStatus] = useState({
+    loading: false,
+    message: "",
+    success: false,
+  });
+
+  // AML View Data (for displaying submitted AML info)
+  const [amlViewData, setAmlViewData] = useState({
+    loading: false,
+    data: null,
+    error: "",
+  });
+
   // Contact State
   const [contactMessage, setContactMessage] = useState("");
   const [contactStatus, setContactStatus] = useState("");
@@ -539,6 +596,17 @@ const InvestorDashboard = () => {
     fetchScheduled();
     fetchHistory();
   }, [activeTab, investments]);
+
+  // Fetch AML data when switching to AML tab
+  useEffect(() => {
+    if (activeTab !== "aml") return;
+
+    const userData = sessionStorage.getItem("user");
+    const userEmail = userData ? JSON.parse(userData).email : null;
+    if (!userEmail) return;
+
+    fetchAmlData();
+  }, [activeTab]);
 
   // Add this with your other useEffect hooks
   useEffect(() => {
@@ -1701,6 +1769,103 @@ const InvestorDashboard = () => {
     }
   };
 
+  // AML Functions
+  const handleAmlSubmit = async () => {
+    setAmlStatus({ loading: true, message: "", success: false });
+
+    try {
+      // Validate required fields
+      const requiredFields = [
+        amlData.sourceOfFunds,
+        amlData.annualIncome,
+        amlData.netWorth,
+        amlData.bankStatement,
+      ];
+
+      if (requiredFields.some((field) => !field)) {
+        throw new Error(
+          "Please fill all required fields and upload bank statement."
+        );
+      }
+
+      // If "Other" is selected, validate other source details
+      if (amlData.sourceOfFunds === "Other (Specify)" && !amlData.otherSourceDetails) {
+        throw new Error("Please specify the source of funds.");
+      }
+
+      // Validate file type for bank statement
+      if (amlData.bankStatement) {
+        const fileExt = amlData.bankStatement.name
+          .split(".")
+          .pop()
+          .toLowerCase();
+        const allowedTypes = ["pdf", "jpg", "jpeg", "png", "webp"];
+        if (!allowedTypes.includes(fileExt)) {
+          throw new Error(
+            "Bank statement must be PDF, JPG, JPEG, PNG, or WEBP format."
+          );
+        }
+      }
+
+      const formattedAmlData = {
+        ...amlData,
+        email: investor.email,
+      };
+
+      console.log("🔄 Submitting AML verification...", formattedAmlData);
+
+      // Call the API
+      const response = await AuthApiService.submitAMLVerification(
+        formattedAmlData
+      );
+
+      setAmlStatus({
+        loading: false,
+        message: "AML verification submitted successfully.",
+        success: true,
+      });
+
+      alert("AML verification submitted successfully.");
+      
+      // Fetch the updated AML data
+      fetchAmlData();
+    } catch (error) {
+      console.error("❌ AML submission error:", error);
+      setAmlStatus({
+        loading: false,
+        message: error.message || "Failed to submit AML. Please try again.",
+        success: false,
+      });
+      alert(error.message || "Failed to submit AML. Please try again.");
+    }
+  };
+
+  const fetchAmlData = async () => {
+    setAmlViewData({ loading: true, data: null, error: "" });
+
+    try {
+      console.log("🔄 Fetching AML verification data...");
+      
+      const response = await AuthApiService.getAMLVerification(investor.email);
+      
+      console.log("✅ AML Data Response:", response);
+      console.log("📄 Bank Statement Path:", response.data?.bank_statement_path);
+
+      setAmlViewData({
+        loading: false,
+        data: response.data || null,
+        error: "",
+      });
+    } catch (error) {
+      console.error("❌ Failed to fetch AML data:", error);
+      setAmlViewData({
+        loading: false,
+        data: null,
+        error: error.message || "Failed to load AML data.",
+      });
+    }
+  };
+
   // Contact Functions
   const handleSendContactMessage = () => {
     if (contactMessage) {
@@ -1762,6 +1927,7 @@ const InvestorDashboard = () => {
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
     { id: "meetings", label: "Meetings", icon: Video },
     { id: "kyc", label: "KYC Update", icon: Shield },
+    { id: "aml", label: "AML Update", icon: Key },
     { id: "founder-messages", label: "Founder Messages", icon: Users },
     { id: "eternal-messages", label: "EternalShares Messages", icon: Building },
     { id: "documents", label: "Documents", icon: FileText },
@@ -4014,31 +4180,44 @@ const InvestorDashboard = () => {
             {activeTab === "meetings" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Scheduled meetings */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-2 mt-4 text-gray-800">
-                    Scheduled Meetings
-                  </h2>
-                  <p className="text-sm text-gray-500 mb-6">
-                    Upcoming Google Meet links shared by founders
-                  </p>
+                <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-lg border border-gray-200 p-8 transform transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-3 bg-blue-100 rounded-xl">
+                      <Video className="text-blue-600" size={28} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-bold text-gray-800">
+                        Scheduled Meetings
+                      </h2>
+                      <p className="text-sm text-gray-500 mt-1">Upcoming Google Meet sessions with founders</p>
+                    </div>
+                  </div>
 
                   {/* Meeting Join Status */}
                   {meetingJoin.message && (
                     <div
-                      className={`mb-4 p-3 rounded-lg border ${
+                      className={`mb-6 p-4 rounded-xl flex items-center gap-3 animate-slide-down ${
                         meetingJoin.success
-                          ? "bg-green-50 text-green-700 border-green-200"
-                          : "bg-red-50 text-red-700 border-red-200"
+                          ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
+                          : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
                       }`}
                     >
-                      <p className="text-sm">{meetingJoin.message}</p>
+                      {meetingJoin.success ? (
+                        <CheckCircle className="flex-shrink-0" size={20} />
+                      ) : (
+                        <X className="flex-shrink-0" size={20} />
+                      )}
+                      <p className="font-medium">{meetingJoin.message}</p>
                     </div>
                   )}
 
                   {scheduledMeetings.loading ? (
-                    <div className="text-sm text-gray-500">Loading meetings...</div>
+                    <div className="flex items-center justify-center py-12">
+                      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mr-3"></div>
+                      <span className="text-gray-600 font-medium">Loading meetings...</span>
+                    </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                       {(Array.isArray((scheduledMeetings.data && (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)))
                         ? (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)
                         : [])
@@ -4047,52 +4226,135 @@ const InvestorDashboard = () => {
                           const pid = m.project_id || m.projectId || m.id;
                           const title = m.title || m.topic || `Project ${pid?.substring?.(0,8) || ''}`;
                           const when = m.scheduled_at || m.when || m.created_at || m.updated_at;
+                          const duration = m.duration || m.meeting_duration || '60 min';
+                          const description = m.description || m.notes || '';
+                          const host = m.host_name || m.founder_name || 'Founder';
+                          
                           if (!link) return null;
+                          
+                          // Calculate time until meeting
+                          const meetingDate = when ? new Date(when) : null;
+                          const now = new Date();
+                          const timeUntil = meetingDate ? Math.floor((meetingDate - now) / (1000 * 60)) : null;
+                          const isUpcoming = timeUntil && timeUntil > 0;
+                          const isLive = timeUntil && timeUntil >= -30 && timeUntil <= 15;
+                          
                           return (
-                            <div key={`${pid || idx}`} className="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-md transition-shadow">
-                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
+                            <div 
+                              key={`${pid || idx}`} 
+                              className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-300 hover:shadow-xl transition-all duration-300 transform hover:scale-102 animate-scale-in"
+                              style={{ animationDelay: `${idx * 100}ms` }}
+                            >
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-4 gap-3">
                                 <div className="flex-1 min-w-0">
-                                  <h3 className="font-semibold text-base text-gray-800 truncate">{title}</h3>
-                                  {pid && (
-                                    <p className="text-xs text-gray-500">Project ID: {pid}</p>
-                                  )}
-                                  {when && (
-                                    <p className="text-xs text-gray-500">When: {new Date(when).toLocaleString()}</p>
-                                  )}
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <h3 className="font-bold text-xl text-gray-900">{title}</h3>
+                                    {isLive && (
+                                      <span className="px-3 py-1 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full font-bold animate-pulse flex items-center gap-1">
+                                        <span className="w-2 h-2 bg-white rounded-full animate-ping"></span>
+                                        LIVE
+                                      </span>
+                                    )}
+                                  </div>
+                                  
+                                  <div className="space-y-2 mt-3">
+                                    {pid && (
+                                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <Target size={14} className="text-gray-400" />
+                                        <span className="font-medium">Project:</span>
+                                        <span className="text-gray-700">{pid.substring(0, 12)}...</span>
+                                      </div>
+                                    )}
+                                    
+                                    {when && (
+                                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <Globe size={14} className="text-gray-400" />
+                                        <span className="font-medium">Scheduled:</span>
+                                        <span className="text-gray-700">{new Date(when).toLocaleString('en-US', {
+                                          weekday: 'short',
+                                          month: 'short',
+                                          day: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit'
+                                        })}</span>
+                                      </div>
+                                    )}
+                                    
+                                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                                      <RefreshCw size={14} className="text-gray-400" />
+                                      <span className="font-medium">Duration:</span>
+                                      <span className="text-gray-700">{duration}</span>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                                      <User size={14} className="text-gray-400" />
+                                      <span className="font-medium">Host:</span>
+                                      <span className="text-gray-700">{host}</span>
+                                    </div>
+                                    
+                                    {description && (
+                                      <div className="mt-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
+                                        <p className="text-sm text-blue-900 italic">{description}</p>
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                                <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium whitespace-nowrap self-start">Upcoming</span>
+                                
+                                <div className="flex flex-col gap-2">
+                                  {isUpcoming && timeUntil !== null && (
+                                    <div className="px-3 py-2 bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-300 rounded-xl text-center">
+                                      <p className="text-xs font-semibold text-yellow-700 uppercase">Starts In</p>
+                                      <p className="text-lg font-bold text-yellow-900">
+                                        {timeUntil > 60 ? `${Math.floor(timeUntil / 60)}h ${timeUntil % 60}m` : `${timeUntil}m`}
+                                      </p>
+                                    </div>
+                                  )}
+                                  <span className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 text-green-800 text-sm rounded-xl font-bold text-center">
+                                    Upcoming
+                                  </span>
+                                </div>
                               </div>
-                              <div className="flex flex-col sm:flex-row gap-2">
+                              
+                              <div className="flex flex-col sm:flex-row gap-3 mt-4 pt-4 border-t-2 border-gray-100">
                                 <a
                                   href={link}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={() => handleJoinMeeting(pid, title, link)}
-                                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 text-center transition-colors font-medium flex items-center justify-center space-x-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                  className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-base hover:from-blue-700 hover:to-indigo-700 text-center transition-all duration-300 font-bold flex items-center justify-center gap-3 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed transform hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl"
                                   disabled={meetingJoin.loading}
                                 >
                                   {meetingJoin.loading ? (
                                     <>
-                                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                                       <span>Joining...</span>
                                     </>
                                   ) : (
                                     <>
-                                      <Video size={16} />
-                                      <span>Join Meeting</span>
+                                      <Video size={20} />
+                                      <span>Join Meeting Now</span>
                                     </>
                                   )}
                                 </a>
+                                <button
+                                  onClick={() => navigator.clipboard.writeText(link)}
+                                  className="px-6 py-3 bg-gradient-to-r from-gray-100 to-gray-200 text-gray-700 rounded-xl text-base hover:from-gray-200 hover:to-gray-300 transition-all duration-300 font-semibold flex items-center justify-center gap-2 transform hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
+                                >
+                                  <FileText size={18} />
+                                  <span>Copy Link</span>
+                                </button>
                               </div>
                             </div>
                           );
                         })}
 
                       {!(Array.isArray(scheduledMeetings.data?.meetings) || Array.isArray(scheduledMeetings.data?.history) || Array.isArray(scheduledMeetings.data?.data)) && (
-                        <div className="text-center py-8 bg-gray-50 rounded-lg border border-gray-200">
-                          <Video size={40} className="mx-auto mb-3 text-gray-300" />
-                          <p className="text-gray-600">No scheduled meetings</p>
-                          <p className="text-sm text-gray-500 mt-1">Meetings will appear here when scheduled</p>
+                        <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
+                          <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                            <Video size={40} className="text-gray-400" />
+                          </div>
+                          <p className="text-gray-700 font-semibold text-lg">No scheduled meetings</p>
+                          <p className="text-sm text-gray-500 mt-2">Meetings will appear here when scheduled by founders</p>
                         </div>
                       )}
                     </div>
@@ -4100,13 +4362,24 @@ const InvestorDashboard = () => {
                 </div>
 
                 {/* Meeting history */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-2 text-gray-800">Meeting History</h2>
-                  <p className="text-sm text-gray-500 mb-4">Your Google Meet attendance</p>
+                <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-lg border border-gray-200 p-8 transform transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-3 bg-purple-100 rounded-xl">
+                      <BarChart3 className="text-purple-600" size={28} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-bold text-gray-800">Meeting History</h2>
+                      <p className="text-sm text-gray-500 mt-1">Your Google Meet attendance records</p>
+                    </div>
+                  </div>
+                  
                   {meetingHistory.loading ? (
-                    <div className="text-sm text-gray-500">Loading history...</div>
+                    <div className="flex items-center justify-center py-12">
+                      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600 mr-3"></div>
+                      <span className="text-gray-600 font-medium">Loading history...</span>
+                    </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                       {(Array.isArray(meetingHistory.data?.history)
                         ? meetingHistory.data.history
                         : Array.isArray(meetingHistory.data?.data)
@@ -4114,25 +4387,90 @@ const InvestorDashboard = () => {
                         : Array.isArray(meetingHistory.data?.meetings)
                         ? meetingHistory.data.meetings
                         : [])
-                        .map((h, idx) => (
-                          <div key={idx} className="flex items-center justify-between border border-gray-200 rounded-lg p-3">
-                            <div className="min-w-0">
-                              <div className="text-sm font-medium text-gray-800 truncate">Project: {h.project_id || h.projectId || '-'}</div>
-                              <div className="text-xs text-gray-500">Joined at: {h.joined_at ? new Date(h.joined_at).toLocaleString() : (h.created_at ? new Date(h.created_at).toLocaleString() : '-')}</div>
-                              <div className="text-xs text-gray-500">Email: {h.email || '-'}</div>
+                        .map((h, idx) => {
+                          const joinedAt = h.joined_at ? new Date(h.joined_at) : (h.created_at ? new Date(h.created_at) : null);
+                          const duration = h.duration || h.meeting_duration || 'N/A';
+                          const leftAt = h.left_at ? new Date(h.left_at) : null;
+                          
+                          // Calculate actual duration if joined and left times are available
+                          let actualDuration = duration;
+                          if (joinedAt && leftAt) {
+                            const durationMinutes = Math.floor((leftAt - joinedAt) / (1000 * 60));
+                            actualDuration = `${durationMinutes} min`;
+                          }
+                          
+                          return (
+                            <div 
+                              key={idx} 
+                              className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-xl p-5 hover:border-purple-300 hover:shadow-lg transition-all duration-300 transform hover:scale-102 animate-scale-in"
+                              style={{ animationDelay: `${idx * 80}ms` }}
+                            >
+                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div className="flex-1 min-w-0 space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    <Target size={16} className="text-gray-400 flex-shrink-0" />
+                                    <span className="text-sm font-semibold text-gray-600">Project:</span>
+                                    <span className="text-sm text-gray-900 font-medium truncate">{h.project_id || h.projectId || '-'}</span>
+                                  </div>
+                                  
+                                  {joinedAt && (
+                                    <div className="flex items-center gap-2">
+                                      <Globe size={16} className="text-gray-400 flex-shrink-0" />
+                                      <span className="text-sm font-semibold text-gray-600">Joined:</span>
+                                      <span className="text-sm text-gray-900">{joinedAt.toLocaleString('en-US', {
+                                        month: 'short',
+                                        day: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                      })}</span>
+                                    </div>
+                                  )}
+                                  
+                                  <div className="flex items-center gap-2">
+                                    <RefreshCw size={16} className="text-gray-400 flex-shrink-0" />
+                                    <span className="text-sm font-semibold text-gray-600">Duration:</span>
+                                    <span className="text-sm text-gray-900 font-medium">{actualDuration}</span>
+                                  </div>
+                                  
+                                  {h.email && (
+                                    <div className="flex items-center gap-2">
+                                      <User size={16} className="text-gray-400 flex-shrink-0" />
+                                      <span className="text-sm font-semibold text-gray-600">Email:</span>
+                                      <span className="text-sm text-gray-900 truncate">{h.email}</span>
+                                    </div>
+                                  )}
+                                </div>
+                                
+                                <div className="flex items-center gap-3">
+                                  {h.joined ? (
+                                    <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl flex items-center gap-2">
+                                      <CheckCircle size={18} className="text-green-600" />
+                                      <span className="text-sm font-bold text-green-700">Attended</span>
+                                    </div>
+                                  ) : (
+                                    <div className="px-4 py-2 bg-gradient-to-r from-gray-50 to-gray-100 border-2 border-gray-300 rounded-xl flex items-center gap-2">
+                                      <X size={18} className="text-gray-600" />
+                                      <span className="text-sm font-bold text-gray-700">Missed</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <span className={`px-2 py-1 text-xs rounded-full font-medium ${h.joined ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
-                              {h.joined ? 'Attended' : 'Missed'}
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
 
                       {!(
                         (Array.isArray(meetingHistory.data?.history) && meetingHistory.data.history.length) ||
                         (Array.isArray(meetingHistory.data?.data) && meetingHistory.data.data.length) ||
                         (Array.isArray(meetingHistory.data?.meetings) && meetingHistory.data.meetings.length)
                       ) && (
-                        <div className="text-center py-6 text-sm text-gray-500">No meeting history yet.</div>
+                        <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
+                          <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                            <BarChart3 size={40} className="text-gray-400" />
+                          </div>
+                          <p className="text-gray-700 font-semibold text-lg">No meeting history yet</p>
+                          <p className="text-sm text-gray-500 mt-2">Your attendance records will appear here</p>
+                        </div>
                       )}
                     </div>
                   )}
@@ -4514,6 +4852,487 @@ const InvestorDashboard = () => {
                       </div>
                     )}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* AML Update Section */}
+            {activeTab === "aml" && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-lg border border-gray-200 p-8 transform transition-all duration-300 hover:shadow-xl">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-3 bg-yellow-100 rounded-xl">
+                      <Key className="text-yellow-600" size={28} />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-bold text-gray-800">
+                        AML Verification
+                      </h2>
+                      <p className="text-sm text-gray-500 mt-1">Anti-Money Laundering Compliance</p>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg mb-6">
+                    <p className="text-sm text-blue-800 leading-relaxed">
+                      <strong>UAE Law Requirement:</strong> Anti-Money Laundering Policy demands these details from investors. 
+                      This verification process appears 24 hours after making an investment.
+                    </p>
+                  </div>
+
+                  {/* KYC Verification Check */}
+                  {investor.kycStatus !== "Verified" ? (
+                    <div className="bg-white rounded-2xl border-2 border-red-200 p-8 shadow-sm animate-slide-down">
+                      <div className="flex flex-col items-center justify-center text-center space-y-6">
+                        <div className="p-4 bg-red-100 rounded-full">
+                          <Shield className="text-red-600" size={64} />
+                        </div>
+                        <div>
+                          <h3 className="text-2xl font-bold text-red-600 mb-3">
+                            KYC Verification Required
+                          </h3>
+                          <p className="text-gray-700 text-lg mb-2">
+                            You must complete your <strong>KYC verification</strong> before proceeding with AML verification.
+                          </p>
+                          <p className="text-gray-600 text-sm">
+                            Current KYC Status: <span className={`font-bold ${
+                              investor.kycStatus === "Under Review" 
+                                ? "text-yellow-600" 
+                                : "text-red-600"
+                            }`}>{investor.kycStatus}</span>
+                          </p>
+                        </div>
+                        
+                        <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6 max-w-md">
+                          <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                            <Key className="text-yellow-600" size={20} />
+                            Next Steps:
+                          </h4>
+                          <ol className="text-left text-gray-700 space-y-2 text-sm">
+                            <li className="flex items-start gap-2">
+                              <span className="font-bold text-yellow-600 mt-0.5">1.</span>
+                              <span>Navigate to the <strong>"KYC Update"</strong> section from the sidebar</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <span className="font-bold text-yellow-600 mt-0.5">2.</span>
+                              <span>Complete and submit your KYC verification form</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <span className="font-bold text-yellow-600 mt-0.5">3.</span>
+                              <span>Wait for approval (typically 24-48 hours)</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <span className="font-bold text-yellow-600 mt-0.5">4.</span>
+                              <span>Return here to complete AML verification</span>
+                            </li>
+                          </ol>
+                        </div>
+
+                        <button
+                          onClick={() => setActiveTab("kyc")}
+                          className="px-8 py-4 bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-xl hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 font-bold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center gap-3"
+                        >
+                          <Shield size={24} />
+                          Go to KYC Update
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-2xl border-2 border-gray-100 p-6 shadow-sm">
+                      {amlViewData.data ? (
+                      // Display submitted AML data
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between pb-4 border-b-2 border-gray-100">
+                          <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                            <CheckCircle className="text-green-500" size={24} />
+                            Your AML Verification Details
+                          </h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                              Email Session
+                            </label>
+                            <p className="text-gray-900 font-medium text-lg">{amlViewData.data.email || investor.email}</p>
+                          </div>
+
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                              Source of Investment Funds
+                            </label>
+                            <p className="text-gray-900 font-medium">{amlViewData.data.source_of_funds || "N/A"}</p>
+                            {amlViewData.data.other_source_details && (
+                              <p className="text-sm text-gray-600 mt-2 italic">
+                                Details: {amlViewData.data.other_source_details}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                              Annual Income
+                            </label>
+                            <p className="text-gray-900 font-medium">{amlViewData.data.annual_income || "N/A"}</p>
+                          </div>
+
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                              Net Worth
+                            </label>
+                            <p className="text-gray-900 font-medium">{amlViewData.data.net_worth || "N/A"}</p>
+                          </div>
+
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md md:col-span-2">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                              Bank Statement
+                            </label>
+                            {amlViewData.data.bank_statement_path ? (
+                              <div 
+                                className="cursor-pointer group"
+                                onClick={() => {
+                                  const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
+                                  const fileName = amlViewData.data.bank_statement_path.toLowerCase();
+                                  let fileType = 'unknown';
+                                  
+                                  if (fileName.endsWith('.pdf')) {
+                                    fileType = 'pdf';
+                                  } else if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
+                                    fileType = 'image';
+                                  }
+                                  
+                                  console.log('📄 Opening Bank Statement:', fileUrl);
+                                  setBankStatementModal({
+                                    show: true,
+                                    fileUrl: fileUrl,
+                                    fileType: fileType,
+                                  });
+                                }}
+                              >
+                                {(() => {
+                                  const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
+                                  const fileName = amlViewData.data.bank_statement_path.toLowerCase();
+                                  
+                                  // Check if it's a PDF
+                                  if (fileName.endsWith('.pdf')) {
+                                    return (
+                                      <div className="relative border-2 border-gray-200 rounded-xl overflow-hidden bg-white group-hover:border-yellow-400 transition-all duration-300">
+                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg">
+                                            Click to View Full Size
+                                          </div>
+                                        </div>
+                                        <iframe
+                                          src={fileUrl}
+                                          className="w-full h-[300px] pointer-events-none"
+                                          title="Bank Statement PDF Preview"
+                                        />
+                                      </div>
+                                    );
+                                  }
+                                  
+                                  // Check if it's an image
+                                  if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
+                                    return (
+                                      <div className="relative border-2 border-gray-200 rounded-xl overflow-hidden bg-white group-hover:border-yellow-400 transition-all duration-300">
+                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2">
+                                            <Eye size={20} />
+                                            Click to View Full Size
+                                          </div>
+                                        </div>
+                                        <img
+                                          src={fileUrl}
+                                          alt="Bank Statement Preview"
+                                          className="w-full h-auto max-h-[300px] object-contain"
+                                          onError={(e) => {
+                                            console.error('❌ Image Load Error:', e);
+                                          }}
+                                        />
+                                      </div>
+                                    );
+                                  }
+                                  
+                                  // Unknown file type
+                                  return (
+                                    <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl group-hover:border-yellow-400 transition-all duration-300">
+                                      <FileText size={48} className="text-gray-400 mb-4 mx-auto group-hover:text-yellow-500 transition-colors" />
+                                      <p className="text-gray-600 font-medium">Click to view file</p>
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+                            ) : (
+                              <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl">
+                                <FileText size={48} className="text-gray-300 mb-3 mx-auto" />
+                                <p className="text-gray-500 italic">No bank statement uploaded</p>
+                              </div>
+                            )}
+                          </div>
+
+                          {amlViewData.data.created_at && (
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 md:col-span-2">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Submitted On
+                              </label>
+                              <p className="text-gray-900 font-medium">
+                                {new Date(amlViewData.data.created_at).toLocaleString()}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
+                          <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
+                          <p className="text-green-800 font-medium">
+                            Your AML verification has been submitted successfully and is under review.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      // AML Submission Form
+                      <div className="space-y-8">
+                        {amlStatus.message && (
+                          <div
+                            className={`p-4 rounded-xl mb-4 flex items-center gap-3 animate-slide-down ${
+                              amlStatus.success
+                                ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
+                                : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
+                            }`}
+                          >
+                            {amlStatus.success ? (
+                              <CheckCircle className="flex-shrink-0" size={20} />
+                            ) : (
+                              <X className="flex-shrink-0" size={20} />
+                            )}
+                            <span className="font-medium">{amlStatus.message}</span>
+                          </div>
+                        )}
+
+                        {/* Source of Investment Funds */}
+                        <div className="transform transition-all duration-300">
+                          <div className="flex items-center gap-2 mb-5">
+                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                            <h4 className="text-xl font-bold text-gray-800">
+                              Source of Investment Funds
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {[
+                              "Personal Savings",
+                              "Salary/Wages",
+                              "Business Revenue",
+                              "Inheritance",
+                              "Investment Returns (e.g., dividends, capital gains)",
+                              "Sale of Assets (e.g., property, stocks)",
+                              "Pension/Retirement Funds",
+                              "Gift from Family",
+                              "Loan from Bank/Financial Institution",
+                              "Other (Specify)",
+                            ].map((option, index) => (
+                              <label
+                                key={option}
+                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
+                                  amlData.sourceOfFunds === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                }`}
+                                style={{ animationDelay: `${index * 30}ms` }}
+                              >
+                                <input
+                                  type="radio"
+                                  name="sourceOfFunds"
+                                  value={option}
+                                  checked={amlData.sourceOfFunds === option}
+                                  onChange={(e) =>
+                                    setAmlData((prev) => ({
+                                      ...prev,
+                                      sourceOfFunds: e.target.value,
+                                    }))
+                                  }
+                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                />
+                                <span className={`font-medium ${
+                                  amlData.sourceOfFunds === option ? "text-gray-900" : "text-gray-700"
+                                }`}>{option}</span>
+                              </label>
+                            ))}
+                          </div>
+
+                          {amlData.sourceOfFunds === "Other (Specify)" && (
+                            <div className="mt-4 animate-slide-down">
+                              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                Please specify the source *
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full bg-white border-2 border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300"
+                                placeholder="Specify your source of funds"
+                                value={amlData.otherSourceDetails}
+                                onChange={(e) =>
+                                  setAmlData((prev) => ({
+                                    ...prev,
+                                    otherSourceDetails: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Annual Income */}
+                        <div className="transform transition-all duration-300">
+                          <div className="flex items-center gap-2 mb-5">
+                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                            <h4 className="text-xl font-bold text-gray-800">
+                              Annual Income
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {[
+                              "Less than AED 50,000",
+                              "AED 50,000 - AED 100,000",
+                              "AED 100,001 - AED 250,000",
+                              "AED 250,001 - AED 500,000",
+                              "AED 500,001 - AED 1,000,000",
+                              "AED 1,000,001 - AED 2,500,000",
+                              "AED 2,500,001 - AED 5,000,000",
+                              "Above AED 5,000,000",
+                              "Prefer Not to Disclose (Requires EDD)",
+                            ].map((option, index) => (
+                              <label
+                                key={option}
+                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
+                                  amlData.annualIncome === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                }`}
+                                style={{ animationDelay: `${index * 30}ms` }}
+                              >
+                                <input
+                                  type="radio"
+                                  name="annualIncome"
+                                  value={option}
+                                  checked={amlData.annualIncome === option}
+                                  onChange={(e) =>
+                                    setAmlData((prev) => ({
+                                      ...prev,
+                                      annualIncome: e.target.value,
+                                    }))
+                                  }
+                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                />
+                                <span className={`font-medium ${
+                                  amlData.annualIncome === option ? "text-gray-900" : "text-gray-700"
+                                }`}>{option}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Net Worth */}
+                        <div className="transform transition-all duration-300">
+                          <div className="flex items-center gap-2 mb-5">
+                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                            <h4 className="text-xl font-bold text-gray-800">
+                              Net Worth
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {[
+                              "Less than AED 50,000",
+                              "AED 50,000 - AED 100,000",
+                              "AED 100,001 - AED 250,000",
+                              "AED 250,001 - AED 500,000",
+                              "AED 500,001 - AED 1,000,000",
+                              "AED 1,000,001 - AED 2,500,000",
+                              "AED 2,500,001 - AED 5,000,000",
+                              "Above AED 5,000,000",
+                              "Prefer Not to Disclose (Requires EDD)",
+                            ].map((option, index) => (
+                              <label
+                                key={option}
+                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
+                                  amlData.netWorth === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                }`}
+                                style={{ animationDelay: `${index * 30}ms` }}
+                              >
+                                <input
+                                  type="radio"
+                                  name="netWorth"
+                                  value={option}
+                                  checked={amlData.netWorth === option}
+                                  onChange={(e) =>
+                                    setAmlData((prev) => ({
+                                      ...prev,
+                                      netWorth: e.target.value,
+                                    }))
+                                  }
+                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                />
+                                <span className={`font-medium ${
+                                  amlData.netWorth === option ? "text-gray-900" : "text-gray-700"
+                                }`}>{option}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Bank Statement Upload */}
+                        <div className="transform transition-all duration-300">
+                          <div className="flex items-center gap-2 mb-5">
+                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                            <h4 className="text-xl font-bold text-gray-800">
+                              Bank Statement
+                            </h4>
+                          </div>
+                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-200">
+                            <label className="block text-sm font-semibold text-gray-700 mb-3">
+                              Last 6 Months Bank Statement *
+                            </label>
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png,.webp"
+                              className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
+                              required
+                              onChange={(e) =>
+                                setAmlData((prev) => ({
+                                  ...prev,
+                                  bankStatement: e.target.files[0],
+                                }))
+                              }
+                            />
+                            <div className="flex items-center gap-2 mt-3">
+                              <FileText size={14} className="text-gray-400" />
+                              <p className="text-xs text-gray-500">
+                                Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 10MB)
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={handleAmlSubmit}
+                          disabled={amlStatus.loading}
+                          className="w-full px-6 py-4 bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-xl hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 shadow-lg hover:shadow-xl font-bold text-lg disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed flex items-center justify-center gap-3 transform hover:scale-105 active:scale-95"
+                        >
+                          {amlStatus.loading ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              <span>Submitting...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Key size={20} />
+                              <span>Submit AML Verification</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  )}
                 </div>
               </div>
             )}
@@ -5588,6 +6407,96 @@ const InvestorDashboard = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bank Statement Modal */}
+      {bankStatementModal.show && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden shadow-2xl animate-scale-in">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b-2 border-gray-200 bg-gradient-to-r from-yellow-50 to-amber-50">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-yellow-500 rounded-lg">
+                  <FileText className="text-white" size={24} />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-800">Bank Statement</h3>
+                  <p className="text-sm text-gray-600">Full Size View</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
+                className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+              >
+                <X size={28} className="text-gray-600" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 overflow-auto max-h-[calc(95vh-120px)] bg-gray-50">
+              {bankStatementModal.fileType === 'pdf' ? (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                  <iframe
+                    src={bankStatementModal.fileUrl}
+                    className="w-full h-[75vh]"
+                    title="Bank Statement PDF Full View"
+                    onError={(e) => {
+                      console.error('❌ PDF Load Error in Modal:', e);
+                    }}
+                  />
+                </div>
+              ) : bankStatementModal.fileType === 'image' ? (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden flex items-center justify-center p-4">
+                  <img
+                    src={bankStatementModal.fileUrl}
+                    alt="Bank Statement Full View"
+                    className="max-w-full h-auto max-h-[75vh] object-contain rounded-lg"
+                    onError={(e) => {
+                      console.error('❌ Image Load Error in Modal:', e);
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl shadow-lg p-12 text-center">
+                  <FileText size={64} className="text-gray-400 mb-4 mx-auto" />
+                  <p className="text-gray-600 text-lg mb-6">Unable to preview this file type</p>
+                  <a
+                    href={bankStatementModal.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all duration-300 font-semibold"
+                  >
+                    <FileText size={20} />
+                    Open in New Tab
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between p-6 border-t-2 border-gray-200 bg-gray-50">
+              <div className="text-sm text-gray-600">
+                <span className="font-semibold">File URL:</span> {bankStatementModal.fileUrl}
+              </div>
+              <div className="flex gap-3">
+                <a
+                  href={bankStatementModal.fileUrl}
+                  download
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-all duration-300 font-semibold"
+                >
+                  <FileText size={18} />
+                  Download
+                </a>
+                <button
+                  onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
+                  className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-all duration-300 font-semibold"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

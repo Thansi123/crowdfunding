@@ -1522,6 +1522,162 @@ class AuthApiService {
     }
   }
 
+  /**
+   * Submit AML verification with financial details
+   * POST /api/aml/verify
+   */
+  async submitAMLVerification(amlData) {
+    try {
+      console.log("📋 Starting AML verification submission...");
+
+      const formData = new FormData();
+
+      // Email session
+      formData.append("email", amlData.email);
+
+      // Source of investment funds
+      formData.append("source_of_funds", amlData.sourceOfFunds);
+      
+      // If "Other" is selected, include the details
+      if (amlData.otherSourceDetails) {
+        formData.append("other_source_details", amlData.otherSourceDetails);
+      }
+
+      // Annual income
+      formData.append("annual_income", amlData.annualIncome);
+
+      // Net worth
+      formData.append("net_worth", amlData.netWorth);
+
+      // Bank statement document
+      if (amlData.bankStatement instanceof File) {
+        formData.append("bank_statement", amlData.bankStatement);
+      }
+
+      const fullUrl = `${this.baseURL}/aml/verify`;
+
+      console.log("📤 AML FormData preparation complete");
+      console.log("📋 AML FormData entries:");
+      for (let pair of formData.entries()) {
+        if (pair[0].includes("statement")) {
+          console.log(
+            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
+          );
+        } else {
+          console.log(`  ${pair[0]}:`, pair[1]);
+        }
+      }
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: {
+          "X-API-KEY": API_KEY,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+      });
+
+      console.log(
+        "📡 AML Submission Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw AML Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ AML Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed AML Response:", responseData);
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+          responseData.error ||
+          `AML submission failed with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "AML verification failed");
+      }
+
+      console.log("✅ AML verification submitted successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ AML submission failed:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get AML verification details for an investor
+   * GET /api/aml/view
+   */
+  async getAMLVerification(email) {
+    try {
+      console.log("📋 Fetching AML verification data for:", email);
+
+      const fullUrl = `${this.baseURL}/aml/view`;
+
+      const response = await fetch(fullUrl, {
+        method: "GET",
+        headers: {
+          "X-API-KEY": API_KEY,
+          "Content-Type": "application/json",
+        },
+      });
+
+      console.log(
+        "📡 AML View Response Status:",
+        response.status,
+        response.statusText
+      );
+
+      const responseText = await response.text();
+      console.log("📦 Raw AML View Response:", responseText);
+
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ AML View Response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      console.log("📊 Parsed AML View Response:", responseData);
+
+      if (!response.ok) {
+        // If 404, it means no AML record found - return null data
+        if (response.status === 404) {
+          console.log("ℹ️ No AML record found for this investor");
+          return { status: true, data: null };
+        }
+        throw new Error(
+          responseData.message ||
+          responseData.error ||
+          `Failed to fetch AML data with status ${response.status}`
+        );
+      }
+
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "Failed to fetch AML data");
+      }
+
+      console.log("✅ AML verification data fetched successfully!");
+      return responseData;
+    } catch (error) {
+      console.error("❌ Failed to fetch AML data:", error);
+      throw error;
+    }
+  }
+
   // Add this to your AuthApiService.js
 
   /**
