@@ -449,9 +449,9 @@ const InvestorDashboard = () => {
           });
 
           // If API returned nothing, derive from investments' google meet link fields
-          let effective = merged;
+          let meetingsEffective = merged;
           console.log("🔍 DEBUG - merged from API:", merged);
-          if (effective.length === 0 && Array.isArray(investments) && investments.length) {
+          if (meetingsEffective.length === 0 && Array.isArray(investments) && investments.length) {
             console.log("🔍 DEBUG - Deriving from investments...");
             const derived = investments
               .map((inv) => {
@@ -467,11 +467,11 @@ const InvestorDashboard = () => {
               })
               .filter(Boolean);
             console.log("🔍 DEBUG - Derived from investments:", derived);
-            effective = derived;
+            meetingsEffective = derived;
           }
 
           // If still empty, fetch full project details for each project (works for investors)
-          if (effective.length === 0 && projectIds.length) {
+          if (meetingsEffective.length === 0 && projectIds.length) {
             console.log("🔍 DEBUG - Fetching full project details for IDs:", projectIds);
             try {
               const projectDetails = await Promise.all(
@@ -496,16 +496,16 @@ const InvestorDashboard = () => {
                 })
                 .filter(Boolean);
               console.log("🔍 DEBUG - Derived from project details:", derivedFromProjects);
-              effective = derivedFromProjects;
+              meetingsEffective = derivedFromProjects;
             } catch (projErr) {
               console.warn("⚠️ Failed to derive meetings from project details:", projErr?.message || projErr);
             }
           }
 
-          console.log("🔍 DEBUG - Final effective meetings:", effective);
+          console.log("🔍 DEBUG - Final effective meetings:", meetingsEffective);
           setScheduledMeetings({
             loading: false,
-            data: { meetings: effective },
+            data: { meetings: meetingsEffective },
             error: "",
             lastUpdated: new Date(),
           });
@@ -4279,7 +4279,7 @@ const InvestorDashboard = () => {
                                       <div className="flex items-center gap-2 text-sm text-gray-600">
                                         <Globe size={14} className="text-gray-400" />
                                         <span className="font-medium">Scheduled:</span>
-                                        <span className="text-gray-700">{new Date(when).toLocaleString('en-US', {
+                                        <span className="text-gray-700">{new Date(typeof when === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(when) ? when + 'Z' : when).toLocaleString(undefined, {
                                           weekday: 'short',
                                           month: 'short',
                                           day: 'numeric',
@@ -4390,9 +4390,15 @@ const InvestorDashboard = () => {
                         ? meetingHistory.data.meetings
                         : [])
                         .map((h, idx) => {
-                          const joinedAt = h.joined_at ? new Date(h.joined_at) : (h.created_at ? new Date(h.created_at) : null);
+                          const _jn = h.joined_at || h.created_at || null;
+                          const joinedAt = _jn
+                            ? new Date(typeof _jn === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_jn) ? _jn + 'Z' : _jn)
+                            : null;
                           const duration = h.duration || h.meeting_duration || 'N/A';
-                          const leftAt = h.left_at ? new Date(h.left_at) : null;
+                          const _lf = h.left_at || null;
+                          const leftAt = _lf
+                            ? new Date(typeof _lf === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_lf) ? _lf + 'Z' : _lf)
+                            : null;
                           
                           // Calculate actual duration if joined and left times are available
                           let actualDuration = duration;
@@ -4419,7 +4425,7 @@ const InvestorDashboard = () => {
                                     <div className="flex items-center gap-2">
                                       <Globe size={16} className="text-gray-400 flex-shrink-0" />
                                       <span className="text-sm font-semibold text-gray-600">Joined:</span>
-                                      <span className="text-sm text-gray-900">{joinedAt.toLocaleString('en-US', {
+                                      <span className="text-sm text-gray-900">{joinedAt.toLocaleString(undefined, {
                                         month: 'short',
                                         day: 'numeric',
                                         hour: '2-digit',
