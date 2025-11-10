@@ -253,7 +253,7 @@ function ProjectDetails() {
     const fetchProjectDetails = async () => {
       try {
         const response = await axios.get(`/projects/${id}`);
-        console.log("Current project details:", response);
+        console.log("Current project details savad:", response);
         setProject(response.data.project);
         setLoading(false);
       } catch (error) {
@@ -471,7 +471,7 @@ function ProjectDetails() {
             className="w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-white/60 to-white/60">
+        <div className="absolute inset-0 bg-gradient-to-r from-white/80 to-white/80">
           <div className="container mx-auto px-4 md:px-6 h-full flex items-center">
             <div className="w-full max-w-7xl mx-auto">
               <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6 mb-6">
@@ -678,10 +678,10 @@ function ProjectDetails() {
                             className="bg-orange-50 p-4 rounded-lg border border-orange-200"
                           >
                             <p className="font-semibold text-gray-800 mb-2">
-                              <span className="text-green-800">question</span> : {problem.question || "Problem Statement"}
+                              <span className="text-green-800">Question</span> : {problem.question || "Problem Statement"}
                             </p>
                             <p className="text-gray-700 text-sm">
-                              <span className="text-red-800" >answer</span> : {problem.answer ||
+                              <span className="text-red-800" >Answer</span> : {problem.answer ||
                                 "Solution details not provided."}
                             </p>
                           </div>
@@ -827,7 +827,7 @@ function ProjectDetails() {
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="text-blue-600 text-xs hover:underline flex items-center gap-1"
-                                        >
+                                        > <span>Visit website</span>
                                           <ExternalLink size={12} />
                                         </a>
                                       )}
@@ -1042,7 +1042,40 @@ function ProjectDetails() {
               </div>
             )}
 
-            {(project.crowdfunding_share ||
+         
+
+            {project.fund_breakdown && project.fund_breakdown.length > 0 && (
+              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <DollarSign className="text-green-600" />
+                  Fund Breakdown
+                </h2>
+                <div className="space-y-3">
+                  {project.fund_breakdown.map((stage, index) => (
+                    <div
+                      key={index}
+                      className="bg-gray-50 p-3 rounded-lg border border-gray-200"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-semibold text-gray-800">
+                          {stage.stage}
+                        </span>
+                        <span className="text-yellow-600 font-bold">
+                          {parseFloat(stage.amount).toLocaleString()} AED
+                        </span>
+                      </div>
+                      {stage.time_interval && (
+                        <p className="text-sm text-gray-600 mt-1">
+                          Duration: {stage.time_interval} days
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+               {(project.crowdfunding_share ||
               project.crowdfunding_share_amount ||
               project.profit_within_days ||
               project.facebook_profile ||
@@ -1137,7 +1170,7 @@ function ProjectDetails() {
                     href={project.company_website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center justify-center w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-all font-medium shadow-md"
+                    className="mt-4 inline-flex items-center justify-center w-full bg-gradient-to-r from-yellow-500 to-yellow-600  text-white py-2.5 rounded-lg  hover:from-yellow-600 hover:to-yellow-700  transition-all font-medium shadow-md"
                   >
                     Visit Company Website{" "}
                     <ExternalLink size={16} className="ml-2" />
@@ -1145,43 +1178,12 @@ function ProjectDetails() {
                 )}
               </div>
             )}
-
-            {project.fund_breakdown && project.fund_breakdown.length > 0 && (
-              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
-                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <DollarSign className="text-green-600" />
-                  Fund Breakdown
-                </h2>
-                <div className="space-y-3">
-                  {project.fund_breakdown.map((stage, index) => (
-                    <div
-                      key={index}
-                      className="bg-gray-50 p-3 rounded-lg border border-gray-200"
-                    >
-                      <div className="flex justify-between items-center">
-                        <span className="font-semibold text-gray-800">
-                          {stage.stage}
-                        </span>
-                        <span className="text-yellow-600 font-bold">
-                          {parseFloat(stage.amount).toLocaleString()} AED
-                        </span>
-                      </div>
-                      {stage.time_interval && (
-                        <p className="text-sm text-gray-600 mt-1">
-                          Duration: {stage.time_interval} days
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Investment Card */}
-            <div className="bg-white rounded-xl p-4 md:p-5 shadow-lg border border-gray-200 sticky top-16">
+            <div className="bg-white rounded-xl p-4 md:p-5 shadow-lg border border-gray-200 sticky top-24">
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
                 Invest Now
               </h2>
@@ -1253,7 +1255,6 @@ function ProjectDetails() {
                 <button
                   type="submit"
                   className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-bold py-3 rounded-lg hover:from-yellow-600 hover:to-yellow-700 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                  disabled={!amount || numericAmount <= 0}
                 >
                   Confirm Investment
                 </button>
@@ -1340,9 +1341,10 @@ function ProjectDetails() {
                         {project.stage_data.revenues.map((revenue, index) => (
                           <div
                             key={index}
-                            className="bg-green-50 p-2 rounded border border-green-200 text-sm"
+                            className="bg-green-50 p-2 rounded border border-green-200 text-sm flex justify-between py-3"
                           >
-                            <span className="text-gray-700">{revenue}</span>
+                          <span className="font-semibold">Year {index+1}</span>
+                            <span className="text-gray-700 font-semibold">{revenue}</span>
                           </div>
                         ))}
                       </div>
@@ -1358,9 +1360,10 @@ function ProjectDetails() {
                         {project.stage_data.profits.map((profit, index) => (
                           <div
                             key={index}
-                            className="bg-blue-50 p-2 rounded border border-blue-200 text-sm"
+                            className="bg-blue-50 p-2 py-3 rounded border border-blue-200 text-sm flex justify-between"
                           >
-                            <span className="text-gray-700">{profit}</span>
+                           <span className="font-semibold">Year {index+1}</span>
+                            <span className="text-gray-700 font-semibold">{profit} AED</span>
                           </div>
                         ))}
                       </div>
@@ -1378,10 +1381,10 @@ function ProjectDetails() {
                             (item, index) => (
                               <div
                                 key={index}
-                                className="bg-green-50 p-2 rounded border border-green-200 text-sm"
-                              >
-                                <span className="text-gray-700">
-                                  {item || "Projection not specified"}
+                                className="bg-green-50 p-2 px-3 rounded border border-green-200 text-sm flex  items-center justify-between"
+                              > <span className="font-semibold">Amount :</span>
+                                <span className="text-gray-700 font-semibold">
+                                  {item || "Projection not specified"} AED
                                 </span>
                               </div>
                             )
@@ -1433,7 +1436,7 @@ function ProjectDetails() {
                           <div className="flex items-center gap-2">
                             {shareholder.photo_path || shareholder.photo ? (
                               <img
-                                src={`/api/${shareholder.photo_path || shareholder.photo}`}
+                                src={`${process.env.REACT_APP_BACKEND_URL}/${shareholder.photo_path || shareholder.photo}`}
                                 alt={shareholder.name}
                                 className="w-8 h-8 rounded-full object-cover border-2 border-indigo-300"
                                 onError={(e) => {

@@ -30,7 +30,7 @@
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
-  "proxy": "https://eternalshares.com",
+  "proxy": "https://eternalshares.7x7ae.com",
   "eslintConfig": {
     "extends": [
       "react-app",
