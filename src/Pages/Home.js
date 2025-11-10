@@ -113,21 +113,21 @@ function Home() {
   }));
 
   const founderFeatures = [
-    { icon: Scale, text: "Halal Equity Partnerships", desc: "Sharia-compliant profit sharing with zero personal risk" },
-    { icon: Building, text: "Islamic Legal Framework", desc: "Complete Sharia-compliant legal and compliance support" },
-    { icon: Users, text: "Verified  Investors", desc: "Access to 10,000+ pre-vetted Halal investors" },
+    { icon: Scale, text: "Halal Equity Partnerships", desc: "Sharia-compliance profit sharing with zero personal risk" },
+    { icon: Building, text: "Islamic Legal Framework", desc: "Complete Sharia-compliance legal and compliance support" },
+    { icon: Users, text: "Verified  Investors", desc: "Join an exclusive network of pre-screened Halal investors" },
     { icon: Globe, text: "Global Halal Reach", desc: "Expand your startup to international Muslim markets" },
-    { icon: Rocket, text: "Islamic Mentorship", desc: "Guidance from Sharia-compliant industry leaders" },
+    { icon: Rocket, text: "Islamic Mentorship", desc: "Guidance from Sharia-compliance industry leaders" },
     { icon: Star, text: "Halal Recognition", desc: "Get featured in our certified Halal portfolio" }
   ];
 
   const investorFeatures = [
     { icon: DollarSign, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
-    { icon: Zap, text: "Instant Halal Withdrawals", desc: "Quick and Sharia-compliant fund access" },
+    { icon: Zap, text: "Instant Halal Withdrawals", desc: "Quick and Sharia-compliance fund access" },
     { icon: BarChart3, text: "Real-time Halal Analytics", desc: "Live tracking of your Islamic portfolio" },
     { icon: Shield, text: "Sharia-Vetted Projects", desc: "Thoroughly verified Halal investment opportunities" },
     { icon: Heart, text: "Ethical Profit Sharing", desc: "Halal revenue sharing based on actual business performance" },
-    { icon: Globe, text: "Diversified Halal Portfolio", desc: "Spread investments across Sharia-compliant sectors" }
+    { icon: Globe, text: "Diversified Halal Portfolio", desc: "Spread investments across Sharia-compliance sectors" }
   ];
 
   return (
@@ -282,7 +282,7 @@ function Home() {
         >
           {/* Golden Badge with Subtle Sparkle */}
           <motion.div
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-6 py-3 rounded-full mb-8 shadow-lg border border-yellow-500/40 relative overflow-hidden"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-6 py-3 rounded-full mb-12 shadow-lg border border-yellow-500/40 relative overflow-hidden"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
@@ -679,7 +679,7 @@ function Home() {
               <Scale className="w-6 h-6 text-yellow-500" />
             </motion.div>
             <span className="text-gray-700 text-lg font-semibold">
-              100% Sharia-Compliant • Trusted by 50,000+ Halal Investors & Founders
+              100% Sharia-Compliance • The Trusted Platform for Halal Investors & Founders
             </span>
             <motion.div
               animate={{ rotate: [0, -10, 0] }}
