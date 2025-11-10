@@ -74,9 +74,9 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
     // Profit Sharing & Shares
     profit_sharing: 'Monthly',
-    share_value: '',
+    // share_value: '',
     profit_within_days: '',
-    share_value_type: 'current',
+    share_value: 'current',
 
     current_share_value: '',
     after_1_year_share_value: '',
@@ -528,9 +528,9 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
         // Profit Sharing & Shares
         profit_sharing: formData.profit_sharing,
-        share_value: formData.share_value,
+        // share_value: formData.share_value,
         profit_within_days: formData.profit_within_days,
-        share_value_type: formData.share_value_type,
+        share_value: formData.share_value,
 
         // Stage Information
 
@@ -1256,8 +1256,8 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   Share Value Type
                 </label>
                 <select
-                  name="share_value_type"
-                  value={formData.share_value_type}
+                  name="share_value"
+                  value={formData.share_value}
                   onChange={handleInputChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 >
