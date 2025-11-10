@@ -132,15 +132,14 @@ function PaymentForm({
           }`}
         >
           <h4 className="font-semibold mb-2">Investment Details</h4>
-          <p className="text-sm">Project: {projectId}</p>
           <p className="text-sm">Amount: ${amount}</p>
           <p className="text-sm">Email: {userEmail}</p>
-          <p className="text-sm font-medium">
+          {/* <p className="text-sm font-medium">
             Type:{" "}
             {investmentType === "additional"
               ? "Add to Existing Investment"
               : "Initial Investment"}
-          </p>
+          </p> */}
           <p className="text-xs mt-2">
             {investmentType === "additional"
               ? "💡 Adding to your existing investment"

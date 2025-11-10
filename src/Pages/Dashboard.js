@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
+import InvestorMessagesChat from "../components/InvestorChat";
 import {
   User,
   DollarSign,
@@ -2323,22 +2324,30 @@ const InvestorDashboard = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {dashboardData.data.projects.map((project) => {
-  // **NEW: Get status from API**
-  const projectStatus = projectStatusMap[project.project_id];
-  
-  // ✅ Use API data FIRST, fallback to project data only if API fails
-  const totalRaised = projectStatus?.status === true
-    ? parseFloat(projectStatus.total_amount_raised) || 0
-    : parseFloat(project.total_amount_raised) || 0;
-    
-  const totalRaising = projectStatus?.status === true
-    ? parseFloat(projectStatus.total_amount_raising) || 0
-    : parseFloat(project.total_amount_raising) || 0;
-    
-  const progress = totalRaising > 0
-    ? Math.min(Math.round((totalRaised / totalRaising) * 100), 100)  // ✅ Cap at 100%
-    : 0;
+                      {dashboardData.data.projects.map((project) => {
+                        // **NEW: Get status from API**
+                        const projectStatus =
+                          projectStatusMap[project.project_id];
+
+                        // ✅ Use API data FIRST, fallback to project data only if API fails
+                        const totalRaised =
+                          projectStatus?.status === true
+                            ? parseFloat(projectStatus.total_amount_raised) || 0
+                            : parseFloat(project.total_amount_raised) || 0;
+
+                        const totalRaising =
+                          projectStatus?.status === true
+                            ? parseFloat(projectStatus.total_amount_raising) ||
+                              0
+                            : parseFloat(project.total_amount_raising) || 0;
+
+                        const progress =
+                          totalRaising > 0
+                            ? Math.min(
+                                Math.round((totalRaised / totalRaising) * 100),
+                                100
+                              ) // ✅ Cap at 100%
+                            : 0;
 
                         return (
                           <div
@@ -5340,11 +5349,14 @@ const InvestorDashboard = () => {
             {/* Contact Us Section */}
 
             {/* Founder Messages Section */}
-            {activeTab === "founder-messages" && (
-              <div className="lg:text-3xl font-semibold md:text-2xl text-xl   space-y-6 animate-fade-in flex items-center justify-center">
-                Coming soon...
-              </div>
-            )}
+          {activeTab === "founder-messages" && (
+  <div className="space-y-6 animate-fade-in">
+    <InvestorMessagesChat 
+      currentUserEmail={investor.email}
+      currentUserName={investor.name}
+    />
+  </div>
+)}
 
             {/* EternalShares Messages Section */}
             {activeTab === "eternal-messages" && (
@@ -5380,26 +5392,35 @@ const InvestorDashboard = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                     {dashboardData.data.projects.map((project, index) => {
-  const existingInvestment = investmentsData.data?.investments?.find(
-    (inv) => inv.project_id === project.project_id
-  );
+                      {dashboardData.data.projects.map((project, index) => {
+                        const existingInvestment =
+                          investmentsData.data?.investments?.find(
+                            (inv) => inv.project_id === project.project_id
+                          );
 
-  // **NEW: Get status from API**
-  const projectStatus = projectStatusMap[project.project_id];
-  
-  // ✅ Use API data FIRST
-  const totalRaised = projectStatus?.status === true
-    ? parseFloat(projectStatus.total_amount_raised) || 0
-    : parseFloat(project.total_amount_raised) || 0;
-    
-  const totalRaising = projectStatus?.status === true
-    ? parseFloat(projectStatus.total_amount_raising) || 0
-    : parseFloat(project.total_amount_raising) || 0;
-    
-  const progress = totalRaising > 0 
-    ? Math.min(Math.round((totalRaised / totalRaising) * 100), 100)  // ✅ Cap at 100%
-    : 0;
+                        // **NEW: Get status from API**
+                        const projectStatus =
+                          projectStatusMap[project.project_id];
+
+                        // ✅ Use API data FIRST
+                        const totalRaised =
+                          projectStatus?.status === true
+                            ? parseFloat(projectStatus.total_amount_raised) || 0
+                            : parseFloat(project.total_amount_raised) || 0;
+
+                        const totalRaising =
+                          projectStatus?.status === true
+                            ? parseFloat(projectStatus.total_amount_raising) ||
+                              0
+                            : parseFloat(project.total_amount_raising) || 0;
+
+                        const progress =
+                          totalRaising > 0
+                            ? Math.min(
+                                Math.round((totalRaised / totalRaising) * 100),
+                                100
+                              ) // ✅ Cap at 100%
+                            : 0;
 
                         return (
                           <div
