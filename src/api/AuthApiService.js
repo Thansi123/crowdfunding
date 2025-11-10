@@ -2460,291 +2460,271 @@ async getProjectInvestorsList(projectId) {
    * Update an existing project
    * PUT /api/projects/{project_id}
    */
-  async updateProject(projectId, projectData) {
-    try {
-      console.log("🔄 Updating project:", projectId);
+  /**
+ * Update an existing project
+ * PUT /api/projects/{project_id}
+ */
+async updateProject(projectId, projectData) {
+  try {
+    console.log("🔄 Updating project:", projectId);
 
-      const normalizedEndpoint = `/projects/${projectId}`;
-      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+    // ✅ VALIDATE PROJECT ID
+    if (!projectId) {
+      throw new Error("Project ID is required for update");
+    }
 
-      console.log("🔗 Update Project URL:", fullUrl);
+    const normalizedEndpoint = `/projects/${projectId}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-      // Use FormData for file uploads
-      const formData = new FormData();
+    console.log("🔗 Update Project URL:", fullUrl);
+    console.log("📋 Project ID being used:", projectId);
 
-      // ✅ Basic Information
-      formData.append("title", projectData.title || "");
-      formData.append("subtitle", projectData.subtitle || "");
-      formData.append("description", projectData.description || "");
-      formData.append(
-        "money_raising_for",
-        projectData.money_raising_for || "Individual"
-      );
-      formData.append(
-        "fund_raising_amount",
-        projectData.fund_raising_amount || ""
-      );
-      formData.append(
-        "profit_sharing",
-        projectData.profit_sharing || "Monthly"
-      );
-      formData.append("share_value", projectData.share_value || "");
-      formData.append("location", projectData.location || "UAE");
-      formData.append("bank_location", projectData.bank_location || "UAE");
-      formData.append(
-        "stage_of_project",
-        projectData.stage_of_project || "Ideation"
-      );
+    // Use FormData for file uploads
+    const formData = new FormData();
 
-      // ✅ Optional fields
-      if (projectData.category)
-        formData.append("category", projectData.category);
-      if (projectData.company_url)
-        formData.append("company_url", projectData.company_url);
-      if (projectData.crowdfunding_share)
-        formData.append("crowdfunding_share", projectData.crowdfunding_share);
-      if (projectData.crowdfunding_share_amount)
-        formData.append(
-          "crowdfunding_share_amount",
-          projectData.crowdfunding_share_amount
-        );
-      if (projectData.facebook_profile)
-        formData.append("facebook_profile", projectData.facebook_profile);
-      if (projectData.instagram_profile)
-        formData.append("instagram_profile", projectData.instagram_profile);
-      if (projectData.linkedin_profile)
-        formData.append("linkedin_profile", projectData.linkedin_profile);
-      if (projectData.has_company_url)
-        formData.append("has_company_url", projectData.has_company_url);
-      if (projectData.profit_within_days)
-        formData.append("profit_within_days", projectData.profit_within_days);
+    // ✅ ADD PROJECT ID TO FORM DATA (in case backend needs it in body too)
+    formData.append("project_id", projectId);
 
-      // ✅ Arrays
-      if (projectData.advantages && projectData.advantages.length > 0) {
-        projectData.advantages.forEach((advantage, index) => {
-          if (advantage.trim()) {
-            formData.append(`advantages[${index}]`, advantage);
-          }
-        });
+    // ✅ BASIC INFORMATION - Match CreateProject structure
+    formData.append("title", projectData.title || "");
+    formData.append("subtitle", projectData.subtitle || "");
+    formData.append("description", projectData.description || "");
+    formData.append("money_raising_for", projectData.money_raising_for || "Individual");
+    formData.append("fund_raising_amount", projectData.fund_raising_amount || "");
+    formData.append("profit_sharing", projectData.profit_sharing || "Monthly");
+    formData.append("share_value", projectData.share_value || "");
+    formData.append("location", projectData.location || "UAE");
+    formData.append("bank_location", projectData.bank_location || "UAE");
+    formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
+    formData.append("category", projectData.subCategory || "Audio");
+    formData.append("company_url", projectData.company_url || "");
+    formData.append("has_company_website", projectData.has_company_website || "No");
+    formData.append("facebook_profile", projectData.facebook_profile || "");
+    formData.append("instagram_profile", projectData.instagram_profile || "");
+    formData.append("linkedin_profile", projectData.linkedin_profile || "");
+    formData.append("profit_within_days", projectData.profit_within_days || "");
+    formData.append("crowdfunding_share", projectData.crowdfunding_share || "");
+    formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "");
+    formData.append("current_share_value", projectData.current_share_value || "");
+    formData.append("after_1_year_share_value", projectData.after_1_year_share_value || "");
+    formData.append("after_5_year_share_value", projectData.after_5_year_share_value || "");
+
+    // ✅ ARRAYS - Match CreateProject structure
+    (projectData.advantages || []).forEach((advantage, index) => {
+      if (advantage && advantage.trim()) {
+        formData.append("advantages", advantage);
       }
+    });
 
-      if (projectData.challenges && projectData.challenges.length > 0) {
-        projectData.challenges.forEach((challenge, index) => {
-          if (challenge.trim()) {
-            formData.append(`challenges[${index}]`, challenge);
-          }
-        });
+    (projectData.disadvantages || []).forEach((disadvantage, index) => {
+      if (disadvantage && disadvantage.trim()) {
+        formData.append("disadvantages", disadvantage);
       }
+    });
 
-      if (projectData.disadvantages && projectData.disadvantages.length > 0) {
-        projectData.disadvantages.forEach((disadvantage, index) => {
-          if (disadvantage.trim()) {
-            formData.append(`disadvantages[${index}]`, disadvantage);
-          }
-        });
+    (projectData.challenges || []).forEach((challenge, index) => {
+      if (challenge && challenge.trim()) {
+        formData.append("challenges", challenge);
       }
+    });
 
-      if (projectData.impact && projectData.impact.length > 0) {
-        projectData.impact.forEach((impactItem, index) => {
-          if (impactItem.trim()) {
-            formData.append(`impact[${index}]`, impactItem);
-          }
-        });
+    (projectData.impact || []).forEach((impactItem, index) => {
+      if (impactItem && impactItem.trim()) {
+        formData.append("impact", impactItem);
       }
+    });
 
-      if (projectData.risks && projectData.risks.length > 0) {
-        projectData.risks.forEach((risk, index) => {
-          if (risk.trim()) {
-            formData.append(`risks[${index}]`, risk);
-          }
-        });
+    (projectData.risks || []).forEach((risk, index) => {
+      if (risk && risk.trim()) {
+        formData.append("risks", risk);
       }
+    });
 
-      // ✅ Complex Objects
-      if (projectData.problems && projectData.problems.length > 0) {
-        const problemsData = projectData.problems
-          .filter(
-            (problem) =>
-              problem.q && problem.q.trim() && problem.a && problem.a.trim()
-          )
-          .map((problem) => ({
-            question: problem.q,
-            answer: problem.a,
-          }));
+    // ✅ COMPLEX OBJECTS - Match CreateProject structure exactly
 
-        if (problemsData.length > 0) {
-          formData.append("problems_solving", JSON.stringify(problemsData));
+    // Problems Solving
+    const problemsSolvingData = (projectData.problems_solving || []).map(problem => ({
+      question: problem.question || "",
+      answer: problem.answer || ""
+    }));
+    formData.append("problems_solving", JSON.stringify(problemsSolvingData));
+
+    // Market Alternatives
+    const marketAlternativesData = (projectData.marketAlternatives || []).map(alternative => ({
+      name: alternative.name || "",
+      website: alternative.website || ""
+    }));
+    formData.append("market_alternatives", JSON.stringify(marketAlternativesData));
+
+    // Market Competitors
+    const marketCompetitorsData = (projectData.marketCompetitors || []).map(competitor => ({
+      name: competitor.name || "",
+      website: competitor.website || "",
+      features: (competitor.features || []).map(feature => feature.name).filter(name => name && name.trim()),
+      functions: (competitor.features || []).map(feature => ({
+        name: feature.name || "",
+        description: feature.description || ""
+      })).filter(f => (f.name && f.name.trim()) || (f.description && f.description.trim()))
+    }));
+    formData.append("market_competitors", JSON.stringify(marketCompetitorsData));
+
+    // Fund Breakdown
+    const fundBreakdownData = (projectData.fund_breakdown || []).map(stage => ({
+      amount: stage.amount || "",
+      stage: stage.stage || "",
+      time_interval: stage.time_interval || ""
+    }));
+    formData.append("fund_breakdown", JSON.stringify(fundBreakdownData));
+
+    // Stage Data
+    const stageData = {
+      total_investment: projectData.stage_data?.total_investment || "",
+      investment_amount: projectData.stage_data?.investment_amount || "",
+      total_shareholders_option: projectData.stage_data?.total_shareholders_option || "",
+      total_shareholders: projectData.stage_data?.total_shareholders || "",
+      shareholder_name: projectData.stage_data?.shareholder_name || "",
+      shareholder_photo: projectData.stage_data?.shareholder_photo || null,
+      shareholders_list: (projectData.stage_data?.shareholders_list || []).map(shareholder => ({
+        name: shareholder.name || "",
+        amount_invested: shareholder.amount_invested || "",
+        shares_percentage: shareholder.shares_percentage || "",
+        photo: shareholder.photo ? shareholder.photo.name : "",
+        photo_path: shareholder.photo ? `uploads/projects/shareholders/${shareholder.photo.name}` : ""
+      })),
+      launched_date: projectData.stage_data?.launched_date || "",
+      launching_date: projectData.stage_data?.launching_date || "",
+      profits: (projectData.stage_data?.profits || []).filter(p => p && p.trim()),
+      public_shares_percentage: projectData.stage_data?.public_shares_percentage || "",
+      revenues: (projectData.stage_data?.revenues || []).filter(r => r && r.trim()),
+      next_5_year_projection: (projectData.stage_data?.next_5_year_projection || []).filter(p => p && p.trim())
+    };
+    formData.append("stage_data", JSON.stringify(stageData));
+
+    // Google Meet
+    const googleMeetData = {
+      link: projectData.google_meet?.link || "",
+      daily_update: {
+        enabled: projectData.google_meet?.daily_update?.enabled === 'Yes',
+        time: projectData.google_meet?.daily_update?.time || ""
+      },
+      weekly_update: {
+        enabled: projectData.google_meet?.weekly_update?.enabled === 'Yes',
+        time: {
+          day: projectData.google_meet?.weekly_update?.time?.day || "",
+          time: projectData.google_meet?.weekly_update?.time?.time || ""
         }
       }
+    };
+    formData.append("google_meet", JSON.stringify(googleMeetData));
 
-      if (
-        projectData.marketAlternatives &&
-        projectData.marketAlternatives.length > 0
-      ) {
-        const alternativesData = projectData.marketAlternatives
-          .filter((alt) => alt.name && alt.name.trim())
-          .map((alt) => ({
-            name: alt.name || "",
-            website: alt.website || "",
-          }));
+    // ✅ FILE UPLOADS
+    if (projectData.logo instanceof File) {
+      formData.append("logo", projectData.logo);
+      console.log("📸 Logo file added:", projectData.logo.name);
+    }
 
-        if (alternativesData.length > 0) {
-          formData.append(
-            "market_alternatives",
-            JSON.stringify(alternativesData)
-          );
+    if (projectData.banner instanceof File) {
+      formData.append("banner", projectData.banner);
+      console.log("🖼️ Banner file added:", projectData.banner.name);
+    }
+
+    // ✅ SHAREHOLDER PHOTOS
+    if (projectData.stage_data?.shareholders_list) {
+      projectData.stage_data.shareholders_list.forEach((shareholder, index) => {
+        if (shareholder.photo instanceof File) {
+          formData.append(shareholder.photo.name, shareholder.photo);
+          console.log(`👤 Shareholder ${index + 1} photo added:`, shareholder.photo.name);
         }
-      }
+      });
+    }
 
-      if (
-        projectData.marketCompetitors &&
-        projectData.marketCompetitors.length > 0
-      ) {
-        const competitorsData = projectData.marketCompetitors
-          .filter((comp) => comp.name && comp.name.trim())
-          .map((comp) => ({
-            name: comp.name || "",
-            website: comp.website || "",
-            features:
-              comp.features
-                ?.filter((f) => f.name && f.name.trim())
-                .map((f) => f.name) || [],
-            functions:
-              comp.features
-                ?.filter((f) => f.desc && f.desc.trim())
-                .map((f) => ({
-                  name: f.name || "",
-                  description: f.desc || "",
-                })) || [],
-          }));
-
-        if (competitorsData.length > 0) {
-          formData.append(
-            "market_competitors",
-            JSON.stringify(competitorsData)
-          );
-        }
-      }
-
-      if (projectData.fundBreakdown && projectData.fundBreakdown.length > 0) {
-        const breakdownData = projectData.fundBreakdown
-          .filter((stage) => stage.stageName && stage.stageName.trim())
-          .map((stage) => ({
-            stage: stage.stageName,
-            amount: stage.amount || "",
-            time_interval: "To be determined",
-          }));
-
-        if (breakdownData.length > 0) {
-          formData.append("fund_breakdown", JSON.stringify(breakdownData));
-        }
-      }
-
-      if (projectData.google_meet) {
-        const googleMeetData = {
-          link: projectData.google_meet.link || "",
-          update: projectData.google_meet.daily_update?.enabled === 'Yes' ? "daily" :
-            projectData.google_meet.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
-          time: projectData.google_meet.daily_update?.time || new Date().toISOString(),
-        };
-        formData.append("google_meet", JSON.stringify(googleMeetData));
-      }
-
-      // ✅ File uploads (only if new files are provided)
-      if (projectData.logo instanceof File) {
-        formData.append("logo", projectData.logo);
-      }
-
-      if (projectData.banner instanceof File) {
-        formData.append("banner", projectData.banner);
-      }
-
-      console.log("📤 Project update form data preparation complete");
-      console.log("📋 FormData entries:");
-      for (let pair of formData.entries()) {
-        if (pair[0] === "logo" || pair[0] === "banner") {
-          console.log(
-            `  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`
-          );
-        } else if (
-          pair[0].includes("_alternatives") ||
-          pair[0].includes("_competitors") ||
-          pair[0].includes("_breakdown") ||
-          pair[0].includes("problems_solving") ||
-          pair[0].includes("google_meet")
-        ) {
-          try {
-            console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
-          } catch (e) {
-            console.log(`  ${pair[0]}:`, pair[1]);
-          }
-        } else {
+    console.log("📤 Project update form data preparation complete");
+    console.log("📋 FormData entries:");
+    for (let pair of formData.entries()) {
+      if (pair[0] === "logo" || pair[0] === "banner") {
+        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
+      } else if (pair[0].includes("_competitors") || pair[0].includes("_alternatives") || 
+                 pair[0].includes("_breakdown") || pair[0].includes("problems_solving") || 
+                 pair[0].includes("stage_data") || pair[0].includes("google_meet")) {
+        try {
+          console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
+        } catch (e) {
           console.log(`  ${pair[0]}:`, pair[1]);
         }
+      } else {
+        console.log(`  ${pair[0]}:`, pair[1]);
       }
-
-      // ✅ Get authentication headers
-      const authHeaders = this.getAuthHeaders();
-
-      const response = await fetch(fullUrl, {
-        method: "PUT",
-        headers: {
-          ...authHeaders,
-          // Don't set Content-Type for FormData - browser will set it with boundary
-        },
-        body: formData,
-        credentials: "include",
-      });
-
-      console.log(
-        "📡 Project Update Response Status:",
-        response.status,
-        response.statusText
-      );
-
-      const responseText = await response.text();
-      console.log("📦 Raw Update Response:", responseText);
-
-      let responseData;
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch (parseError) {
-        console.warn("⚠️ Update response is not JSON, using raw text");
-        responseData = { message: responseText, raw: responseText };
-      }
-
-      console.log("📊 Parsed Update Response:", responseData);
-
-      if (!response.ok) {
-        throw new Error(
-          responseData?.message ||
-          responseData?.error ||
-          `Project update failed with status ${response.status}`
-        );
-      }
-
-      if (
-        response.ok && (
-          responseData?.status === true ||
-          responseData?.project_id ||
-          responseData?.id
-        )
-      ) {
-        console.log("✅ Project updated successfully!");
-        return responseData;
-      }
-
-      if (response.ok && (!responseText || typeof responseData !== 'object')) {
-        console.log("✅ Project updated (empty or non-JSON success response)");
-        return { status: true };
-      }
-
-      throw new Error(responseData?.message || "Project update failed");
-    } catch (error) {
-      console.error("❌ Project update failed:", error);
-      throw error;
     }
+
+    // ✅ Get authentication headers
+    const authHeaders = this.getAuthHeaders();
+
+    const response = await fetch(fullUrl, {
+      method: "PUT",
+      headers: {
+        ...authHeaders,
+        // Don't set Content-Type for FormData - browser will set it with boundary
+      },
+      body: formData,
+      credentials: "include",
+    });
+
+    console.log("📡 Project Update Response Status:", response.status, response.statusText);
+
+    const responseText = await response.text();
+    console.log("📦 Raw Update Response:", responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn("⚠️ Update response is not JSON, using raw text");
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log("📊 Parsed Update Response:", responseData);
+
+    // ✅ IMPROVED ERROR HANDLING
+    if (!response.ok) {
+      // Check for specific "project_id not found" error
+      if (response.status === 404) {
+        if (responseData.message && responseData.message.includes("project_id") || 
+            responseData.message && responseData.message.includes("not found")) {
+          throw new Error(`Project not found with ID: ${projectId}. Please check the project ID.`);
+        }
+        throw new Error(`Project not found (404). ID: ${projectId}`);
+      }
+      
+      throw new Error(
+        responseData?.message ||
+        responseData?.error ||
+        `Project update failed with status ${response.status}`
+      );
+    }
+
+    // ✅ SUCCESS HANDLING
+    if (response.ok && (responseData?.status === true || responseData?.project_id || responseData?.id)) {
+      console.log("✅ Project updated successfully!");
+      return responseData;
+    }
+
+    if (response.ok && (!responseText || typeof responseData !== 'object')) {
+      console.log("✅ Project updated (empty or non-JSON success response)");
+      return { status: true };
+    }
+
+    throw new Error(responseData?.message || "Project update failed");
+  } catch (error) {
+    console.error("❌ Project update failed:", error);
+    
+    // ✅ SPECIFIC ERROR FOR PROJECT ID ISSUES
+    if (error.message.includes("Project not found") || error.message.includes("project_id")) {
+      throw new Error(`Project ID issue: ${error.message}. Please check if the project exists and you have permission to edit it.`);
+    }
+    
+    throw error;
   }
+}
 
   /**
    * Delete a project
