@@ -29,6 +29,8 @@ import {
 import AuthApiService from "../api/AuthApiService";
 import CreateProjectModal from "./CreateProjectModal";
 import EditProjectModal from "./EditProjectModal";
+import FounderInvestorChat from "../components/FounderChat";
+import { MessageSquare } from 'lucide-react';
 
 function FounderDashboard() {
   const [projects, setProjects] = useState([]);
@@ -43,6 +45,7 @@ function FounderDashboard() {
   const [user, setUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [showMessagesModal, setShowMessagesModal] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -107,6 +110,9 @@ function FounderDashboard() {
   const handleLogout = async () => {
     try {
       await AuthApiService.logout();
+      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("isLoggedIn");
+      window.dispatchEvent(new Event("authChange"));
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
@@ -236,13 +242,14 @@ function FounderDashboard() {
                   <h1 className=" md:text-xl sm:text-lg text-md lg:text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                     Founder Dashboard
                   </h1>
-               
                 </div>
               </div>
 
               <div className="flex items-center sm:spce-x-2 space-x-1 md:space-x-4">
                 <div className="text-right">
-                  <p className="text-xs sm:text-sm text-gray-600">Welcome back,</p>
+                  <p className="text-xs sm:text-sm text-gray-600">
+                    Welcome back,
+                  </p>
                   <p className="font-semibold text-sm sm:text-md  text-gray-900">
                     {user?.name || "Founder"}
                   </p>
@@ -258,7 +265,9 @@ function FounderDashboard() {
                     size={18}
                     className="group-hover:scale-110 transition-transform"
                   />
-                  <span className="font-medium hidden md:block text-red-500">Logout</span>
+                  <span className="font-medium hidden md:block text-red-500">
+                    Logout
+                  </span>
                 </button>
               </div>
             </div>
@@ -975,6 +984,64 @@ function FounderDashboard() {
           </div>
         </div>
       )}
+      <button
+  onClick={() => setShowMessagesModal(true)}
+  className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-110 flex items-center justify-center z-50 group"
+  title="Open Messages"
+>
+  <MessageSquare size={24} className="group-hover:scale-110 transition-transform" />
+  {/* Optional: Badge for unread messages */}
+  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
+    3
+  </span>
+</button>
+
+{/* Messages Modal */}
+{showMessagesModal && (
+  <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-fade-in">
+    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
+      {/* Modal Header */}
+      <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white flex justify-between items-center flex-shrink-0">
+        <div className="flex items-center space-x-3">
+          <MessageSquare size={28} />
+          <div>
+            <h2 className="text-2xl font-bold">Messages</h2>
+            <p className="text-blue-100 text-sm">Chat with your investors</p>
+          </div>
+        </div>
+        <button
+          onClick={() => setShowMessagesModal(false)}
+          className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Chat Component */}
+      <div className="flex-1 overflow-hidden">
+        <FounderInvestorChat 
+          currentUserEmail={user?.email}
+          currentUserName={user?.name || 'Founder'}
+        />
+      </div>
+    </div>
+  </div>
+)}
+<style jsx>{`
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+`}</style>
     </div>
   );
 }

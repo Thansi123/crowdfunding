@@ -5,7 +5,6 @@ import banner from "../assets/banner-image.jpg";
 import axios from "axios";
 
 function Projects() {
-  const [stage, setStage] = useState("");
   const [loading, setLoading] = useState(true);
   const [allProjects, setAllProjects] = useState([]);
   const [projectStatuses, setProjectStatuses] = useState({});
