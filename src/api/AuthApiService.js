@@ -2009,8 +2009,8 @@ async getProjectInvestorsList(projectId) {
 
       formData.append("facebook_profile", projectData.facebook_profile || "");
       formData.append("profit_within_days", projectData.profit_within_days || "");
+      // formData.append("share_value", projectData.share_value || "");
       formData.append("share_value", projectData.share_value || "");
-      formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
       formData.append("company_url", projectData.company_url || "");

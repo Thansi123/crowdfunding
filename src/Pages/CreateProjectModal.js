@@ -40,11 +40,10 @@ const PROFIT_SHARING_TYPES = [
   "Investment Amount returns within days"
 ];
 
-// Share Value Options
 const SHARE_VALUE_OPTIONS = [
   "current",
-  "after_1_year",
-  "after_5_years"
+  "current_after_1_year",
+  "current_after_5_years"
 ];
 
 // User Types
@@ -74,9 +73,9 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
     // Profit Sharing & Shares
     profit_sharing: 'Monthly',
-    share_value: '',
+    // share_value: '',
     profit_within_days: '',
-    share_value_type: 'current',
+    share_value: 'current',
 
     current_share_value: '',
     after_1_year_share_value: '',
@@ -528,9 +527,9 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
         // Profit Sharing & Shares
         profit_sharing: formData.profit_sharing,
-        share_value: formData.share_value,
+        // share_value: formData.share_value,
         profit_within_days: formData.profit_within_days,
-        share_value_type: formData.share_value_type,
+        share_value: formData.share_value,
 
         // Stage Information
 
@@ -1256,15 +1255,15 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   Share Value Type
                 </label>
                 <select
-                  name="share_value_type"
-                  value={formData.share_value_type}
+                  name="share_value"
+                  value={formData.share_value}
                   onChange={handleInputChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 >
                   {SHARE_VALUE_OPTIONS.map(option => (
                     <option key={option} value={option}>
                       {option === 'current' ? 'Current' :
-                        option === 'after_1_year' ? 'After 1 Year' :
+                        option === 'current_after_1_year' ? 'After 1 Year' :
                           'After 5 Years'}
                     </option>
                   ))}
