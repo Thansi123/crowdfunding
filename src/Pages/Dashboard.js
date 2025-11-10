@@ -4345,13 +4345,6 @@ const InvestorDashboard = () => {
                                     </>
                                   )}
                                 </a>
-                                <button
-                                  onClick={() => navigator.clipboard.writeText(link)}
-                                  className="px-6 py-3 bg-gradient-to-r from-gray-100 to-gray-200 text-gray-700 rounded-xl text-base hover:from-gray-200 hover:to-gray-300 transition-all duration-300 font-semibold flex items-center justify-center gap-2 transform hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
-                                >
-                                  <FileText size={18} />
-                                  <span>Copy Link</span>
-                                </button>
                               </div>
                             </div>
                           );
@@ -4889,7 +4882,7 @@ const InvestorDashboard = () => {
                   </div>
 
                   {/* KYC Verification Check */}
-                  {investor.kycStatus !== "Verified" ? (
+                  {investor.kycStatus !== "Verified" && investor.kycStatus !== "Under Review" ? (
                     <div className="bg-white rounded-2xl border-2 border-red-200 p-8 shadow-sm animate-slide-down">
                       <div className="flex flex-col items-center justify-center text-center space-y-6">
                         <div className="p-4 bg-red-100 rounded-full">
@@ -4897,17 +4890,13 @@ const InvestorDashboard = () => {
                         </div>
                         <div>
                           <h3 className="text-2xl font-bold text-red-600 mb-3">
-                            KYC Verification Required
+                            KYC Submission Required
                           </h3>
                           <p className="text-gray-700 text-lg mb-2">
-                            You must complete your <strong>KYC verification</strong> before proceeding with AML verification.
+                            You must <strong>submit your KYC verification</strong> before proceeding with AML verification.
                           </p>
                           <p className="text-gray-600 text-sm">
-                            Current KYC Status: <span className={`font-bold ${
-                              investor.kycStatus === "Under Review" 
-                                ? "text-yellow-600" 
-                                : "text-red-600"
-                            }`}>{investor.kycStatus}</span>
+                            Current KYC Status: <span className="font-bold text-red-600">{investor.kycStatus}</span>
                           </p>
                         </div>
                         
@@ -4927,11 +4916,7 @@ const InvestorDashboard = () => {
                             </li>
                             <li className="flex items-start gap-2">
                               <span className="font-bold text-yellow-600 mt-0.5">3.</span>
-                              <span>Wait for approval (typically 24-48 hours)</span>
-                            </li>
-                            <li className="flex items-start gap-2">
-                              <span className="font-bold text-yellow-600 mt-0.5">4.</span>
-                              <span>Return here to complete AML verification</span>
+                              <span>Once submitted, you can immediately proceed with AML verification</span>
                             </li>
                           </ol>
                         </div>

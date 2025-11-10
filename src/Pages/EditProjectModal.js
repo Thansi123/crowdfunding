@@ -83,7 +83,13 @@ function EditProjectModal({ project, onClose, onProjectUpdated }) {
     problems: [{ q: "", a: "" }],
     
     // Updates & Communication
-    google_meet: '',
+    google_meet: {
+      link: '',
+      time: '',
+      duration: '',
+      host: '',
+      description: '',
+    },
     updates: {
       daily: { enabled: false, time: "" },
       weekly: { enabled: false, day: "", time: "" },
@@ -140,7 +146,21 @@ function EditProjectModal({ project, onClose, onProjectUpdated }) {
           [{ q: "", a: "" }],
         marketAlternatives: project.market_alternatives || [],
         marketCompetitors: project.market_competitors || [],
-        fundBreakdown: project.fund_breakdown || [{ stageName: "Stage 1", amount: "" }]
+        fundBreakdown: project.fund_breakdown || [{ stageName: "Stage 1", amount: "" }],
+        // Map Google Meet fields (supports string or object from API)
+        google_meet: (() => {
+          const gm = project.google_meet || project.meeting || project.meet || '';
+          if (typeof gm === 'string') {
+            return { link: gm, time: '', duration: '', host: '', description: '' };
+          }
+          return {
+            link: gm?.link || '',
+            time: gm?.time || gm?.scheduled_at || gm?.when || '',
+            duration: gm?.duration || '',
+            host: gm?.host || gm?.host_name || '',
+            description: gm?.description || gm?.notes || '',
+          };
+        })(),
       });
     }
   }, [project]);
@@ -159,6 +179,17 @@ function EditProjectModal({ project, onClose, onProjectUpdated }) {
     setFormData(prev => ({
       ...prev,
       [field]: prev[field].map((item, i) => i === index ? value : item)
+    }));
+  };
+
+  // Nested updater for Google Meet fields
+  const handleGoogleMeetChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      google_meet: {
+        ...prev.google_meet,
+        [field]: value,
+      }
     }));
   };
 
@@ -1085,17 +1116,73 @@ function EditProjectModal({ project, onClose, onProjectUpdated }) {
                 />
               </div>
 
+              {/* Meeting: Link */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Google Meet Link
                 </label>
                 <input
                   type="url"
-                  name="google_meet"
-                  value={formData.google_meet}
-                  onChange={handleInputChange}
+                  value={formData.google_meet.link}
+                  onChange={(e) => handleGoogleMeetChange('link', e.target.value)}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   placeholder="https://meet.google.com/..."
+                />
+              </div>
+
+              {/* Meeting: Date/Time */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Scheduled Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={formData.google_meet.time ? new Date(formData.google_meet.time).toISOString().slice(0,16) : ''}
+                  onChange={(e) => handleGoogleMeetChange('time', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                />
+              </div>
+
+              {/* Meeting: Duration */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Duration (minutes)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.google_meet.duration}
+                  onChange={(e) => handleGoogleMeetChange('duration', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  placeholder="e.g., 60"
+                />
+              </div>
+
+              {/* Meeting: Host */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Host Name
+                </label>
+                <input
+                  type="text"
+                  value={formData.google_meet.host}
+                  onChange={(e) => handleGoogleMeetChange('host', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  placeholder="Founder / Host name"
+                />
+              </div>
+
+              {/* Meeting: Description */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Meeting Description / Notes
+                </label>
+                <textarea
+                  rows={3}
+                  value={formData.google_meet.description}
+                  onChange={(e) => handleGoogleMeetChange('description', e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  placeholder="Agenda, notes, or description for investors"
                 />
               </div>
 

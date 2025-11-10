@@ -2120,9 +2120,12 @@ async getProjectInvestorsList(projectId) {
       // Google Meet - Use the actual data from your form
       const googleMeetData = {
         link: projectData.google_meet?.link || "",
-        time: projectData.google_meet?.daily_update?.time || new Date().toISOString(),
+        time: projectData.google_meet?.time || projectData.google_meet?.daily_update?.time || new Date().toISOString(),
         update: projectData.google_meet?.daily_update?.enabled === 'Yes' ? "daily" :
-          projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none"
+          projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
+        duration: projectData.google_meet?.duration || "",
+        host: projectData.google_meet?.host || "",
+        description: projectData.google_meet?.description || "",
       };
 
       console.log("📊 Google Meet Data:", googleMeetData);
@@ -2645,7 +2648,10 @@ async getProjectInvestorsList(projectId) {
           link: projectData.google_meet.link || "",
           update: projectData.google_meet.daily_update?.enabled === 'Yes' ? "daily" :
             projectData.google_meet.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
-          time: projectData.google_meet.daily_update?.time || new Date().toISOString(),
+          time: projectData.google_meet.time || projectData.google_meet.daily_update?.time || new Date().toISOString(),
+          duration: projectData.google_meet.duration || "",
+          host: projectData.google_meet.host || "",
+          description: projectData.google_meet.description || "",
         };
         formData.append("google_meet", JSON.stringify(googleMeetData));
       }
