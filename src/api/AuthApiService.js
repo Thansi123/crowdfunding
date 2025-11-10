@@ -2009,8 +2009,8 @@ async getProjectInvestorsList(projectId) {
 
       formData.append("facebook_profile", projectData.facebook_profile || "");
       formData.append("profit_within_days", projectData.profit_within_days || "");
-      // formData.append("share_value", projectData.share_value || "");
       formData.append("share_value", projectData.share_value || "");
+      formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
       formData.append("company_url", projectData.company_url || "");
@@ -2120,12 +2120,9 @@ async getProjectInvestorsList(projectId) {
       // Google Meet - Use the actual data from your form
       const googleMeetData = {
         link: projectData.google_meet?.link || "",
-        time: projectData.google_meet?.time || projectData.google_meet?.daily_update?.time || new Date().toISOString(),
+        time: projectData.google_meet?.daily_update?.time || new Date().toISOString(),
         update: projectData.google_meet?.daily_update?.enabled === 'Yes' ? "daily" :
-          projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
-        duration: projectData.google_meet?.duration || "",
-        host: projectData.google_meet?.host || "",
-        description: projectData.google_meet?.description || "",
+          projectData.google_meet?.weekly_update?.enabled === 'Yes' ? "weekly" : "none"
       };
 
       console.log("📊 Google Meet Data:", googleMeetData);
@@ -2648,10 +2645,7 @@ async getProjectInvestorsList(projectId) {
           link: projectData.google_meet.link || "",
           update: projectData.google_meet.daily_update?.enabled === 'Yes' ? "daily" :
             projectData.google_meet.weekly_update?.enabled === 'Yes' ? "weekly" : "none",
-          time: projectData.google_meet.time || projectData.google_meet.daily_update?.time || new Date().toISOString(),
-          duration: projectData.google_meet.duration || "",
-          host: projectData.google_meet.host || "",
-          description: projectData.google_meet.description || "",
+          time: projectData.google_meet.daily_update?.time || new Date().toISOString(),
         };
         formData.append("google_meet", JSON.stringify(googleMeetData));
       }
