@@ -425,8 +425,7 @@ function Home() {
                     </h2>
                     <p className="text-gray-600 font-semibold text-xl">Launch Your Vision</p>
                     <div className="flex items-center gap-3 mt-3">
-                      <Target className="w-5 h-5 text-yellow-600" />
-                      <span className="text-gray-500 text-base">10,000+ Successful Halal Launches</span>
+                     
                     </div>
                   </div>
                 </motion.div>
@@ -583,8 +582,7 @@ function Home() {
                     </h2>
                     <p className="text-gray-600 font-semibold text-xl">Halal Wealth Creation</p>
                     <div className="flex items-center gap-3 mt-3">
-                      <DollarSign className="w-5 h-5 text-gray-600" />
-                      <span className="text-gray-500 text-base">50% Average Halal Annual Returns</span>
+                      
                     </div>
                   </div>
                 </motion.div>

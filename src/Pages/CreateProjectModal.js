@@ -40,11 +40,10 @@ const PROFIT_SHARING_TYPES = [
   "Investment Amount returns within days"
 ];
 
-// Share Value Options
 const SHARE_VALUE_OPTIONS = [
   "current",
-  "after_1_year",
-  "after_5_years"
+  "current_after_1_year",
+  "current_after_5_years"
 ];
 
 // User Types
@@ -1264,7 +1263,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   {SHARE_VALUE_OPTIONS.map(option => (
                     <option key={option} value={option}>
                       {option === 'current' ? 'Current' :
-                        option === 'after_1_year' ? 'After 1 Year' :
+                        option === 'current_after_1_year' ? 'After 1 Year' :
                           'After 5 Years'}
                     </option>
                   ))}
