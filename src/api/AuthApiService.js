@@ -424,6 +424,51 @@ class AuthApiService {
     }
   }
 
+  /**
+   * Make PUT request with multipart/form-data (browser sets boundary)
+   */
+  async makePutFormData(endpoint, formData) {
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    try {
+      const headers = {
+        "X-API-KEY": API_KEY,
+        ...this.getAuthHeaders(),
+      };
+      // Ensure we don't set Content-Type so boundary is added automatically
+      delete headers["Content-Type"];
+
+      const response = await fetch(fullUrl, {
+        method: "PUT",
+        headers,
+        body: formData,
+        credentials: "include",
+      });
+
+      const responseText = await response.text();
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (_) {
+        responseData = { message: responseText, raw: responseText };
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message || responseData.error || `PUT(form-data) failed with ${response.status}`
+        );
+      }
+      if (responseData.status === false) {
+        throw new Error(responseData.message || "PUT(form-data) failed");
+      }
+
+      return responseData;
+    } catch (error) {
+      console.error("❌ PUT(form-data) Request Failed:", error);
+      throw error;
+    }
+  }
   // ============================
   // ✅ OTP ENDPOINTS - NEWLY ADDED
   // ============================
@@ -432,6 +477,101 @@ class AuthApiService {
    * Send signup OTP to email
    * POST /api/otp/a-email/send
    */
+
+
+  /**
+   * BANK EDIT OTP FLOW
+   * - POST /api/investor/bank/a-email/send
+   * - POST /api/investor/bank/b-email/resend
+   * - POST /api/investor/bank/c-email/verify
+   * - PUT  /api/investor/bank/change
+   */
+  async sendBankEditOTP(email) {
+    console.log('📧 Sending bank-edit OTP');
+    return await this.makeRequest('/investor/bank/a-email/send', { email });
+  }
+
+  async resendBankEditOTP(email) {
+    console.log('🔄 Resending bank-edit OTP');
+    return await this.makeRequest('/investor/bank/b-email/resend', { email });
+  }
+
+  async verifyBankEditOTP(email, otp) {
+    console.log('🔐 Verifying bank-edit OTP');
+    return await this.makeRequest('/investor/bank/c-email/verify', { email, otp });
+  }
+
+  async changeBankDetails(details) {
+    // details: { email, bank_account_name, bank_account_number, bank_name, iban_number, swift_code, ifsc_code }
+    console.log('🏦 Applying bank changes');
+    return await this.makePutRequest('/investor/bank/change', details);
+  }
+
+  /**
+   * NOMINEE EDIT OTP FLOW
+   * - POST /api/investor/nominee/a-email/send
+   * - POST /api/investor/nominee/b-email/resend
+   * - POST /api/investor/nominee/c-email/verify
+   * - PUT  /api/investor/nominee/change
+   */
+  async sendNomineeEditOTP(email) {
+    console.log('📧 Sending nominee-edit OTP');
+    return await this.makeRequest('/investor/nominee/a-email/send', { email });
+  }
+
+  async resendNomineeEditOTP(email) {
+    console.log('🔄 Resending nominee-edit OTP');
+    return await this.makeRequest('/investor/nominee/b-email/resend', { email });
+  }
+
+  async verifyNomineeEditOTP(email, otp) {
+    console.log('🔐 Verifying nominee-edit OTP');
+    return await this.makeRequest('/investor/nominee/c-email/verify', { email, otp });
+  }
+
+  async changeNomineeDetails(details) {
+    // details: { email, nominee_name, nominee_dob, nominee_mobile, nominee_email, nominee_address, nominee_id_number }
+    console.log('👤 Applying nominee changes');
+    if (details instanceof FormData) {
+      return await this.makePutFormData('/investor/nominee/change', details);
+    }
+    return await this.makePutRequest('/investor/nominee/change', details);
+  }
+
+  /**
+   * Fetch submitted KYC details (passport, bank, nominee) by email.
+   * GET /admin/project/view?email=...
+   */
+  async getKycDetailsByEmail(email) {
+    try {
+      if (!email) throw new Error('Email is required');
+      const endpoint = '/admin/project/view';
+      const fullUrl = `${this.baseURL}${endpoint}?email=${encodeURIComponent(email)}`;
+
+      const headers = {
+        ...this.getAuthHeaders(),
+        'Content-Type': 'application/json',
+      };
+
+      const res = await fetch(fullUrl, {
+        method: 'GET',
+        headers,
+        credentials: 'include',
+      });
+
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `KYC fetch failed with ${res.status}`);
+      }
+      return data;
+    } catch (error) {
+      console.error('❌ getKycDetailsByEmail failed:', error);
+      throw error;
+    }
+  }
 
 
   // ============================

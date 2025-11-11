@@ -54,6 +54,204 @@ const InvestorDashboard = () => {
     return fullUrl;
   };
 
+  // OTP-gated edit: helpers
+  const openOtpModal = (type) => {
+    const email = (submittedKyc?.email) || investor.email;
+    setOtpModal({ show: true, type, email, otp: "", sending: false, verifying: false, error: "" });
+  };
+
+  const sendEditOtp = async () => {
+    try {
+      setOtpModal((p) => ({ ...p, sending: true, error: "" }));
+      if (otpModal.type === "bank") {
+        await AuthApiService.sendBankEditOTP(otpModal.email);
+      } else {
+        await AuthApiService.sendNomineeEditOTP(otpModal.email);
+      }
+      alert("OTP sent to your registered email");
+    } catch (e) {
+      setOtpModal((p) => ({ ...p, error: e.message || "Failed to send OTP" }));
+    } finally {
+      setOtpModal((p) => ({ ...p, sending: false }));
+    }
+  };
+
+  const resendEditOtp = async () => {
+    try {
+      setOtpModal((p) => ({ ...p, sending: true, error: "" }));
+      if (otpModal.type === "bank") {
+        await AuthApiService.resendBankEditOTP(otpModal.email);
+      } else {
+        await AuthApiService.resendNomineeEditOTP(otpModal.email);
+      }
+      alert("OTP resent");
+    } catch (e) {
+      setOtpModal((p) => ({ ...p, error: e.message || "Failed to resend OTP" }));
+    } finally {
+      setOtpModal((p) => ({ ...p, sending: false }));
+    }
+  };
+
+  const verifyEditOtp = async () => {
+    try {
+      setOtpModal((p) => ({ ...p, verifying: true, error: "" }));
+      if (otpModal.type === "bank") {
+        await AuthApiService.verifyBankEditOTP(otpModal.email, otpModal.otp);
+        // Prefill form from submitted snapshot
+        setBankForm({
+          bankAccountName: submittedKyc?.bankAccountName || "",
+          bankAccountNumber: submittedKyc?.bankAccountNumber || "",
+          bankName: submittedKyc?.bankName || "",
+          ibanNumber: submittedKyc?.ibanNumber || "",
+          swiftCode: submittedKyc?.swiftCode || "",
+          ifscCode: submittedKyc?.ifscCode || "",
+        });
+        setBankEdit({ enabled: true, loading: false });
+      } else {
+        await AuthApiService.verifyNomineeEditOTP(otpModal.email, otpModal.otp);
+        setNomineeForm({
+          nomineeName: submittedKyc?.nomineeName || "",
+          nomineeDob: submittedKyc?.nomineeDob || "",
+          nomineeMobile: submittedKyc?.nomineeMobile || "",
+          nomineeEmail: submittedKyc?.nomineeEmail || "",
+          nomineeAddress: submittedKyc?.nomineeAddress || "",
+          nomineeIdNumber: submittedKyc?.nomineeIdNumber || "",
+        });
+        setNomineeEdit({ enabled: true, loading: false });
+      }
+      setOtpModal((p) => ({ ...p, show: false, otp: "" }));
+      alert("OTP verified. You can now edit.");
+    } catch (e) {
+      setOtpModal((p) => ({ ...p, error: e.message || "Invalid OTP" }));
+    } finally {
+      setOtpModal((p) => ({ ...p, verifying: false }));
+    }
+  };
+
+  // Save changes after OTP verification
+  const saveBankChanges = async () => {
+    try {
+      setBankEdit((p) => ({ ...p, loading: true }));
+      const payload = {
+        email: submittedKyc?.email || investor.email,
+        bank_account_name: bankForm.bankAccountName,
+        bank_account_number: bankForm.bankAccountNumber,
+        bank_name: bankForm.bankName,
+        iban_number: bankForm.ibanNumber,
+        swift_code: bankForm.swiftCode,
+        // Send both to cover API variants
+        ifsc_code: bankForm.ifscCode,
+        ifsc: bankForm.ifscCode,
+      };
+      await AuthApiService.changeBankDetails(payload);
+      // Update local snapshot
+      const updated = {
+        ...submittedKyc,
+        bankAccountName: bankForm.bankAccountName,
+        bankAccountNumber: bankForm.bankAccountNumber,
+        bankName: bankForm.bankName,
+        ibanNumber: bankForm.ibanNumber,
+        swiftCode: bankForm.swiftCode,
+        ifscCode: bankForm.ifscCode,
+      };
+      setSubmittedKyc(updated);
+      await loadKycFromApi();
+      setBankEdit({ enabled: false, loading: false });
+      alert("Bank details updated");
+    } catch (e) {
+      setBankEdit((p) => ({ ...p, loading: false }));
+      alert(e.message || "Failed to update bank details");
+    }
+  };
+
+  const saveNomineeChanges = async () => {
+    try {
+      setNomineeEdit((p) => ({ ...p, loading: true }));
+      // Use multipart/form-data as per Swagger
+      const form = new FormData();
+      form.append('email', (submittedKyc?.email || investor.email) || '');
+      form.append('nominee_name', nomineeForm.nomineeName || '');
+      form.append('nominee_dob', nomineeForm.nomineeDob || '');
+      form.append('nominee_mobile', nomineeForm.nomineeMobile || '');
+      form.append('nominee_email', nomineeForm.nomineeEmail || '');
+      form.append('nominee_address', nomineeForm.nomineeAddress || '');
+      // Both key variants for compatibility
+      form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
+      form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
+      if (nomineeForm.nomineeIdDocFile) {
+        form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
+      }
+      await AuthApiService.changeNomineeDetails(form);
+      // Update local snapshot
+      const updated = {
+        ...submittedKyc,
+        nomineeName: nomineeForm.nomineeName,
+        nomineeDob: nomineeForm.nomineeDob,
+        nomineeMobile: nomineeForm.nomineeMobile,
+        nomineeEmail: nomineeForm.nomineeEmail,
+        nomineeAddress: nomineeForm.nomineeAddress,
+        nomineeIdNumber: nomineeForm.nomineeIdNumber,
+      };
+      setSubmittedKyc(updated);
+      await loadKycFromApi();
+      setNomineeEdit({ enabled: false, loading: false });
+      alert("Nominee details updated");
+    } catch (e) {
+      setNomineeEdit((p) => ({ ...p, loading: false }));
+      alert(e.message || "Failed to update nominee details");
+    }
+  };
+
+  const saveNomineeChangesNew = async () => {
+    try {
+      setNomineeEdit((p) => ({ ...p, loading: true }));
+      const form = new FormData();
+      form.append('email', (submittedKyc?.email || investor.email) || '');
+      form.append('nominee_name', nomineeForm.nomineeName || '');
+      form.append('nominee_dob', nomineeForm.nomineeDob || '');
+      form.append('nominee_mobile', nomineeForm.nomineeMobile || '');
+      form.append('nominee_email', nomineeForm.nomineeEmail || '');
+      form.append('nominee_address', nomineeForm.nomineeAddress || '');
+      // Both key variants for compatibility
+      form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
+      form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
+      if (nomineeForm.nomineeIdDocFile) {
+        form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
+      }
+      await AuthApiService.changeNomineeDetails(form);
+      // Update local snapshot
+      const updated = {
+        ...submittedKyc,
+        nomineeName: nomineeForm.nomineeName,
+        nomineeDob: nomineeForm.nomineeDob,
+        nomineeMobile: nomineeForm.nomineeMobile,
+        nomineeEmail: nomineeForm.nomineeEmail,
+        nomineeAddress: nomineeForm.nomineeAddress,
+        nomineeIdNumber: nomineeForm.nomineeIdNumber,
+      };
+      setSubmittedKyc(updated);
+      await loadKycFromApi();
+      setNomineeEdit({ editing: false, loading: false });
+    } catch (error) {
+      console.error('Failed to save nominee changes:', error);
+      setNomineeEdit((p) => ({ ...p, loading: false }));
+      setOtpModal((p) => ({ ...p, error: error.message || 'Failed to save nominee changes' }));
+    }
+  };
+
+  // Convert a File to a base64 data URL so previews persist across reloads
+  const fileToDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      try {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      } catch (e) {
+        reject(e);
+      }
+    });
+
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -239,12 +437,111 @@ const InvestorDashboard = () => {
     nomineeIdDoc: null,
   });
 
+  // Snapshot of last submitted KYC (read-only display)
+  const [submittedKyc, setSubmittedKyc] = useState(null);
+
+
   // KYC Submission Status
   const [kycStatus, setKycStatus] = useState({
     loading: false,
     message: "",
     success: false,
   });
+
+  // OTP-gated edit states for Banking and Nominee
+  const [bankEdit, setBankEdit] = useState({ enabled: false, loading: false });
+  const [nomineeEdit, setNomineeEdit] = useState({ enabled: false, loading: false });
+  const [bankForm, setBankForm] = useState({
+    bankAccountName: "",
+    bankAccountNumber: "",
+    bankName: "",
+    ibanNumber: "",
+    swiftCode: "",
+    ifscCode: "",
+  });
+  const [nomineeForm, setNomineeForm] = useState({
+    nomineeName: "",
+    nomineeDob: "",
+    nomineeMobile: "",
+    nomineeEmail: "",
+    nomineeAddress: "",
+    nomineeIdNumber: "",
+    nomineeIdDocFile: null,
+  });
+  const [otpModal, setOtpModal] = useState({
+    show: false,
+    type: "", // 'bank' | 'nominee'
+    email: "",
+    otp: "",
+    sending: false,
+    verifying: false,
+    error: "",
+  });
+
+  // Load submitted KYC via API instead of localStorage
+  const loadKycFromApi = async () => {
+    try {
+      // Prefer the logged-in user's email from sessionStorage to avoid race with default mock state
+      const userData = sessionStorage.getItem("user");
+      const email = userData ? JSON.parse(userData).email : investor.email;
+      if (!email) return;
+      const res = await AuthApiService.getKycDetailsByEmail(email);
+      const d = res?.data || res || {};
+      const k = d.kyc || d; // some responses nest under kyc
+      const b = k.bank_details || k.bankDetails || {};
+      const n = k.nominee_details || k.nomineeDetails || {};
+      // Normalize URLs and names
+      const rawPassportUrl = k.passport_document_url || k.passportDocUrl || k.passport_document_path || k.kyc_passport_doc_path || null;
+      const rawNomineeUrl = n.nominee_document_url || n.nomineeDocUrl || n.nominee_document_path || n.nominee_id_card_path || null;
+      const passportDataUrl = rawPassportUrl ? getFileUrl(rawPassportUrl) : null;
+      const nomineeDataUrl = rawNomineeUrl ? getFileUrl(rawNomineeUrl) : null;
+      const deriveNameFromUrl = (url) => {
+        if (!url) return null;
+        try { const u = url.split('?')[0]; return u.substring(u.lastIndexOf('/')+1) || null; } catch { return null; }
+      };
+      const snapshot = {
+        email: k.email || email || investor.email,
+        passportNumber: k.passport_number || k.passport_no || k.passportNumber || "",
+        passportExpiry: k.passport_expiry || k.passportExpiry || "",
+        passportDocName: k.passport_doc_name || k.passport_document_name || k.passportDocName || deriveNameFromUrl(passportDataUrl),
+        passportPreviewUrl: null,
+        passportDataUrl,
+        bankAccountName: b.bank_account_name || b.bankAccountName || "",
+        bankAccountNumber: b.bank_account_number || b.bankAccountNumber || "",
+        bankName: b.bank_name || b.bankName || "",
+        ibanNumber: b.iban_number || b.ibanNumber || "",
+        swiftCode: b.swift_code || b.swiftCode || "",
+        ifscCode: b.ifsc_code || b.ifscCode || b.ifsc || "",
+        nomineeName: n.nominee_name || n.nomineeName || "",
+        nomineeDob: n.nominee_dob || n.nomineeDob || "",
+        nomineeMobile: n.nominee_mobile || n.nomineeMobile || "",
+        nomineeEmail: n.nominee_email || n.nomineeEmail || "",
+        nomineeAddress: n.nominee_address || n.nomineeAddress || "",
+        nomineeIdNumber: n.nominee_id_card_number || n.nominee_id_number || n.nomineeIdNumber || "",
+        nomineeIdDocName: n.nominee_id_doc_name || n.nominee_document_name || n.nomineeIdDocName || deriveNameFromUrl(nomineeDataUrl),
+        nomineePreviewUrl: null,
+        nomineeDataUrl,
+        submittedAt: k.submitted_at || k.submittedAt || null,
+      };
+      setSubmittedKyc(snapshot);
+      if (k.kyc_status) {
+        setInvestor((prev)=>({
+          ...prev,
+          kycStatus: k.kyc_status === 'verified' ? 'Verified' : k.kyc_status === 'submitted' ? 'Under Review' : prev.kycStatus
+        }));
+      }
+    } catch (e) {
+      console.warn("Failed to load KYC from API:", e.message);
+      setSubmittedKyc(null);
+    }
+  };
+
+  useEffect(() => {
+    // Clear any stale local snapshot and load fresh from API on email change
+    setSubmittedKyc(null);
+    loadKycFromApi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [investor.email]);
 
   // AML State - Anti-Money Laundering Verification
   const [amlData, setAmlData] = useState({
@@ -707,7 +1004,7 @@ const InvestorDashboard = () => {
     try {
       console.log("🚪 Logging out via API...");
 
-      // Clear localStorage FIRST
+      // Clear storages
       localStorage.clear();
       sessionStorage.clear();
 
@@ -1762,6 +2059,51 @@ const InvestorDashboard = () => {
         ...prev,
         kycStatus: "Under Review",
       }));
+
+      // Create immutable snapshot of submitted KYC for static display
+      // Generate preview URLs for local File objects (valid until page reload)
+      const passportPreviewUrl = kycData.passportDoc
+        ? URL.createObjectURL(kycData.passportDoc)
+        : null;
+      const nomineePreviewUrl = kycData.nomineeIdDoc
+        ? URL.createObjectURL(kycData.nomineeIdDoc)
+        : null;
+
+      // Also generate persistent data URLs so previews survive reloads
+      const passportDataUrl = kycData.passportDoc
+        ? await fileToDataUrl(kycData.passportDoc)
+        : null;
+      const nomineeDataUrl = kycData.nomineeIdDoc
+        ? await fileToDataUrl(kycData.nomineeIdDoc)
+        : null;
+
+      const submittedSnapshot = {
+        email: investor.email,
+        passportNumber: kycData.passportNumber,
+        passportExpiry: kycData.passportExpiry,
+        passportDocName: kycData.passportDoc ? kycData.passportDoc.name : null,
+        passportPreviewUrl,
+        passportDataUrl,
+        bankAccountName: kycData.bankAccountName,
+        bankAccountNumber: kycData.bankAccountNumber,
+        bankName: kycData.bankName,
+        ibanNumber: kycData.ibanNumber || "",
+        swiftCode: kycData.swiftCode,
+        ifscCode: kycData.ifscCode || "",
+        nomineeName: kycData.nomineeName,
+        nomineeDob: kycData.nomineeDob,
+        nomineeMobile: kycData.nomineeMobile || "",
+        nomineeEmail: kycData.nomineeEmail || "",
+        nomineeAddress: kycData.nomineeAddress || "",
+        nomineeIdNumber: kycData.nomineeIdNumber,
+        nomineeIdDocName: kycData.nomineeIdDoc ? kycData.nomineeIdDoc.name : null,
+        nomineePreviewUrl,
+        nomineeDataUrl,
+        submittedAt: new Date().toISOString(),
+      };
+      setSubmittedKyc(submittedSnapshot);
+      // Refresh from authoritative source
+      await loadKycFromApi();
 
       alert("KYC submitted for verification. Approval in 24-48 hours.");
     } catch (error) {
@@ -4619,18 +4961,280 @@ const InvestorDashboard = () => {
                       </span>
                     </h3>
 
-                    {kycStatus.success ? (
-                      kycStatus.message && (
-                        <div
-                          className={`p-3 rounded-lg mb-4 ${
-                            kycStatus.success
-                              ? "bg-green-50 text-green-700 border border-green-200"
-                              : "bg-red-50 text-red-700 border border-red-200"
-                          }`}
-                        >
-                          {kycStatus.message}
+                    {otpModal.show && (
+                      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-xl p-6 w-full max-w-sm">
+                          <div className="flex justify-between items-center mb-3">
+                            <h4 className="text-lg font-semibold text-gray-800">Verify OTP</h4>
+                            <button onClick={()=>setOtpModal(p=>({...p, show:false}))} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+                          </div>
+                          <div className="space-y-3">
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-1">Email</label>
+                              <input value={otpModal.email} readOnly className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-700" />
+                            </div>
+                            <div>
+                              <label className="block text-sm text-gray-600 mb-1">OTP</label>
+                              <input value={otpModal.otp} onChange={(e)=>setOtpModal(p=>({...p, otp:e.target.value}))} className="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Enter 6-digit code" />
+                            </div>
+                            {otpModal.error && (
+                              <div className="text-sm text-red-600">{otpModal.error}</div>
+                            )}
+                            <div className="flex gap-2">
+                              <button onClick={sendEditOtp} disabled={otpModal.sending} className="px-3 py-2 bg-gray-100 text-gray-800 rounded-lg text-sm">
+                                {otpModal.sending ? "Sending..." : "Send OTP"}
+                              </button>
+                              <button onClick={resendEditOtp} disabled={otpModal.sending} className="px-3 py-2 bg-gray-100 text-gray-800 rounded-lg text-sm">Resend</button>
+                              <button onClick={verifyEditOtp} disabled={otpModal.verifying || !otpModal.otp} className="ml-auto px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
+                                {otpModal.verifying ? "Verifying..." : "Verify"}
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      )
+                      </div>
+                    )}
+
+                    {submittedKyc ? (
+                      <div>
+                        {kycStatus.message && (
+                          <div
+                            className={`p-3 rounded-lg mb-4 ${
+                              kycStatus.success
+                                ? "bg-green-50 text-green-700 border border-green-200"
+                                : "bg-red-50 text-red-700 border border-red-200"
+                            }`}
+                          >
+                            {kycStatus.message}
+                          </div>
+                        )}
+
+                        <div className="space-y-6 mt-4">
+                          <div className="border rounded-xl p-4 bg-white">
+                            <h4 className="text-lg font-semibold mb-3 text-gray-800">Submitted Passport Information</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                              <div>
+                                <span className="font-medium">Email: </span>
+                                <span>{submittedKyc.email}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium">Passport Number: </span>
+                                <span>{submittedKyc.passportNumber}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium">Passport Expiry: </span>
+                                <span>{submittedKyc.passportExpiry}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium">Passport Document: </span>
+                                <span>{submittedKyc.passportDocName || "-"}</span>
+                                {(submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl) && (
+                                  <div className="mt-2">
+                                    {submittedKyc.passportDocName && submittedKyc.passportDocName.toLowerCase().endsWith('.pdf') ? (
+                                      <a
+                                        href={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline text-sm"
+                                      >
+                                        Open Passport Document
+                                      </a>
+                                    ) : (
+                                      <img
+                                        src={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
+                                        alt="Passport Document Preview"
+                                        className="mt-1 max-h-40 rounded border cursor-pointer"
+                                        onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, fileType: 'image' })}
+                                      />
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="border rounded-xl p-4 bg-white">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-lg font-semibold text-gray-800">Submitted Banking Information</h4>
+                              {!bankEdit.enabled && (
+                                <button onClick={() => openOtpModal("bank")} className="text-sm text-blue-700 font-medium hover:underline">
+                                  Edit (OTP)
+                                </button>
+                              )}
+                            </div>
+                            {bankEdit.enabled ? (
+                              <div className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Account Name</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountName} onChange={(e)=>setBankForm(p=>({...p, bankAccountName:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Account Number</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountNumber} onChange={(e)=>setBankForm(p=>({...p, bankAccountNumber:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Bank Name</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankName} onChange={(e)=>setBankForm(p=>({...p, bankName:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">IBAN</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ibanNumber} onChange={(e)=>setBankForm(p=>({...p, ibanNumber:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">SWIFT Code</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.swiftCode} onChange={(e)=>setBankForm(p=>({...p, swiftCode:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">IFSC Code</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ifscCode} onChange={(e)=>setBankForm(p=>({...p, ifscCode:e.target.value}))} />
+                                  </div>
+                                </div>
+                                <div className="flex gap-2">
+                                  <button onClick={saveBankChanges} disabled={bankEdit.loading} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
+                                    {bankEdit.loading ? "Saving..." : "Save Changes"}
+                                  </button>
+                                  <button onClick={()=>setBankEdit({enabled:false,loading:false})} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                                <div>
+                                  <span className="font-medium">Account Name: </span>
+                                  <span>{submittedKyc.bankAccountName}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Account Number: </span>
+                                  <span>{submittedKyc.bankAccountNumber}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Bank Name: </span>
+                                  <span>{submittedKyc.bankName}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">IBAN: </span>
+                                  <span>{submittedKyc.ibanNumber || "-"}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">SWIFT Code: </span>
+                                  <span>{submittedKyc.swiftCode}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">IFSC Code: </span>
+                                  <span>{submittedKyc.ifscCode || "-"}</span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="border rounded-xl p-4 bg-white">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-lg font-semibold text-gray-800">Submitted Nominee Information</h4>
+                              {!nomineeEdit.enabled && (
+                                <button onClick={() => openOtpModal("nominee")} className="text-sm text-blue-700 font-medium hover:underline">
+                                  Edit (OTP)
+                                </button>
+                              )}
+                            </div>
+                            {nomineeEdit.enabled ? (
+                              <div className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Name</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeName} onChange={(e)=>setNomineeForm(p=>({...p, nomineeName:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Date of Birth</label>
+                                    <input type="date" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeDob} onChange={(e)=>setNomineeForm(p=>({...p, nomineeDob:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Mobile</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeMobile} onChange={(e)=>setNomineeForm(p=>({...p, nomineeMobile:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">Email</label>
+                                    <input type="email" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeEmail} onChange={(e)=>setNomineeForm(p=>({...p, nomineeEmail:e.target.value}))} />
+                                  </div>
+                                  <div className="md:col-span-2">
+                                    <label className="block text-sm text-gray-600 mb-1">Address</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeAddress} onChange={(e)=>setNomineeForm(p=>({...p, nomineeAddress:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">ID Number</label>
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeIdNumber} onChange={(e)=>setNomineeForm(p=>({...p, nomineeIdNumber:e.target.value}))} />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm text-gray-600 mb-1">ID Document (optional)</label>
+                                    <input
+                                      type="file"
+                                      accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                                      onChange={(e)=>setNomineeForm(p=>({...p, nomineeIdDocFile: e.target.files && e.target.files[0] ? e.target.files[0] : null}))}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex gap-2">
+                                  <button onClick={saveNomineeChanges} disabled={nomineeEdit.loading} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
+                                    {nomineeEdit.loading ? "Saving..." : "Save Changes"}
+                                  </button>
+                                  <button onClick={()=>setNomineeEdit({enabled:false,loading:false})} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                                <div>
+                                  <span className="font-medium">Name: </span>
+                                  <span>{submittedKyc.nomineeName}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Date of Birth: </span>
+                                  <span>{submittedKyc.nomineeDob}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Mobile: </span>
+                                  <span>{submittedKyc.nomineeMobile || "-"}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Email: </span>
+                                  <span>{submittedKyc.nomineeEmail || "-"}</span>
+                                </div>
+                                <div className="md:col-span-2">
+                                  <span className="font-medium">Address: </span>
+                                  <span>{submittedKyc.nomineeAddress || "-"}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">ID Number: </span>
+                                  <span>{submittedKyc.nomineeIdNumber}</span>
+                                </div>
+                                <div>
+                                  <span className="font-medium">ID Document: </span>
+                                  <span>{submittedKyc.nomineeIdDocName || "-"}</span>
+                                  {(submittedKyc.nomineeDataUrl || submittedKyc.nomineePreviewUrl) && (
+                                    <div className="mt-2">
+                                      {submittedKyc.nomineeIdDocName && submittedKyc.nomineeIdDocName.toLowerCase().endsWith('.pdf') ? (
+                                        <a
+                                          href={submittedKyc.nomineeDataUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-blue-600 hover:underline text-sm"
+                                        >
+                                          Open Nominee ID Document
+                                        </a>
+                                      ) : (
+                                        <img
+                                          src={submittedKyc.nomineeDataUrl}
+                                          alt="Nominee ID Document Preview"
+                                          className="mt-1 max-h-40 rounded border cursor-pointer"
+                                          onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.nomineeDataUrl, fileType: 'image' })}
+                                        />
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                     ) : (
                       <div className="space-y-8">
                         {/* Personal Information Section */}
@@ -5683,6 +6287,17 @@ const InvestorDashboard = () => {
                                     const amount = document.getElementById(
                                       `investment-${project.project_id}`
                                     ).value;
+                                    // KYC gating: allow investment only after KYC is submitted
+                                    if (
+                                      investor.kycStatus !== "Verified" &&
+                                      investor.kycStatus !== "Under Review"
+                                    ) {
+                                      alert(
+                                        "Please submit your KYC before making an investment. Redirecting to KYC Update."
+                                      );
+                                      setActiveTab("kyc");
+                                      return;
+                                    }
                                     if (amount && parseFloat(amount) > 0) {
                                       setPaymentModal({
                                         show: true,
