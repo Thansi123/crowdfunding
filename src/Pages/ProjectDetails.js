@@ -1434,17 +1434,19 @@ function ProjectDetails() {
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            {shareholder.photo_path || shareholder.photo ? (
-                              <img
-                                src={`${process.env.REACT_APP_BACKEND_URL}/${shareholder.photo_path || shareholder.photo}`}
-                                alt={shareholder.name}
-                                className="w-8 h-8 rounded-full object-cover border-2 border-indigo-300"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                  e.target.nextSibling.style.display = 'flex';
-                                }}
-                              />
-                            ) : null}
+                          {shareholder.photo_path || shareholder.photo ? (
+  <img
+    src={`${process.env.REACT_APP_BACKEND_URL}/${
+      (shareholder.photo_path || shareholder.photo).replace(/^\/+/, "")
+    }`}
+    alt={shareholder.name}
+    className="w-8 h-8 rounded-full object-cover border-2 border-indigo-300"
+    onError={(e) => {
+      e.target.style.display = 'none';
+      e.target.nextSibling.style.display = 'flex';
+    }}
+  />
+) : null}
                             <div className={`w-8 h-8 rounded-full bg-indigo-300 items-center justify-center text-white font-bold text-xs ${shareholder.photo_path || shareholder.photo ? 'hidden' : 'flex'}`}>
                               {shareholder.name?.charAt(0) || "?"}
                             </div>
