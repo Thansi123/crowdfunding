@@ -990,10 +990,7 @@ function FounderDashboard() {
   title="Open Messages"
 >
   <MessageSquare size={24} className="group-hover:scale-110 transition-transform" />
-  {/* Optional: Badge for unread messages */}
-  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
-    3
-  </span>
+
 </button>
 
 {/* Messages Modal */}

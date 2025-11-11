@@ -442,21 +442,29 @@ class AuthApiService {
  * Get chat history between founder and investor (Project-specific)
  * GET /api/chats/chat-history/founder-investor
  */
+/**
+ * Get chat history between founder and investor (Project-specific)
+ * GET /api/chats/chat-history/founder-investor
+ */
 async getChatHistory(projectId, counterpartEmail = '') {
   try {
-    console.log('💬 Fetching chat history...');
+    console.log('💬 Fetching complete chat history...');
 
-    const normalizedEndpoint = '/api/chats/chat-history/founder-investor';
+    if (!projectId) {
+      throw new Error('Project ID is required');
+    }
+
+    const normalizedEndpoint = '/chats/chat-history/founder-investor';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    // Add query parameters
+    // Add query parameters - project_id and counterpart email
     const params = new URLSearchParams();
-    if (projectId) params.append('project_id', projectId);
-    if (counterpartEmail) params.append('email', counterpartEmail);
-
-    if (params.toString()) {
-      fullUrl += `?${params.toString()}`;
+    params.append('project_id', projectId);
+    if (counterpartEmail) {
+      params.append('email', counterpartEmail);
     }
+
+    fullUrl += `?${params.toString()}`;
 
     console.log('🔗 Chat History Request URL:', fullUrl);
 
@@ -472,6 +480,8 @@ async getChatHistory(projectId, counterpartEmail = '') {
     console.log('📡 Chat History Response Status:', response.status);
 
     const responseText = await response.text();
+    console.log('📦 Raw Chat History Response:', responseText);
+    
     let responseData;
 
     try {
@@ -481,6 +491,8 @@ async getChatHistory(projectId, counterpartEmail = '') {
       responseData = { message: responseText };
     }
 
+    console.log('📊 Parsed Chat History:', responseData);
+
     if (!response.ok) {
       throw new Error(
         responseData.message ||
@@ -488,7 +500,11 @@ async getChatHistory(projectId, counterpartEmail = '') {
       );
     }
 
-    console.log('✅ Chat history fetched successfully');
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Chat history request failed');
+    }
+
+    console.log('✅ Chat history fetched successfully - Messages count:', responseData.messages?.length || 0);
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch chat history:', error);
@@ -506,7 +522,7 @@ async getFounderMessagesFromInvestor(email = '', projectId = '') {
   try {
     console.log('📬 Fetching founder messages from investor...');
 
-    const normalizedEndpoint = '/api/chats/founder-received-from-investor';
+    const normalizedEndpoint = '/chats/founder-received-from-investor';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
     // Add query parameters
@@ -575,7 +591,7 @@ async sendMessageToInvestor(messageData) {
     console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
-      '/api/chats/founder-to-investor',
+      '/chats/founder-to-investor',
       payload
     );
 
@@ -606,7 +622,7 @@ async getInvestorMessagesFromFounder(projectId = '') {
   try {
     console.log('📬 Fetching investor messages from founder...');
 
-    const normalizedEndpoint = '/api/chats/investor-received-from-founder';
+    const normalizedEndpoint = '/chats/investor-received-from-founder';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
     if (projectId) {
@@ -670,7 +686,7 @@ async sendMessageToFounder(messageData) {
     console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
-      '/api/chats/investor-to-founder',
+      '/chats/investor-to-founder',
       payload
     );
 
@@ -688,6 +704,87 @@ async sendMessageToFounder(messageData) {
     } else {
       throw new Error(
         error.message || 'Failed to send message. Please try again.'
+      );
+    }
+  }
+}
+
+async getProjectDetails(projectId) {
+  try {
+    console.log('📋 Fetching complete project details:', projectId);
+
+    if (!projectId) {
+      throw new Error('Project ID is required');
+    }
+
+    const normalizedEndpoint = `/projects/details/${projectId}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Project Details Request URL:', fullUrl);
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    console.log('📡 Project Details Response Status:', response.status);
+
+    const responseText = await response.text();
+    console.log('📦 Raw Project Details Response:', responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Project Details response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Project Details Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Project not found');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+          `Project details request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch project details');
+    }
+
+    console.log('✅ Project details fetched successfully');
+    console.log('👥 Investors found:', responseData.project?.investors?.length || 0);
+    
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch project details:', error);
+
+    // Provide user-friendly error messages
+    if (
+      error.message.includes('Project not found') ||
+      error.message.includes('404')
+    ) {
+      throw new Error('Project not found. Please check the project ID.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to load project details. Please try again.'
       );
     }
   }
@@ -2452,6 +2549,91 @@ async getProjectInvestorsList(projectId) {
     }
   }
 
+  /**
+ * Get public project details (accessible by investors)
+ * GET /api/projects/{project_id}
+ */
+async getPublicProjectDetails(projectId) {
+  try {
+    console.log('📋 Fetching public project details:', projectId);
+
+    if (!projectId) {
+      throw new Error('Project ID is required');
+    }
+
+    const normalizedEndpoint = `/projects/${projectId}`;
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Public Project Details Request URL:', fullUrl);
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-API-KEY": API_KEY,
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Public Project Details Response Status:', response.status);
+
+    const responseText = await response.text();
+    console.log('📦 Raw Public Project Details Response:', responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Public Project Details response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Public Project Details Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Project not found');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+          `Public project details request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch project details');
+    }
+
+    console.log('✅ Public project details fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch public project details:', error);
+
+    // Provide user-friendly error messages
+    if (
+      error.message.includes('Project not found') ||
+      error.message.includes('404')
+    ) {
+      throw new Error('Project not found. Please check the project ID.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to load project details. Please try again.'
+      );
+    }
+  }
+}
+
   // ============================
   // ✅ PROJECTS ENDPOINTS
   // ============================
@@ -3264,6 +3446,8 @@ async getProjectInvestorsList(projectId) {
       }
     }
   }
+
+  
 
   // ============================
   // ✅ HOME/STATS ENDPOINTS - STAGE COUNTS
