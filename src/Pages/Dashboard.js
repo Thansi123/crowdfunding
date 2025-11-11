@@ -193,6 +193,11 @@ const InvestorDashboard = () => {
     lastUpdated: null,
   });
 
+  const [meetingSort, setMeetingSort] = useState("upcoming");
+  const [meetingProject, setMeetingProject] = useState("all");
+  const [historySort, setHistorySort] = useState("newest");
+  const [historyProject, setHistoryProject] = useState("all");
+
   const [investmentType, setInvestmentType] = useState("initial");
 
   // Enhanced investments data with multiple projects
@@ -4227,26 +4232,84 @@ const InvestorDashboard = () => {
                     </div>
                   ) : (
                     <div className="space-y-5">
+                      <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-end mb-4">
+                        <div>
+                          <select
+                            value={meetingProject}
+                            onChange={(e) => setMeetingProject(e.target.value)}
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                          >
+                            <option value="all">All projects</option>
+                            {(() => {
+                              const base = (Array.isArray(scheduledMeetings.data?.meetings)
+                                ? scheduledMeetings.data.meetings
+                                : Array.isArray(scheduledMeetings.data?.history)
+                                ? scheduledMeetings.data.history
+                                : Array.isArray(scheduledMeetings.data?.data)
+                                ? scheduledMeetings.data.data
+                                : []);
+                              const ids = Array.from(new Set(base.map((x) => x?.project_id || x?.projectId || x?.id).filter(Boolean)));
+                              return ids.sort((a,b)=>String(a).localeCompare(String(b))).map((pid) => (
+                                <option key={pid} value={pid}>{pid}</option>
+                              ));
+                            })()}
+                          </select>
+                        </div>
+                        <div>
+                          <select
+                            value={meetingSort}
+                            onChange={(e) => setMeetingSort(e.target.value)}
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                          >
+                            <option value="upcoming">Upcoming date</option>
+                            <option value="newest">Newest first</option>
+                          </select>
+                        </div>
+                      </div>
                       {(Array.isArray((scheduledMeetings.data && (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)))
                         ? (scheduledMeetings.data.meetings || scheduledMeetings.data.history || scheduledMeetings.data.data)
                         : [])
+                        .filter((m) => {
+                          if (meetingProject === 'all') return true;
+                          const pid = m?.project_id || m?.projectId || m?.id;
+                          return String(pid) === String(meetingProject);
+                        })
+                        .slice()
+                        .sort((a, b) => {
+                          const getWhen = (x) => x?.scheduled_at || x?.when || x?.created_at || x?.updated_at;
+                          const wa = getWhen(a);
+                          const wb = getWhen(b);
+                          const da = wa ? new Date(typeof wa === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(wa) ? wa + 'Z' : wa) : null;
+                          const db = wb ? new Date(typeof wb === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(wb) ? wb + 'Z' : wb) : null;
+                          if (meetingSort === 'newest') {
+                            if (da && db) return db - da;
+                            if (da) return -1;
+                            if (db) return 1;
+                            return 0;
+                          }
+                          // default 'upcoming'
+                          if (da && db) return da - db;
+                          if (da) return -1;
+                          if (db) return 1;
+                          return 0;
+                        })
                         .map((m, idx) => {
                           const link = m.meet_link || m.link || m.meeting_link || m.url;
                           const pid = m.project_id || m.projectId || m.id;
                           const title = m.title || m.topic || `Project ${pid?.substring?.(0,8) || ''}`;
                           const when = m.scheduled_at || m.when || m.created_at || m.updated_at;
-                          const duration = m.duration || m.meeting_duration || '60 min';
                           const description = m.description || m.notes || '';
                           const host = m.host_name || m.founder_name || 'Founder';
                           
                           if (!link) return null;
                           
-                          // Calculate time until meeting
-                          const meetingDate = when ? new Date(when) : null;
+                          // Safe date parsing to avoid "Invalid Date" for countdown
+                          const parsedWhen = when ? new Date(typeof when === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(when) ? when + 'Z' : when) : null;
+                          const meetingDateSafe = parsedWhen && !isNaN(parsedWhen.getTime()) ? parsedWhen : null;
                           const now = new Date();
-                          const timeUntil = meetingDate ? Math.floor((meetingDate - now) / (1000 * 60)) : null;
-                          const isUpcoming = timeUntil && timeUntil > 0;
-                          const isLive = timeUntil && timeUntil >= -30 && timeUntil <= 15;
+                          const timeUntil = meetingDateSafe ? Math.floor((meetingDateSafe - now) / (1000 * 60)) : null;
+                          const isUpcoming = typeof timeUntil === 'number' && timeUntil > 0;
+                          const isLive = typeof timeUntil === 'number' && timeUntil >= -30 && timeUntil <= 15;
                           
                           return (
                             <div 
@@ -4279,21 +4342,23 @@ const InvestorDashboard = () => {
                                       <div className="flex items-center gap-2 text-sm text-gray-600">
                                         <Globe size={14} className="text-gray-400" />
                                         <span className="font-medium">Scheduled:</span>
-                                        <span className="text-gray-700">{new Date(typeof when === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(when) ? when + 'Z' : when).toLocaleString(undefined, {
-                                          weekday: 'short',
-                                          month: 'short',
-                                          day: 'numeric',
-                                          hour: '2-digit',
-                                          minute: '2-digit'
-                                        })}</span>
+                                        <span className="text-gray-700">{(() => {
+                                          const d = when ? new Date(typeof when === 'string' && !/[zZ]|[+-]\\d{2}:?\\d{2}/.test(when) ? when + 'Z' : when) : null;
+                                          if (d && !isNaN(d.getTime())) {
+                                            return d.toLocaleString(undefined, {
+                                              weekday: 'short',
+                                              month: 'short',
+                                              day: 'numeric',
+                                              hour: '2-digit',
+                                              minute: '2-digit'
+                                            });
+                                          }
+                                          return String(when || '-');
+                                        })()}</span>
                                       </div>
                                     )}
                                     
-                                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                                      <RefreshCw size={14} className="text-gray-400" />
-                                      <span className="font-medium">Duration:</span>
-                                      <span className="text-gray-700">{duration}</span>
-                                    </div>
+                                    {/* Duration removed as requested */}
                                     
                                     <div className="flex items-center gap-2 text-sm text-gray-600">
                                       <User size={14} className="text-gray-400" />
@@ -4382,6 +4447,40 @@ const InvestorDashboard = () => {
                     </div>
                   ) : (
                     <div className="space-y-4">
+                      <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-end mb-2">
+                        <div>
+                          <select
+                            value={historyProject}
+                            onChange={(e) => setHistoryProject(e.target.value)}
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                          >
+                            <option value="all">All projects</option>
+                            {(() => {
+                              const base = (Array.isArray(meetingHistory.data?.history)
+                                ? meetingHistory.data.history
+                                : Array.isArray(meetingHistory.data?.data)
+                                ? meetingHistory.data.data
+                                : Array.isArray(meetingHistory.data?.meetings)
+                                ? meetingHistory.data.meetings
+                                : []);
+                              const ids = Array.from(new Set(base.map((x) => x?.project_id || x?.projectId || x?.id).filter(Boolean)));
+                              return ids.sort((a,b)=>String(a).localeCompare(String(b))).map((pid) => (
+                                <option key={pid} value={pid}>{pid}</option>
+                              ));
+                            })()}
+                          </select>
+                        </div>
+                        <div>
+                          <select
+                            value={historySort}
+                            onChange={(e) => setHistorySort(e.target.value)}
+                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                          >
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                          </select>
+                        </div>
+                      </div>
                       {(Array.isArray(meetingHistory.data?.history)
                         ? meetingHistory.data.history
                         : Array.isArray(meetingHistory.data?.data)
@@ -4389,23 +4488,38 @@ const InvestorDashboard = () => {
                         : Array.isArray(meetingHistory.data?.meetings)
                         ? meetingHistory.data.meetings
                         : [])
+                        .filter((h) => {
+                          if (historyProject === 'all') return true;
+                          const pid = h?.project_id || h?.projectId || h?.id;
+                          return String(pid) === String(historyProject);
+                        })
+                        .slice()
+                        .sort((a,b) => {
+                          const getWhen = (x) => x?.joined_at || x?.created_at || x?.updated_at;
+                          const wa = getWhen(a);
+                          const wb = getWhen(b);
+                          const da = wa ? new Date(typeof wa === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(wa) ? wa + 'Z' : wa) : null;
+                          const db = wb ? new Date(typeof wb === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(wb) ? wb + 'Z' : wb) : null;
+                          const pa = (a?.project_id || a?.projectId || a?.id || '').toString().toLowerCase();
+                          const pb = (b?.project_id || b?.projectId || b?.id || '').toString().toLowerCase();
+                          if (historySort === 'project_asc') return pa.localeCompare(pb);
+                          if (historySort === 'project_desc') return pb.localeCompare(pa);
+                          if (historySort === 'oldest') {
+                            if (da && db) return da - db;
+                            if (da) return -1;
+                            if (db) return 1;
+                            return 0;
+                          }
+                          if (da && db) return db - da;
+                          if (da) return 1;
+                          if (db) return -1;
+                          return 0;
+                        })
                         .map((h, idx) => {
                           const _jn = h.joined_at || h.created_at || null;
                           const joinedAt = _jn
                             ? new Date(typeof _jn === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_jn) ? _jn + 'Z' : _jn)
                             : null;
-                          const duration = h.duration || h.meeting_duration || 'N/A';
-                          const _lf = h.left_at || null;
-                          const leftAt = _lf
-                            ? new Date(typeof _lf === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_lf) ? _lf + 'Z' : _lf)
-                            : null;
-                          
-                          // Calculate actual duration if joined and left times are available
-                          let actualDuration = duration;
-                          if (joinedAt && leftAt) {
-                            const durationMinutes = Math.floor((leftAt - joinedAt) / (1000 * 60));
-                            actualDuration = `${durationMinutes} min`;
-                          }
                           
                           return (
                             <div 
@@ -4434,11 +4548,7 @@ const InvestorDashboard = () => {
                                     </div>
                                   )}
                                   
-                                  <div className="flex items-center gap-2">
-                                    <RefreshCw size={16} className="text-gray-400 flex-shrink-0" />
-                                    <span className="text-sm font-semibold text-gray-600">Duration:</span>
-                                    <span className="text-sm text-gray-900 font-medium">{actualDuration}</span>
-                                  </div>
+                                  
                                   
                                   {h.email && (
                                     <div className="flex items-center gap-2">
