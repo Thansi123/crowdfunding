@@ -4365,8 +4365,7 @@ async updateProject(projectId, projectData) {
     }
   }
 
-  // Extend AuthApiService with Financials endpoints
-  AuthApiService.prototype.getFounderDailyFinancials = async function (projectId) {
+  async getFounderDailyFinancials(projectId) {
     try {
       if (!projectId) throw new Error('Project ID is required');
 
@@ -4397,9 +4396,9 @@ async updateProject(projectId, projectData) {
       console.error('❌ getFounderDailyFinancials failed:', error);
       throw error;
     }
-  };
+  }
 
-  AuthApiService.prototype.postFounderDailyFinancial = async function (payload) {
+  async postFounderDailyFinancial(payload) {
     // payload: { date, expense, income, month, project_id }
     try {
       if (!payload?.project_id) throw new Error('project_id is required');
@@ -4410,9 +4409,9 @@ async updateProject(projectId, projectData) {
       console.error('❌ postFounderDailyFinancial failed:', error);
       throw error;
     }
-  };
+  }
 
-  AuthApiService.prototype.getInvestorDocumentsAndFinancials = async function (email, projectId) {
+  async getInvestorDocumentsAndFinancials(email, projectId) {
     try {
       const userData = sessionStorage.getItem('user');
       const fallbackEmail = userData ? JSON.parse(userData).email : '';
@@ -4448,8 +4447,7 @@ async updateProject(projectId, projectData) {
       console.error('❌ getInvestorDocumentsAndFinancials failed:', error);
       throw error;
     }
-  };
-
+  }
 }
 
 export default new AuthApiService();
