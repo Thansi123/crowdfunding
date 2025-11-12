@@ -210,38 +210,38 @@ const countries = [
 
 // Complete country list for nationality (excluding Israel)
 const allCountries = [
-  "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", 
-  "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", 
-  "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", 
-  "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", 
-  "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", 
-  "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", 
-  "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", 
-  "Czech Republic", "Democratic Republic of the Congo", "Denmark", "Djibouti", 
-  "Dominica", "Dominican Republic", "East Timor", "Ecuador", "Egypt", "El Salvador", 
-  "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", 
-  "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", 
-  "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", 
-  "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", 
-  "Iraq", "Ireland", "Italy", "Ivory Coast", "Jamaica", "Japan", "Jordan", 
-  "Kazakhstan", "Kenya", "Kiribati", "Kosovo", "Kuwait", "Kyrgyzstan", "Laos", 
-  "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", 
-  "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives", 
-  "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", 
-  "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", 
-  "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", 
-  "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", 
-  "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", 
-  "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania", 
-  "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", 
-  "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", 
-  "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", 
-  "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", 
-  "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", 
-  "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", 
-  "Thailand", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", 
-  "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", 
-  "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", 
+  "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda",
+  "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas",
+  "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize",
+  "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil",
+  "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia",
+  "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China",
+  "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus",
+  "Czech Republic", "Democratic Republic of the Congo", "Denmark", "Djibouti",
+  "Dominica", "Dominican Republic", "East Timor", "Ecuador", "Egypt", "El Salvador",
+  "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji",
+  "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana",
+  "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana",
+  "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran",
+  "Iraq", "Ireland", "Italy", "Ivory Coast", "Jamaica", "Japan", "Jordan",
+  "Kazakhstan", "Kenya", "Kiribati", "Kosovo", "Kuwait", "Kyrgyzstan", "Laos",
+  "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein",
+  "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives",
+  "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico",
+  "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco",
+  "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands",
+  "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia",
+  "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea",
+  "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania",
+  "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia",
+  "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe",
+  "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore",
+  "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa",
+  "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname",
+  "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania",
+  "Thailand", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey",
+  "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates",
+  "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu",
   "Vatican City", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
 ].sort(); // Sort alphabetically
 
@@ -306,38 +306,38 @@ function Signup() {
   }, [otpTimer]);
 
   // Simple DOB validation
-// Simplified DOB validation - Trust the API
-const validateDOBClientSide = (dob) => {
-  if (!dob) return { isValid: false, message: 'Date of birth is required' };
+  // Simplified DOB validation - Trust the API
+  const validateDOBClientSide = (dob) => {
+    if (!dob) return { isValid: false, message: 'Date of birth is required' };
 
-  console.log('📅 Validating DOB client-side:', dob);
+    console.log('📅 Validating DOB client-side:', dob);
 
-  // Basic format check
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
-    return { isValid: false, message: 'Please use YYYY-MM-DD format or select from date picker' };
-  }
+    // Basic format check
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+      return { isValid: false, message: 'Please use YYYY-MM-DD format or select from date picker' };
+    }
 
-  const birthDate = new Date(dob);
-  const today = new Date();
+    const birthDate = new Date(dob);
+    const today = new Date();
 
-  if (isNaN(birthDate.getTime())) {
-    return { isValid: false, message: 'Invalid date' };
-  }
+    if (isNaN(birthDate.getTime())) {
+      return { isValid: false, message: 'Invalid date' };
+    }
 
-  if (birthDate > today) {
-    return { isValid: false, message: 'Date cannot be in future' };
-  }
+    if (birthDate > today) {
+      return { isValid: false, message: 'Date cannot be in future' };
+    }
 
-  // Very basic age check - let API handle the exact validation
-  const age = today.getFullYear() - birthDate.getFullYear();
-  
-  if (age < 13) { // Just catch obviously wrong dates
-    return { isValid: false, message: 'Please check your date of birth' };
-  }
+    // Very basic age check - let API handle the exact validation
+    const age = today.getFullYear() - birthDate.getFullYear();
 
-  // If basic checks pass, trust the API for exact age validation
-  return { isValid: true, message: '' };
-};
+    if (age < 13) { // Just catch obviously wrong dates
+      return { isValid: false, message: 'Please check your date of birth' };
+    }
+
+    // If basic checks pass, trust the API for exact age validation
+    return { isValid: true, message: '' };
+  };
 
   // Enhanced phone validation - All countries except Israel
   const validatePhoneClientSide = (phone, countryCode) => {
@@ -553,13 +553,13 @@ const validateDOBClientSide = (dob) => {
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
-      // ✅ HANDLE OTP INPUT - ADD THIS SECTION
-  if (name === "otp") {
-    // Only allow numbers and limit to 6 digits
-    const cleanOtp = value.replace(/\D/g, '').slice(0, 6);
-    setFormData(prev => ({ ...prev, otp: cleanOtp }));
-    return; // Important: return early so other logic doesn't run
-  }
+    // ✅ HANDLE OTP INPUT - ADD THIS SECTION
+    if (name === "otp") {
+      // Only allow numbers and limit to 6 digits
+      const cleanOtp = value.replace(/\D/g, '').slice(0, 6);
+      setFormData(prev => ({ ...prev, otp: cleanOtp }));
+      return; // Important: return early so other logic doesn't run
+    }
 
     if (files) {
       const file = files[0];
@@ -943,47 +943,47 @@ const validateDOBClientSide = (dob) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
+
     setIsSubmitting(true);
     setErrors({});
     setSubmitError('');
-  
+
     console.log('🚀 Starting form submission...');
-  
+
     // Basic form validation (remove strict DOB validation here)
     const basicErrors = validateForm();
-    
+
     // Remove DOB error from basic validation - let API handle it
     if (basicErrors.dob) {
       delete basicErrors.dob;
     }
-    
+
     if (Object.keys(basicErrors).length > 0) {
       console.log('❌ Form validation failed:', basicErrors);
       setErrors(basicErrors);
       setIsSubmitting(false);
       return;
     }
-  
+
     // Don't run client-side DOB validation - trust the API
     const validationResults = await Promise.allSettled([
       // Remove validateDOB() from here
       validatePhone(),
     ]);
-  
+
     // Just check if DOB is provided
     if (!formData.dob) {
       setErrors(prev => ({ ...prev, dob: 'Date of birth is required' }));
       setIsSubmitting(false);
       return;
     }
-  
+
     // Proceed with registration...
     try {
       const cleanPhone = formData.mobile.replace(/\D/g, '');
       const countryCodeWithoutPlus = formData.countryCode.replace('+', '');
       const fullMobileNumber = countryCodeWithoutPlus + cleanPhone;
-  
+
       const registrationData = {
         user_type: formData.userType,
         full_name: formData.fullName.trim(),
@@ -998,21 +998,21 @@ const validateDOBClientSide = (dob) => {
         residency_type: formData.residencyType || "Resident",
         profilePhoto: formData.profilePhoto
       };
-  
+
       console.log('✅ Proceeding with registration. Data:', registrationData);
-  
+
       const registrationResult = await AuthApiService.register(registrationData);
       console.log('🎉 Registration successful:', registrationResult);
-      
+
       localStorage.removeItem('email_verified');
       localStorage.removeItem('verified_email');
-      
+
       alert("Signup successful! Your account has been created.");
       navigate('/login');
-      
+
     } catch (regError) {
       console.error('💥 Registration API failed:', regError);
-      
+
       // Handle specific API errors
       if (regError.message.includes('age') || regError.message.includes('18')) {
         setErrors(prev => ({ ...prev, dob: 'Must be 18 years or older' }));
@@ -1630,16 +1630,21 @@ const validateDOBClientSide = (dob) => {
         <div className="animate-fade-in-up" style={{ animationDelay: '1300ms' }}>
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-5 rounded-2xl font-bold text-lg shadow-2xl hover:shadow-3xl transform hover:scale-105 transition-all duration-500 hover:from-yellow-600 hover:to-yellow-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+            disabled={isSubmitting || formData.userType === "Founder"}
+            className={`w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-5 rounded-2xl font-bold text-lg shadow-2xl transform transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${formData.userType !== "Founder"
+                ? "hover:shadow-3xl hover:scale-105 hover:from-yellow-600 hover:to-yellow-700"
+                : ""
+              }`}
           >
             {isSubmitting ? (
               <div className="flex items-center justify-center gap-2">
                 <Loader className="w-5 h-5 animate-spin" />
                 Creating Account...
               </div>
+            ) : formData.userType === "Founder" ? (
+              "Contact Support "
             ) : (
-              formData.userType === "Founder" ? "Create Founder Account" : "Create Investor Account"
+              "Create Investor Account"
             )}
           </button>
         </div>

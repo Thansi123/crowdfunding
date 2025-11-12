@@ -1976,24 +1976,47 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
           </div>
 
           {/* Section 9: Contact & Social Media */}
+          {/* Section 9: Contact & Social Media */}
           <div className="bg-gray-50 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Contact & Social Media</h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Has Company Website - First */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Company Website
+                  Has Company Website? *
                 </label>
-                <input
-                  type="url"
-                  name="company_url"
-                  value={formData.company_url}
+                <select
+                  name="has_company_website"
+                  value={formData.has_company_website}
                   onChange={handleInputChange}
+                  required
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  placeholder="https://example.com"
-                />
+                >
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
               </div>
 
+              {/* Company Website - Conditionally Shown */}
+              {formData.has_company_website === "yes" && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Company Website *
+                  </label>
+                  <input
+                    type="url"
+                    name="company_url"
+                    value={formData.company_url}
+                    onChange={handleInputChange}
+                    required={formData.has_company_website === "Yes"}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    placeholder="https://example.com"
+                  />
+                </div>
+              )}
+
+              {/* Other social media fields */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   LinkedIn Profile
@@ -2034,21 +2057,6 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   placeholder="https://instagram.com/..."
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Has Company Website?
-                </label>
-                <select
-                  name="has_company_website"
-                  value={formData.has_company_website}
-                  onChange={handleInputChange}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                >
-                  <option value="No">No</option>
-                  <option value="Yes">Yes</option>
-                </select>
               </div>
             </div>
           </div>

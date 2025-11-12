@@ -575,8 +575,8 @@ class AuthApiService {
 
 
   // ============================
-// ✅ CHAT/MESSAGING ENDPOINTS
-// ============================
+  // ✅ CHAT/MESSAGING ENDPOINTS
+  // ============================
 
 /**
  * Get chat history between founder and investor (Project-specific)
@@ -606,18 +606,18 @@ async getChatHistory(projectId, counterpartEmail = '') {
 
     fullUrl += `?${params.toString()}`;
 
-    console.log('🔗 Chat History Request URL:', fullUrl);
+      console.log('🔗 Chat History Request URL:', fullUrl);
 
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
+      const authHeaders = this.getAuthHeaders();
+      authHeaders['Content-Type'] = 'application/json';
 
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
+      const response = await fetch(fullUrl, {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      });
 
-    console.log('📡 Chat History Response Status:', response.status);
+      console.log('📡 Chat History Response Status:', response.status);
 
     const responseText = await response.text();
     console.log('📦 Raw Chat History Response:', responseText);
@@ -633,12 +633,12 @@ async getChatHistory(projectId, counterpartEmail = '') {
 
     console.log('📊 Parsed Chat History:', responseData);
 
-    if (!response.ok) {
-      throw new Error(
-        responseData.message ||
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
           `Chat history request failed with status ${response.status}`
-      );
-    }
+        );
+      }
 
     if (responseData.status === false) {
       throw new Error(responseData.message || 'Chat history request failed');
@@ -654,186 +654,186 @@ async getChatHistory(projectId, counterpartEmail = '') {
   }
 }
 
-/**
- * FOUNDER: Get messages received from investors
- * GET /api/chats/founder-received-from-investor
- */
-async getFounderMessagesFromInvestor(email = '', projectId = '') {
-  try {
-    console.log('📬 Fetching founder messages from investor...');
+  /**
+   * FOUNDER: Get messages received from investors
+   * GET /api/chats/founder-received-from-investor
+   */
+  async getFounderMessagesFromInvestor(email = '', projectId = '') {
+    try {
+      console.log('📬 Fetching founder messages from investor...');
 
     const normalizedEndpoint = '/chats/founder-received-from-investor';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    // Add query parameters
-    const params = new URLSearchParams();
-    if (email) params.append('email', email);
-    if (projectId) params.append('project_id', projectId);
+      // Add query parameters
+      const params = new URLSearchParams();
+      if (email) params.append('email', email);
+      if (projectId) params.append('project_id', projectId);
 
-    if (params.toString()) {
-      fullUrl += `?${params.toString()}`;
-    }
+      if (params.toString()) {
+        fullUrl += `?${params.toString()}`;
+      }
 
-    console.log('🔗 Founder Messages Request URL:', fullUrl);
+      console.log('🔗 Founder Messages Request URL:', fullUrl);
 
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
+      const authHeaders = this.getAuthHeaders();
+      authHeaders['Content-Type'] = 'application/json';
 
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
+      const response = await fetch(fullUrl, {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      });
 
-    console.log('📡 Founder Messages Response Status:', response.status);
+      console.log('📡 Founder Messages Response Status:', response.status);
 
-    const responseText = await response.text();
-    let responseData;
+      const responseText = await response.text();
+      let responseData;
 
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON');
-      responseData = { message: responseText };
-    }
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn('⚠️ Response is not JSON');
+        responseData = { message: responseText };
+      }
 
-    if (!response.ok) {
-      throw new Error(
-        responseData.message ||
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
           `Request failed with status ${response.status}`
+        );
+      }
+
+      console.log('✅ Founder messages fetched successfully');
+      return responseData;
+    } catch (error) {
+      console.error('❌ Failed to fetch founder messages:', error);
+      throw new Error(
+        error.message || 'Failed to load messages. Please try again.'
       );
     }
-
-    console.log('✅ Founder messages fetched successfully');
-    return responseData;
-  } catch (error) {
-    console.error('❌ Failed to fetch founder messages:', error);
-    throw new Error(
-      error.message || 'Failed to load messages. Please try again.'
-    );
   }
-}
 
-/**
- * FOUNDER: Send message to investor
- * POST /api/chats/founder-to-investor
- */
-async sendMessageToInvestor(messageData) {
-  try {
-    console.log('📤 Founder sending message to investor...');
+  /**
+   * FOUNDER: Send message to investor
+   * POST /api/chats/founder-to-investor
+   */
+  async sendMessageToInvestor(messageData) {
+    try {
+      console.log('📤 Founder sending message to investor...');
 
-    const payload = {
-      email: messageData.email,
-      message: messageData.message,
-      project_id: messageData.project_id,
-    };
+      const payload = {
+        email: messageData.email,
+        message: messageData.message,
+        project_id: messageData.project_id,
+      };
 
-    console.log('📝 Message payload:', payload);
+      console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
       '/chats/founder-to-investor',
       payload
     );
 
-    console.log('✅ Message sent successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Failed to send message:', error);
+      console.log('✅ Message sent successfully');
+      return response;
+    } catch (error) {
+      console.error('❌ Failed to send message:', error);
 
-    if (error.message.includes('Invalid investor email')) {
-      throw new Error('Invalid investor email address.');
-    } else if (error.message.includes('Founder not logged in')) {
-      throw new Error('Please log in again to send messages.');
-    } else if (error.message.includes('Project not found')) {
-      throw new Error('Project not found.');
-    } else {
-      throw new Error(
-        error.message || 'Failed to send message. Please try again.'
-      );
+      if (error.message.includes('Invalid investor email')) {
+        throw new Error('Invalid investor email address.');
+      } else if (error.message.includes('Founder not logged in')) {
+        throw new Error('Please log in again to send messages.');
+      } else if (error.message.includes('Project not found')) {
+        throw new Error('Project not found.');
+      } else {
+        throw new Error(
+          error.message || 'Failed to send message. Please try again.'
+        );
+      }
     }
   }
-}
 
-/**
- * INVESTOR: Get messages received from founder
- * GET /api/chats/investor-received-from-founder
- */
-async getInvestorMessagesFromFounder(projectId = '') {
-  try {
-    console.log('📬 Fetching investor messages from founder...');
+  /**
+   * INVESTOR: Get messages received from founder
+   * GET /api/chats/investor-received-from-founder
+   */
+  async getInvestorMessagesFromFounder(projectId = '') {
+    try {
+      console.log('📬 Fetching investor messages from founder...');
 
     const normalizedEndpoint = '/chats/investor-received-from-founder';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    if (projectId) {
-      fullUrl += `?project_id=${projectId}`;
-    }
+      if (projectId) {
+        fullUrl += `?project_id=${projectId}`;
+      }
 
-    console.log('🔗 Investor Messages Request URL:', fullUrl);
+      console.log('🔗 Investor Messages Request URL:', fullUrl);
 
-    const authHeaders = this.getAuthHeaders();
-    authHeaders['Content-Type'] = 'application/json';
+      const authHeaders = this.getAuthHeaders();
+      authHeaders['Content-Type'] = 'application/json';
 
-    const response = await fetch(fullUrl, {
-      method: 'GET',
-      headers: authHeaders,
-      credentials: 'include',
-    });
+      const response = await fetch(fullUrl, {
+        method: 'GET',
+        headers: authHeaders,
+        credentials: 'include',
+      });
 
-    console.log('📡 Investor Messages Response Status:', response.status);
+      console.log('📡 Investor Messages Response Status:', response.status);
 
-    const responseText = await response.text();
-    let responseData;
+      const responseText = await response.text();
+      let responseData;
 
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn('⚠️ Response is not JSON');
-      responseData = { message: responseText };
-    }
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn('⚠️ Response is not JSON');
+        responseData = { message: responseText };
+      }
 
-    if (!response.ok) {
-      throw new Error(
-        responseData.message ||
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
           `Request failed with status ${response.status}`
+        );
+      }
+
+      console.log('✅ Investor messages fetched successfully');
+      return responseData;
+    } catch (error) {
+      console.error('❌ Failed to fetch investor messages:', error);
+      throw new Error(
+        error.message || 'Failed to load messages. Please try again.'
       );
     }
-
-    console.log('✅ Investor messages fetched successfully');
-    return responseData;
-  } catch (error) {
-    console.error('❌ Failed to fetch investor messages:', error);
-    throw new Error(
-      error.message || 'Failed to load messages. Please try again.'
-    );
   }
-}
 
-/**
- * INVESTOR: Send message to founder
- * POST /api/chats/investor-to-founder
- */
-async sendMessageToFounder(messageData) {
-  try {
-    console.log('📤 Investor sending message to founder...');
+  /**
+   * INVESTOR: Send message to founder
+   * POST /api/chats/investor-to-founder
+   */
+  async sendMessageToFounder(messageData) {
+    try {
+      console.log('📤 Investor sending message to founder...');
 
-    const payload = {
-      email: messageData.email,
-      message: messageData.message,
-      project_id: messageData.project_id,
-    };
+      const payload = {
+        email: messageData.email,
+        message: messageData.message,
+        project_id: messageData.project_id,
+      };
 
-    console.log('📝 Message payload:', payload);
+      console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
       '/chats/investor-to-founder',
       payload
     );
 
-    console.log('✅ Message sent successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Failed to send message:', error);
+      console.log('✅ Message sent successfully');
+      return response;
+    } catch (error) {
+      console.error('❌ Failed to send message:', error);
 
     if (error.message.includes('Invalid founder email')) {
       throw new Error('Invalid founder email address.');
@@ -930,25 +930,25 @@ async getProjectDetails(projectId) {
   }
 }
 
-/**
- * Get list of investors for a specific project (for founder chat)
- * This is a helper method that uses existing project data
- */
-async getProjectInvestorsList(projectId) {
-  try {
-    console.log('👥 Fetching project investors list...');
+  /**
+   * Get list of investors for a specific project (for founder chat)
+   * This is a helper method that uses existing project data
+   */
+  async getProjectInvestorsList(projectId) {
+    try {
+      console.log('👥 Fetching project investors list...');
 
-    // You might need to create a specific endpoint for this
-    // For now, we can use the project investors count endpoint
-    const response = await this.getProjectInvestors(projectId);
+      // You might need to create a specific endpoint for this
+      // For now, we can use the project investors count endpoint
+      const response = await this.getProjectInvestors(projectId);
 
-    // Return formatted investor list
-    return response;
-  } catch (error) {
-    console.error('❌ Failed to fetch investors list:', error);
-    throw error;
+      // Return formatted investor list
+      return response;
+    } catch (error) {
+      console.error('❌ Failed to fetch investors list:', error);
+      throw error;
+    }
   }
-}
   async sendSignupOTP(email) {
     try {
       console.log('📧 Sending signup OTP to:', email);
@@ -2054,7 +2054,7 @@ async getProjectInvestorsList(projectId) {
 
       // Source of investment funds
       formData.append("source_of_funds", amlData.sourceOfFunds);
-      
+
       // If "Other" is selected, include the details
       if (amlData.otherSourceDetails) {
         formData.append("other_source_details", amlData.otherSourceDetails);
@@ -2239,9 +2239,9 @@ async getProjectInvestorsList(projectId) {
       formData.append("fund_raising_amount", projectData.fund_raising_amount || "");
       formData.append("linkedin_profile", projectData.linkedin_profile || "");
       formData.append("crowdfunding_share", projectData.crowdfunding_share || "");
-      formData.append("current_share_value", projectData.current_share_value || "");
-      formData.append("after_1_year_share_value", projectData.after_1_year_share_value || "");
-      formData.append("after_5_year_share_value", projectData.after_5_year_share_value || "");
+      formData.append("share_value[current]", projectData.current_share_value || "");
+      formData.append("share_value[current_after_1_year]", projectData.after_1_year_share_value || "");
+      formData.append("share_value[current_after_5_years]", projectData.after_5_year_share_value || "");
 
 
       formData.append("facebook_profile", projectData.facebook_profile || "");
@@ -2250,8 +2250,16 @@ async getProjectInvestorsList(projectId) {
       formData.append("share_value_type", projectData.share_value_type || "");
       formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
       formData.append("money_raising_for", projectData.money_raising_for || "Individual");
-      formData.append("company_url", projectData.company_url || "");
-      formData.append("has_company_website", projectData.has_company_website || "No");
+      
+     
+      formData.append("has_company_website", projectData.has_company_website || "no");
+      if (projectData.has_company_website === "yes") {
+        formData.append("company_url", projectData.company_url || "");
+        console.log("🌐 Company URL included in update:", projectData.company_url);
+      } else {
+        formData.append("company_url", "");
+        console.log("🌐 Company URL excluded in update (has_company_website is no)");
+      }
       formData.append("location", projectData.location || "UAE");
       formData.append("subtitle", projectData.subtitle || "");
       formData.append("bank_location", projectData.bank_location || "UAE");
@@ -2316,11 +2324,12 @@ async getProjectInvestorsList(projectId) {
         total_investment: projectData.stage_data?.total_investment || "No",
         profits: projectData.stage_data?.profits?.filter(p => p && p.trim() !== "") || [""],
         public_shares_percentage: projectData.stage_data?.public_shares_percentage || "",
+
         shareholders_list: projectData.stage_data?.shareholders_list?.map((shareholder, index) => ({
           amount_invested: shareholder.amount_invested || "",
           name: shareholder.name || "",
-          photo: shareholder.photo ? shareholder.photo.name : "", 
-          photo_path: shareholder.photo ? `uploads/projects/shareholders/${shareholder.photo.name}` : "", 
+          photo: "",
+          photo_path: "",
           shares_percentage: shareholder.shares_percentage || ""
         })) || [],
         revenues: projectData.stage_data?.revenues?.filter(r => r && r.trim() !== "") || [""],
@@ -2333,12 +2342,16 @@ async getProjectInvestorsList(projectId) {
       formData.append("stage_data", JSON.stringify(stageData));
 
       // ✅ SHAREHOLDER PHOTO UPLOADS - ADD THIS SECTION
-      if (projectData.stage_data?.shareholders_list) {
-        projectData.stage_data.shareholders_list.forEach((shareholder, index) => {
-          if (shareholder.photo instanceof File) {
-            // Use the actual filename as the field name to match JSON
-            formData.append(shareholder.photo.name, shareholder.photo); // ✅ Match filename in JSON
-            console.log(`👤 Shareholder ${index + 1} photo added:`, shareholder.photo.name);
+      // ✅ SHAREHOLDER PHOTO UPLOADS - FIXED (using template literals)
+      if (projectData.stage_data?.shareholders_list?.length) {
+        projectData.stage_data.shareholders_list.forEach((sh, i) => {
+          formData.append(`shareholders_list[${i}][name]`, sh.name || "");
+          formData.append(`shareholders_list[${i}][amount_invested]`, sh.amount_invested || "");
+          formData.append(`shareholders_list[${i}][shares_percentage]`, sh.shares_percentage || "");
+
+          if (sh.photo instanceof File) {
+            formData.append(`shareholders_list[${i}][photo]`, sh.photo);
+            console.log(`👤 Shareholder ${i + 1} photo appended:`, sh.photo.name);
           }
         });
       }
@@ -2383,8 +2396,7 @@ async getProjectInvestorsList(projectId) {
       }
 
       // ✅ COMPANY URL
-      formData.append("company_url", projectData.company_url || "");
-      console.log("🌐 Company URL:", projectData.company_url);
+      
 
       const fullUrl = `${this.baseURL}/projects`;
 
@@ -2786,267 +2798,274 @@ async getPublicProjectDetails(projectId) {
  * Update an existing project
  * PUT /api/projects/{project_id}
  */
-async updateProject(projectId, projectData) {
-  try {
-    console.log("🔄 Updating project:", projectId);
+  async updateProject(projectId, projectData) {
+    try {
+      console.log("🔄 Updating project:", projectId);
 
-    // ✅ VALIDATE PROJECT ID
-    if (!projectId) {
-      throw new Error("Project ID is required for update");
-    }
-
-    const normalizedEndpoint = `/projects/${projectId}`;
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-
-    console.log("🔗 Update Project URL:", fullUrl);
-    console.log("📋 Project ID being used:", projectId);
-
-    // Use FormData for file uploads
-    const formData = new FormData();
-
-    // ✅ ADD PROJECT ID TO FORM DATA (in case backend needs it in body too)
-    formData.append("project_id", projectId);
-
-    // ✅ BASIC INFORMATION - Match CreateProject structure
-    formData.append("title", projectData.title || "");
-    formData.append("subtitle", projectData.subtitle || "");
-    formData.append("description", projectData.description || "");
-    formData.append("money_raising_for", projectData.money_raising_for || "Individual");
-    formData.append("fund_raising_amount", projectData.fund_raising_amount || "");
-    formData.append("profit_sharing", projectData.profit_sharing || "Monthly");
-    formData.append("share_value", projectData.share_value || "");
-    formData.append("location", projectData.location || "UAE");
-    formData.append("bank_location", projectData.bank_location || "UAE");
-    formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
-    formData.append("category", projectData.subCategory || "Audio");
-    formData.append("company_url", projectData.company_url || "");
-    formData.append("has_company_website", projectData.has_company_website || "No");
-    formData.append("facebook_profile", projectData.facebook_profile || "");
-    formData.append("instagram_profile", projectData.instagram_profile || "");
-    formData.append("linkedin_profile", projectData.linkedin_profile || "");
-    formData.append("profit_within_days", projectData.profit_within_days || "");
-    formData.append("crowdfunding_share", projectData.crowdfunding_share || "");
-    formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "");
-    formData.append("current_share_value", projectData.current_share_value || "");
-    formData.append("after_1_year_share_value", projectData.after_1_year_share_value || "");
-    formData.append("after_5_year_share_value", projectData.after_5_year_share_value || "");
-
-    // ✅ ARRAYS - Match CreateProject structure
-    (projectData.advantages || []).forEach((advantage, index) => {
-      if (advantage && advantage.trim()) {
-        formData.append("advantages", advantage);
+      // ✅ VALIDATE PROJECT ID
+      if (!projectId) {
+        throw new Error("Project ID is required for update");
       }
-    });
 
-    (projectData.disadvantages || []).forEach((disadvantage, index) => {
-      if (disadvantage && disadvantage.trim()) {
-        formData.append("disadvantages", disadvantage);
+      const normalizedEndpoint = `/projects/${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      console.log("🔗 Update Project URL:", fullUrl);
+      console.log("📋 Project ID being used:", projectId);
+
+      // Use FormData for file uploads
+      const formData = new FormData();
+
+      // ✅ ADD PROJECT ID TO FORM DATA (in case backend needs it in body too)
+      formData.append("project_id", projectId);
+
+      // ✅ BASIC INFORMATION - Match CreateProject structure
+      formData.append("title", projectData.title || "");
+      formData.append("subtitle", projectData.subtitle || "");
+      formData.append("description", projectData.description || "");
+      formData.append("money_raising_for", projectData.money_raising_for || "Individual");
+      formData.append("fund_raising_amount", projectData.fund_raising_amount || "");
+      formData.append("profit_sharing", projectData.profit_sharing || "Monthly");
+      formData.append("share_value", projectData.share_value || "");
+      formData.append("location", projectData.location || "UAE");
+      formData.append("bank_location", projectData.bank_location || "UAE");
+      formData.append("stage_of_project", projectData.stage_of_project || "Ideation");
+      formData.append("category", projectData.subCategory || "Audio");
+
+      formData.append("has_company_website", projectData.has_company_website || "No");
+      if (projectData.has_company_website === "Yes") {
+        formData.append("company_url", projectData.company_url || "");
+        console.log("🌐 Company URL included in update:", projectData.company_url);
+      } else {
+        formData.append("company_url", "");
+        console.log("🌐 Company URL excluded in update (has_company_website is No)");
       }
-    });
+      formData.append("facebook_profile", projectData.facebook_profile || "");
+      formData.append("instagram_profile", projectData.instagram_profile || "");
+      formData.append("linkedin_profile", projectData.linkedin_profile || "");
+      formData.append("profit_within_days", projectData.profit_within_days || "");
+      formData.append("crowdfunding_share", projectData.crowdfunding_share || "");
+      formData.append("crowdfunding_share_amount", projectData.crowdfunding_share_amount || "");
+      formData.append("current_share_value", projectData.current_share_value || "");
+      formData.append("after_1_year_share_value", projectData.after_1_year_share_value || "");
+      formData.append("after_5_year_share_value", projectData.after_5_year_share_value || "");
 
-    (projectData.challenges || []).forEach((challenge, index) => {
-      if (challenge && challenge.trim()) {
-        formData.append("challenges", challenge);
-      }
-    });
-
-    (projectData.impact || []).forEach((impactItem, index) => {
-      if (impactItem && impactItem.trim()) {
-        formData.append("impact", impactItem);
-      }
-    });
-
-    (projectData.risks || []).forEach((risk, index) => {
-      if (risk && risk.trim()) {
-        formData.append("risks", risk);
-      }
-    });
-
-    // ✅ COMPLEX OBJECTS - Match CreateProject structure exactly
-
-    // Problems Solving
-    const problemsSolvingData = (projectData.problems_solving || []).map(problem => ({
-      question: problem.question || "",
-      answer: problem.answer || ""
-    }));
-    formData.append("problems_solving", JSON.stringify(problemsSolvingData));
-
-    // Market Alternatives
-    const marketAlternativesData = (projectData.marketAlternatives || []).map(alternative => ({
-      name: alternative.name || "",
-      website: alternative.website || ""
-    }));
-    formData.append("market_alternatives", JSON.stringify(marketAlternativesData));
-
-    // Market Competitors
-    const marketCompetitorsData = (projectData.marketCompetitors || []).map(competitor => ({
-      name: competitor.name || "",
-      website: competitor.website || "",
-      features: (competitor.features || []).map(feature => feature.name).filter(name => name && name.trim()),
-      functions: (competitor.features || []).map(feature => ({
-        name: feature.name || "",
-        description: feature.description || ""
-      })).filter(f => (f.name && f.name.trim()) || (f.description && f.description.trim()))
-    }));
-    formData.append("market_competitors", JSON.stringify(marketCompetitorsData));
-
-    // Fund Breakdown
-    const fundBreakdownData = (projectData.fund_breakdown || []).map(stage => ({
-      amount: stage.amount || "",
-      stage: stage.stage || "",
-      time_interval: stage.time_interval || ""
-    }));
-    formData.append("fund_breakdown", JSON.stringify(fundBreakdownData));
-
-    // Stage Data
-    const stageData = {
-      total_investment: projectData.stage_data?.total_investment || "",
-      investment_amount: projectData.stage_data?.investment_amount || "",
-      total_shareholders_option: projectData.stage_data?.total_shareholders_option || "",
-      total_shareholders: projectData.stage_data?.total_shareholders || "",
-      shareholder_name: projectData.stage_data?.shareholder_name || "",
-      shareholder_photo: projectData.stage_data?.shareholder_photo || null,
-      shareholders_list: (projectData.stage_data?.shareholders_list || []).map(shareholder => ({
-        name: shareholder.name || "",
-        amount_invested: shareholder.amount_invested || "",
-        shares_percentage: shareholder.shares_percentage || "",
-        photo: shareholder.photo ? shareholder.photo.name : "",
-        photo_path: shareholder.photo ? `uploads/projects/shareholders/${shareholder.photo.name}` : ""
-      })),
-      launched_date: projectData.stage_data?.launched_date || "",
-      launching_date: projectData.stage_data?.launching_date || "",
-      profits: (projectData.stage_data?.profits || []).filter(p => p && p.trim()),
-      public_shares_percentage: projectData.stage_data?.public_shares_percentage || "",
-      revenues: (projectData.stage_data?.revenues || []).filter(r => r && r.trim()),
-      next_5_year_projection: (projectData.stage_data?.next_5_year_projection || []).filter(p => p && p.trim())
-    };
-    formData.append("stage_data", JSON.stringify(stageData));
-
-    // Google Meet
-    const googleMeetData = {
-      link: projectData.google_meet?.link || "",
-      daily_update: {
-        enabled: projectData.google_meet?.daily_update?.enabled === 'Yes',
-        time: projectData.google_meet?.daily_update?.time || ""
-      },
-      weekly_update: {
-        enabled: projectData.google_meet?.weekly_update?.enabled === 'Yes',
-        time: {
-          day: projectData.google_meet?.weekly_update?.time?.day || "",
-          time: projectData.google_meet?.weekly_update?.time?.time || ""
-        }
-      }
-    };
-    formData.append("google_meet", JSON.stringify(googleMeetData));
-
-    // ✅ FILE UPLOADS
-    if (projectData.logo instanceof File) {
-      formData.append("logo", projectData.logo);
-      console.log("📸 Logo file added:", projectData.logo.name);
-    }
-
-    if (projectData.banner instanceof File) {
-      formData.append("banner", projectData.banner);
-      console.log("🖼️ Banner file added:", projectData.banner.name);
-    }
-
-    // ✅ SHAREHOLDER PHOTOS
-    if (projectData.stage_data?.shareholders_list) {
-      projectData.stage_data.shareholders_list.forEach((shareholder, index) => {
-        if (shareholder.photo instanceof File) {
-          formData.append(shareholder.photo.name, shareholder.photo);
-          console.log(`👤 Shareholder ${index + 1} photo added:`, shareholder.photo.name);
+      // ✅ ARRAYS - Match CreateProject structure
+      (projectData.advantages || []).forEach((advantage, index) => {
+        if (advantage && advantage.trim()) {
+          formData.append("advantages", advantage);
         }
       });
-    }
 
-    console.log("📤 Project update form data preparation complete");
-    console.log("📋 FormData entries:");
-    for (let pair of formData.entries()) {
-      if (pair[0] === "logo" || pair[0] === "banner") {
-        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
-      } else if (pair[0].includes("_competitors") || pair[0].includes("_alternatives") || 
-                 pair[0].includes("_breakdown") || pair[0].includes("problems_solving") || 
-                 pair[0].includes("stage_data") || pair[0].includes("google_meet")) {
-        try {
-          console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
-        } catch (e) {
+      (projectData.disadvantages || []).forEach((disadvantage, index) => {
+        if (disadvantage && disadvantage.trim()) {
+          formData.append("disadvantages", disadvantage);
+        }
+      });
+
+      (projectData.challenges || []).forEach((challenge, index) => {
+        if (challenge && challenge.trim()) {
+          formData.append("challenges", challenge);
+        }
+      });
+
+      (projectData.impact || []).forEach((impactItem, index) => {
+        if (impactItem && impactItem.trim()) {
+          formData.append("impact", impactItem);
+        }
+      });
+
+      (projectData.risks || []).forEach((risk, index) => {
+        if (risk && risk.trim()) {
+          formData.append("risks", risk);
+        }
+      });
+
+      // ✅ COMPLEX OBJECTS - Match CreateProject structure exactly
+
+      // Problems Solving
+      const problemsSolvingData = (projectData.problems_solving || []).map(problem => ({
+        question: problem.question || "",
+        answer: problem.answer || ""
+      }));
+      formData.append("problems_solving", JSON.stringify(problemsSolvingData));
+
+      // Market Alternatives
+      const marketAlternativesData = (projectData.marketAlternatives || []).map(alternative => ({
+        name: alternative.name || "",
+        website: alternative.website || ""
+      }));
+      formData.append("market_alternatives", JSON.stringify(marketAlternativesData));
+
+      // Market Competitors
+      const marketCompetitorsData = (projectData.marketCompetitors || []).map(competitor => ({
+        name: competitor.name || "",
+        website: competitor.website || "",
+        features: (competitor.features || []).map(feature => feature.name).filter(name => name && name.trim()),
+        functions: (competitor.features || []).map(feature => ({
+          name: feature.name || "",
+          description: feature.description || ""
+        })).filter(f => (f.name && f.name.trim()) || (f.description && f.description.trim()))
+      }));
+      formData.append("market_competitors", JSON.stringify(marketCompetitorsData));
+
+      // Fund Breakdown
+      const fundBreakdownData = (projectData.fund_breakdown || []).map(stage => ({
+        amount: stage.amount || "",
+        stage: stage.stage || "",
+        time_interval: stage.time_interval || ""
+      }));
+      formData.append("fund_breakdown", JSON.stringify(fundBreakdownData));
+
+      // Stage Data
+      const stageData = {
+        total_investment: projectData.stage_data?.total_investment || "",
+        investment_amount: projectData.stage_data?.investment_amount || "",
+        total_shareholders_option: projectData.stage_data?.total_shareholders_option || "",
+        total_shareholders: projectData.stage_data?.total_shareholders || "",
+        shareholder_name: projectData.stage_data?.shareholder_name || "",
+        shareholder_photo: projectData.stage_data?.shareholder_photo || null,
+        shareholders_list: (projectData.stage_data?.shareholders_list || []).map(shareholder => ({
+          name: shareholder.name || "",
+          amount_invested: shareholder.amount_invested || "",
+          shares_percentage: shareholder.shares_percentage || "",
+          photo: shareholder.photo ? shareholder.photo.name : "",
+          photo_path: shareholder.photo ? `uploads/projects/shareholders/${shareholder.photo.name}` : ""
+        })),
+        launched_date: projectData.stage_data?.launched_date || "",
+        launching_date: projectData.stage_data?.launching_date || "",
+        profits: (projectData.stage_data?.profits || []).filter(p => p && p.trim()),
+        public_shares_percentage: projectData.stage_data?.public_shares_percentage || "",
+        revenues: (projectData.stage_data?.revenues || []).filter(r => r && r.trim()),
+        next_5_year_projection: (projectData.stage_data?.next_5_year_projection || []).filter(p => p && p.trim())
+      };
+      formData.append("stage_data", JSON.stringify(stageData));
+
+      // Google Meet
+      const googleMeetData = {
+        link: projectData.google_meet?.link || "",
+        daily_update: {
+          enabled: projectData.google_meet?.daily_update?.enabled === 'Yes',
+          time: projectData.google_meet?.daily_update?.time || ""
+        },
+        weekly_update: {
+          enabled: projectData.google_meet?.weekly_update?.enabled === 'Yes',
+          time: {
+            day: projectData.google_meet?.weekly_update?.time?.day || "",
+            time: projectData.google_meet?.weekly_update?.time?.time || ""
+          }
+        }
+      };
+      formData.append("google_meet", JSON.stringify(googleMeetData));
+
+      // ✅ FILE UPLOADS
+      if (projectData.logo instanceof File) {
+        formData.append("logo", projectData.logo);
+        console.log("📸 Logo file added:", projectData.logo.name);
+      }
+
+      if (projectData.banner instanceof File) {
+        formData.append("banner", projectData.banner);
+        console.log("🖼️ Banner file added:", projectData.banner.name);
+      }
+
+      // ✅ SHAREHOLDER PHOTOS
+      if (projectData.stage_data?.shareholders_list) {
+        projectData.stage_data.shareholders_list.forEach((shareholder, index) => {
+          if (shareholder.photo instanceof File) {
+            formData.append(shareholder.photo.name, shareholder.photo);
+            console.log(`👤 Shareholder ${index + 1} photo added:`, shareholder.photo.name);
+          }
+        });
+      }
+
+      console.log("📤 Project update form data preparation complete");
+      console.log("📋 FormData entries:");
+      for (let pair of formData.entries()) {
+        if (pair[0] === "logo" || pair[0] === "banner") {
+          console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
+        } else if (pair[0].includes("_competitors") || pair[0].includes("_alternatives") ||
+          pair[0].includes("_breakdown") || pair[0].includes("problems_solving") ||
+          pair[0].includes("stage_data") || pair[0].includes("google_meet")) {
+          try {
+            console.log(`  ${pair[0]}:`, JSON.parse(pair[1]));
+          } catch (e) {
+            console.log(`  ${pair[0]}:`, pair[1]);
+          }
+        } else {
           console.log(`  ${pair[0]}:`, pair[1]);
         }
-      } else {
-        console.log(`  ${pair[0]}:`, pair[1]);
       }
-    }
 
-    // ✅ Get authentication headers
-    const authHeaders = this.getAuthHeaders();
+      // ✅ Get authentication headers
+      const authHeaders = this.getAuthHeaders();
 
-    const response = await fetch(fullUrl, {
-      method: "PUT",
-      headers: {
-        ...authHeaders,
-        // Don't set Content-Type for FormData - browser will set it with boundary
-      },
-      body: formData,
-      credentials: "include",
-    });
+      const response = await fetch(fullUrl, {
+        method: "PUT",
+        headers: {
+          ...authHeaders,
+          // Don't set Content-Type for FormData - browser will set it with boundary
+        },
+        body: formData,
+        credentials: "include",
+      });
 
-    console.log("📡 Project Update Response Status:", response.status, response.statusText);
+      console.log("📡 Project Update Response Status:", response.status, response.statusText);
 
-    const responseText = await response.text();
-    console.log("📦 Raw Update Response:", responseText);
+      const responseText = await response.text();
+      console.log("📦 Raw Update Response:", responseText);
 
-    let responseData;
-    try {
-      responseData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.warn("⚠️ Update response is not JSON, using raw text");
-      responseData = { message: responseText, raw: responseText };
-    }
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Update response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
 
-    console.log("📊 Parsed Update Response:", responseData);
+      console.log("📊 Parsed Update Response:", responseData);
 
-    // ✅ IMPROVED ERROR HANDLING
-    if (!response.ok) {
-      // Check for specific "project_id not found" error
-      if (response.status === 404) {
-        if (responseData.message && responseData.message.includes("project_id") || 
+      // ✅ IMPROVED ERROR HANDLING
+      if (!response.ok) {
+        // Check for specific "project_id not found" error
+        if (response.status === 404) {
+          if (responseData.message && responseData.message.includes("project_id") ||
             responseData.message && responseData.message.includes("not found")) {
-          throw new Error(`Project not found with ID: ${projectId}. Please check the project ID.`);
+            throw new Error(`Project not found with ID: ${projectId}. Please check the project ID.`);
+          }
+          throw new Error(`Project not found (404). ID: ${projectId}`);
         }
-        throw new Error(`Project not found (404). ID: ${projectId}`);
+
+        throw new Error(
+          responseData?.message ||
+          responseData?.error ||
+          `Project update failed with status ${response.status}`
+        );
       }
-      
-      throw new Error(
-        responseData?.message ||
-        responseData?.error ||
-        `Project update failed with status ${response.status}`
-      );
-    }
 
-    // ✅ SUCCESS HANDLING
-    if (response.ok && (responseData?.status === true || responseData?.project_id || responseData?.id)) {
-      console.log("✅ Project updated successfully!");
-      return responseData;
-    }
+      // ✅ SUCCESS HANDLING
+      if (response.ok && (responseData?.status === true || responseData?.project_id || responseData?.id)) {
+        console.log("✅ Project updated successfully!");
+        return responseData;
+      }
 
-    if (response.ok && (!responseText || typeof responseData !== 'object')) {
-      console.log("✅ Project updated (empty or non-JSON success response)");
-      return { status: true };
-    }
+      if (response.ok && (!responseText || typeof responseData !== 'object')) {
+        console.log("✅ Project updated (empty or non-JSON success response)");
+        return { status: true };
+      }
 
-    throw new Error(responseData?.message || "Project update failed");
-  } catch (error) {
-    console.error("❌ Project update failed:", error);
-    
-    // ✅ SPECIFIC ERROR FOR PROJECT ID ISSUES
-    if (error.message.includes("Project not found") || error.message.includes("project_id")) {
-      throw new Error(`Project ID issue: ${error.message}. Please check if the project exists and you have permission to edit it.`);
+      throw new Error(responseData?.message || "Project update failed");
+    } catch (error) {
+      console.error("❌ Project update failed:", error);
+
+      // ✅ SPECIFIC ERROR FOR PROJECT ID ISSUES
+      if (error.message.includes("Project not found") || error.message.includes("project_id")) {
+        throw new Error(`Project ID issue: ${error.message}. Please check if the project exists and you have permission to edit it.`);
+      }
+
+      throw error;
     }
-    
-    throw error;
   }
-}
 
   /**
    * Delete a project
