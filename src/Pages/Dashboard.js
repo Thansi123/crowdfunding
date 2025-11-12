@@ -523,11 +523,24 @@ const InvestorDashboard = () => {
         nomineeDataUrl,
         submittedAt: k.submitted_at || k.submittedAt || null,
       };
-      setSubmittedKyc(snapshot);
+      // Only show the read-only KYC section if the server indicates a real submission
+      const serverStatus = (k.kyc_status || "").toString().toLowerCase();
+      const hasServerSubmitted = ["submitted", "verified", "approved"].includes(serverStatus) || Boolean(snapshot.submittedAt);
+      const hasEssentialFields = Boolean(
+        (snapshot.passportNumber && (snapshot.passportDataUrl || snapshot.passportDocName)) ||
+        (snapshot.bankAccountName && snapshot.bankAccountNumber && snapshot.nomineeIdNumber)
+      );
+
+      if (hasServerSubmitted || hasEssentialFields) {
+        setSubmittedKyc(snapshot);
+      } else {
+        setSubmittedKyc(null);
+      }
+
       if (k.kyc_status) {
         setInvestor((prev)=>({
           ...prev,
-          kycStatus: k.kyc_status === 'verified' ? 'Verified' : k.kyc_status === 'submitted' ? 'Under Review' : prev.kycStatus
+          kycStatus: serverStatus === 'verified' ? 'Verified' : serverStatus === 'submitted' ? 'Under Review' : 'Not Submitted'
         }));
       }
     } catch (e) {
@@ -5039,12 +5052,22 @@ const InvestorDashboard = () => {
                                         Open Passport Document
                                       </a>
                                     ) : (
-                                      <img
-                                        src={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
-                                        alt="Passport Document Preview"
-                                        className="mt-1 max-h-40 rounded border cursor-pointer"
+                                      <div
+                                        className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
                                         onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, fileType: 'image' })}
-                                      />
+                                      >
+                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
+                                            <Eye size={16} />
+                                            Click to View Full Size
+                                          </div>
+                                        </div>
+                                        <img
+                                          src={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
+                                          alt="Passport Document Preview"
+                                          className="w-full h-auto max-h-40 object-contain"
+                                        />
+                                      </div>
                                     )}
                                   </div>
                                 )}
@@ -5220,12 +5243,22 @@ const InvestorDashboard = () => {
                                           Open Nominee ID Document
                                         </a>
                                       ) : (
-                                        <img
-                                          src={submittedKyc.nomineeDataUrl}
-                                          alt="Nominee ID Document Preview"
-                                          className="mt-1 max-h-40 rounded border cursor-pointer"
+                                        <div
+                                          className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
                                           onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.nomineeDataUrl, fileType: 'image' })}
-                                        />
+                                        >
+                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
+                                              <Eye size={16} />
+                                              Click to View Full Size
+                                            </div>
+                                          </div>
+                                          <img
+                                            src={submittedKyc.nomineeDataUrl}
+                                            alt="Nominee ID Document Preview"
+                                            className="w-full h-auto max-h-40 object-contain"
+                                          />
+                                        </div>
                                       )}
                                     </div>
                                   )}
@@ -5729,7 +5762,7 @@ const InvestorDashboard = () => {
                                   // Check if it's a PDF
                                   if (fileName.endsWith('.pdf')) {
                                     return (
-                                      <div className="relative border-2 border-gray-200 rounded-xl overflow-hidden bg-white group-hover:border-yellow-400 transition-all duration-300">
+                                      <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
                                         <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg">
                                             Click to View Full Size
@@ -5747,7 +5780,7 @@ const InvestorDashboard = () => {
                                   // Check if it's an image
                                   if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
                                     return (
-                                      <div className="relative border-2 border-gray-200 rounded-xl overflow-hidden bg-white group-hover:border-yellow-400 transition-all duration-300">
+                                      <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
                                         <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2">
                                             <Eye size={20} />

@@ -4365,7 +4365,91 @@ async updateProject(projectId, projectData) {
     }
   }
 
-  // Inside your AuthApiService or a new ProjectService.js
+  // Extend AuthApiService with Financials endpoints
+  AuthApiService.prototype.getFounderDailyFinancials = async function (projectId) {
+    try {
+      if (!projectId) throw new Error('Project ID is required');
+
+      const normalizedEndpoint = `/documents/founder/daily-financials/${projectId}`;
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      const headers = this.getAuthHeaders();
+      headers['Content-Type'] = 'application/json';
+
+      const res = await fetch(fullUrl, {
+        method: 'GET',
+        headers,
+        credentials: 'include',
+      });
+
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+      if (!res.ok) {
+        throw new Error(data.message || `Founder daily financials failed with ${res.status}`);
+      }
+      if (data.status === false) {
+        throw new Error(data.message || 'Founder daily financials failed');
+      }
+      return data;
+    } catch (error) {
+      console.error('❌ getFounderDailyFinancials failed:', error);
+      throw error;
+    }
+  };
+
+  AuthApiService.prototype.postFounderDailyFinancial = async function (payload) {
+    // payload: { date, expense, income, month, project_id }
+    try {
+      if (!payload?.project_id) throw new Error('project_id is required');
+      if (!payload?.date) throw new Error('date is required');
+
+      return await this.makeRequest('/documents/founder/financials', payload);
+    } catch (error) {
+      console.error('❌ postFounderDailyFinancial failed:', error);
+      throw error;
+    }
+  };
+
+  AuthApiService.prototype.getInvestorDocumentsAndFinancials = async function (email, projectId) {
+    try {
+      const userData = sessionStorage.getItem('user');
+      const fallbackEmail = userData ? JSON.parse(userData).email : '';
+      const queryEmail = email || fallbackEmail;
+      if (!queryEmail) throw new Error('Email is required');
+      if (!projectId) throw new Error('Project ID is required');
+
+      const normalizedEndpoint = '/documents/investor/document';
+      const params = new URLSearchParams({ email: queryEmail, project_id: projectId });
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}?${params.toString()}`;
+
+      const headers = this.getAuthHeaders();
+      headers['Content-Type'] = 'application/json';
+
+      const res = await fetch(fullUrl, {
+        method: 'GET',
+        headers,
+        credentials: 'include',
+      });
+
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+      if (!res.ok) {
+        throw new Error(data.message || `Investor documents+financials failed with ${res.status}`);
+      }
+      if (data.status === false) {
+        throw new Error(data.message || 'Investor documents+financials failed');
+      }
+      return data;
+    } catch (error) {
+      console.error('❌ getInvestorDocumentsAndFinancials failed:', error);
+      throw error;
+    }
+  };
+
 }
 
 export default new AuthApiService();
