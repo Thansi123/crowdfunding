@@ -39,19 +39,43 @@ const InvestorDashboard = () => {
       return filePath;
     }
     
-    // Get API base URL
-    const apiBaseUrl = process.env.REACT_APP_API_URL || '';
-    
-    // Remove trailing slash from base URL if present
-    const baseUrl = apiBaseUrl.endsWith('/') ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
-    
-    // Ensure path starts with /
-    const path = filePath.startsWith('/') ? filePath : `/${filePath}`;
-    
+    // Normalize the incoming path
+    let path = filePath.startsWith('/') ? filePath : `/${filePath}`;
+
+    // Heuristics: many file paths need the /api prefix to be reachable
+    const looksLikeStaticFile = /\.(pdf|jpe?g|png|webp|gif|svg|docx?|xlsx?|csv)$/i.test(path);
+    const startsInCommonDirs = /^(\/uploads|\/storage|\/documents|\/files|\/media|\/kyc|\/aml)\b/i.test(path);
+    const missingApiPrefix = !path.startsWith('/api/');
+
+    if ((looksLikeStaticFile || startsInCommonDirs) && missingApiPrefix) {
+      path = `/api${path}`;
+    }
+    // In development, return relative path so CRA proxy handles CORS
+    const isDev = process.env.NODE_ENV !== 'production';
+    if (isDev) {
+      console.log('🔗 Constructed file URL (dev relative):', { filePath, path });
+      return path; // goes through CRA proxy defined in package.json
+    }
+
+    // In production, include backend base URL
+    const backendBase = process.env.REACT_APP_BACKEND_URL || '';
+    const baseUrl = backendBase.endsWith('/') ? backendBase.slice(0, -1) : backendBase;
     const fullUrl = `${baseUrl}${path}`;
-    console.log('🔗 Constructed file URL:', { filePath, apiBaseUrl, fullUrl });
-    
+    console.log('🔗 Constructed file URL (prod absolute):', { filePath, backendBase, fullUrl });
     return fullUrl;
+  };
+
+  // Normalize absolute backend URLs to relative in development (so CRA proxy handles CORS)
+  const normalizeForDevUrl = (url) => {
+    if (!url) return url;
+    const isDev = process.env.NODE_ENV !== 'production';
+    if (!isDev) return url;
+    const backendBase = process.env.REACT_APP_BACKEND_URL || '';
+    if (backendBase && url.startsWith(backendBase)) {
+      const rest = url.slice(backendBase.length);
+      return rest.startsWith('/') ? rest : `/${rest}`;
+    }
+    return url;
   };
 
   // OTP-gated edit: helpers
@@ -322,12 +346,92 @@ const InvestorDashboard = () => {
 
   const [profilePhoto, setProfilePhoto] = useState(null);
   
-  // Bank statement modal state
+  // Bank statement modal state - UPDATED FOR PDF VIEWING
   const [bankStatementModal, setBankStatementModal] = useState({
     show: false,
     fileUrl: "",
-    fileType: "",
+    fileType: "", // 'pdf' or 'image'
   });
+  // Blob-based PDF preview (prevents auto download and supports inline view)
+  const [pdfPreview, setPdfPreview] = useState({ url: "", loading: false, error: "" });
+  // Build blob URL for PDFs to avoid forced downloads and blank iframes
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    const loadPdf = async () => {
+      if (!bankStatementModal.show || bankStatementModal.fileType !== 'pdf' || !bankStatementModal.fileUrl) {
+        // Reset when not needed
+        if (pdfPreview.url) {
+          URL.revokeObjectURL(pdfPreview.url);
+        }
+        setPdfPreview({ url: "", loading: false, error: "" });
+        return;
+      }
+      try {
+        setPdfPreview((p) => ({ ...p, loading: true, error: "" }));
+        // Build auth headers similar to AuthApiService
+        const headers = {};
+        try {
+          const apiKey = process.env.REACT_APP_X_API_KEY;
+          if (apiKey) headers['X-API-KEY'] = apiKey;
+          const userData = sessionStorage.getItem('user');
+          if (userData) {
+            const user = JSON.parse(userData);
+            if (user?.email) headers['X-User-Email'] = user.email;
+            if (user?.token) headers['Authorization'] = `Bearer ${user.token}`;
+          }
+          const debug = sessionStorage.getItem('login_response_debug');
+          if (!headers['Authorization'] && debug) {
+            try {
+              const dbg = JSON.parse(debug);
+              const token = dbg.token || dbg.access_token || dbg.auth_token;
+              if (token) headers['Authorization'] = `Bearer ${token}`;
+            } catch {}
+          }
+        } catch {}
+        const tryFetch = async (url) => fetch(url, { method: 'GET', headers, credentials: 'include', mode: 'cors' });
+        let fileUrl = bankStatementModal.fileUrl;
+        let res = await tryFetch(fileUrl);
+        if (!res.ok) {
+          // Retry by toggling /api prefix once if 404 or similar
+          const hasApi = fileUrl.includes('/api/');
+          const alt = hasApi ? fileUrl.replace('/api/', '/') : fileUrl.replace('://', '://')
+            .replace(/^(https?:\/\/[^/]+)(\/)?/, (m, origin) => `${origin}/api/`);
+          try {
+            const res2 = await tryFetch(alt);
+            if (res2.ok) {
+              res = res2;
+              fileUrl = alt;
+            }
+          } catch {}
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        // Ensure it's a PDF
+        const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+        objectUrl = URL.createObjectURL(pdfBlob);
+        if (!active) return;
+        setPdfPreview({ url: objectUrl, loading: false, error: "" });
+      } catch (err) {
+        if (!active) return;
+        setPdfPreview({ url: "", loading: false, error: err.message || 'Failed to load PDF' });
+      }
+    };
+    loadPdf();
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bankStatementModal.show, bankStatementModal.fileType, bankStatementModal.fileUrl]);
+
+  const handleCloseViewer = () => {
+    if (pdfPreview.url) {
+      try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+    }
+    setPdfPreview({ url: "", loading: false, error: "" });
+    setBankStatementModal({ show: false, fileUrl: "", fileType: "" });
+  };
   
   // Add this with your other state variables
   const [projectManagement, setProjectManagement] = useState({
@@ -4672,7 +4776,7 @@ const InvestorDashboard = () => {
                               className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-300 hover:shadow-xl transition-all duration-300 transform hover:scale-102 animate-scale-in"
                               style={{ animationDelay: `${idx * 100}ms` }}
                             >
-                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-4 gap-3">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 mb-2">
                                     <h3 className="font-bold text-xl text-gray-900">{title}</h3>
@@ -5043,18 +5147,31 @@ const InvestorDashboard = () => {
                                 {(submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl) && (
                                   <div className="mt-2">
                                     {submittedKyc.passportDocName && submittedKyc.passportDocName.toLowerCase().endsWith('.pdf') ? (
-                                      <a
-                                        href={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 hover:underline text-sm"
+                                      <div 
+                                        className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
+                                        onClick={() => setBankStatementModal({ 
+                                          show: true, 
+                                          fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, 
+                                          fileType: 'pdf' 
+                                        })}
                                       >
-                                        Open Passport Document
-                                      </a>
+                                        <div className="flex items-center gap-3">
+                                          <FileText size={24} className="text-red-500" />
+                                          <div className="flex-1">
+                                            <p className="text-sm font-medium text-gray-800">{submittedKyc.passportDocName}</p>
+                                            <p className="text-xs text-gray-500">Click to view PDF</p>
+                                          </div>
+                                          <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                        </div>
+                                      </div>
                                     ) : (
                                       <div
                                         className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                        onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, fileType: 'image' })}
+                                        onClick={() => setBankStatementModal({ 
+                                          show: true, 
+                                          fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, 
+                                          fileType: 'image' 
+                                        })}
                                       >
                                         <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
@@ -5234,18 +5351,31 @@ const InvestorDashboard = () => {
                                   {(submittedKyc.nomineeDataUrl || submittedKyc.nomineePreviewUrl) && (
                                     <div className="mt-2">
                                       {submittedKyc.nomineeIdDocName && submittedKyc.nomineeIdDocName.toLowerCase().endsWith('.pdf') ? (
-                                        <a
-                                          href={submittedKyc.nomineeDataUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-blue-600 hover:underline text-sm"
+                                        <div 
+                                          className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
+                                          onClick={() => setBankStatementModal({ 
+                                            show: true, 
+                                            fileUrl: submittedKyc.nomineeDataUrl, 
+                                            fileType: 'pdf' 
+                                          })}
                                         >
-                                          Open Nominee ID Document
-                                        </a>
+                                          <div className="flex items-center gap-3">
+                                            <FileText size={24} className="text-red-500" />
+                                            <div className="flex-1">
+                                              <p className="text-sm font-medium text-gray-800">{submittedKyc.nomineeIdDocName}</p>
+                                              <p className="text-xs text-gray-500">Click to view PDF</p>
+                                            </div>
+                                            <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                          </div>
+                                        </div>
                                       ) : (
                                         <div
                                           className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                          onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.nomineeDataUrl, fileType: 'image' })}
+                                          onClick={() => setBankStatementModal({ 
+                                            show: true, 
+                                            fileUrl: submittedKyc.nomineeDataUrl, 
+                                            fileType: 'image' 
+                                          })}
                                         >
                                           <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                             <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
@@ -5762,17 +5892,15 @@ const InvestorDashboard = () => {
                                   // Check if it's a PDF
                                   if (fileName.endsWith('.pdf')) {
                                     return (
-                                      <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
-                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
-                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg">
-                                            Click to View Full Size
+                                      <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all">
+                                        <div className="flex items-center gap-3">
+                                          <FileText size={24} className="text-red-500" />
+                                          <div className="flex-1">
+                                            <p className="text-sm font-medium text-gray-800">Bank Statement PDF</p>
+                                            <p className="text-xs text-gray-500">Click to view document</p>
                                           </div>
+                                          <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
                                         </div>
-                                        <iframe
-                                          src={fileUrl}
-                                          className="w-full h-[300px] pointer-events-none"
-                                          title="Bank Statement PDF Preview"
-                                        />
                                       </div>
                                     );
                                   }
@@ -7002,7 +7130,7 @@ const InvestorDashboard = () => {
         </div>
       )}
 
-      {/* Bank Statement Modal */}
+      {/* Bank Statement Modal - UPDATED FOR PDF VIEWING */}
       {bankStatementModal.show && (
         <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden shadow-2xl animate-scale-in">
@@ -7013,12 +7141,14 @@ const InvestorDashboard = () => {
                   <FileText className="text-white" size={24} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Bank Statement</h3>
+                  <h3 className="text-2xl font-bold text-gray-800">
+                    {bankStatementModal.fileType === 'pdf' ? 'PDF Document' : 'Document Viewer'}
+                  </h3>
                   <p className="text-sm text-gray-600">Full Size View</p>
                 </div>
               </div>
               <button
-                onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
+                onClick={handleCloseViewer}
                 className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
               >
                 <X size={28} className="text-gray-600" />
@@ -7029,23 +7159,41 @@ const InvestorDashboard = () => {
             <div className="p-6 overflow-auto max-h-[calc(95vh-120px)] bg-gray-50">
               {bankStatementModal.fileType === 'pdf' ? (
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                  <iframe
-                    src={bankStatementModal.fileUrl}
-                    className="w-full h-[75vh]"
-                    title="Bank Statement PDF Full View"
-                    onError={(e) => {
-                      console.error('❌ PDF Load Error in Modal:', e);
-                    }}
-                  />
+                  <div className="flex items-center justify-between p-4 bg-gray-100 border-b">
+                    <div className="flex items-center gap-2">
+                      <FileText className="text-red-500" size={20} />
+                      <span className="font-semibold text-gray-700">PDF Document</span>
+                    </div>
+                  
+                  </div>
+                  <div className="w-full h-[70vh]">
+                    {pdfPreview.loading ? (
+                      <div className="w-full h-full flex items-center justify-center text-gray-600">
+                        Loading document...
+                      </div>
+                    ) : pdfPreview.error ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-6">
+                        <p className="text-gray-600 mb-3">{`Unable to load PDF: ${pdfPreview.error}`}</p>
+                        <a href={bankStatementModal.fileUrl} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">Open in New Tab</a>
+                      </div>
+                    ) : (
+                      <iframe
+                        src={pdfPreview.url}
+                        className="w-full h-full border-0"
+                        title="PDF Document Viewer"
+                        onError={() => setPdfPreview((p) => ({ ...p, error: 'Render error' }))}
+                      />
+                    )}
+                  </div>
                 </div>
               ) : bankStatementModal.fileType === 'image' ? (
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden flex items-center justify-center p-4">
                   <img
                     src={bankStatementModal.fileUrl}
-                    alt="Bank Statement Full View"
+                    alt="Document Full View"
                     className="max-w-full h-auto max-h-[75vh] object-contain rounded-lg"
                     onError={(e) => {
-                      console.error('❌ Image Load Error in Modal:', e);
+                      console.error('❌ Image Load Error:', e);
                     }}
                   />
                 </div>
@@ -7060,7 +7208,7 @@ const InvestorDashboard = () => {
                     className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all duration-300 font-semibold"
                   >
                     <FileText size={20} />
-                    Open in New Tab
+                    Download
                   </a>
                 </div>
               )}
@@ -7068,23 +7216,15 @@ const InvestorDashboard = () => {
 
             {/* Modal Footer */}
             <div className="flex items-center justify-between p-6 border-t-2 border-gray-200 bg-gray-50">
-              <div className="text-sm text-gray-600">
-                <span className="font-semibold">File URL:</span> {bankStatementModal.fileUrl}
+              <div className="text-sm text-gray-600 truncate max-w-md">
+                <span className="font-semibold">File:</span> {bankStatementModal.fileUrl.split('/').pop()}
               </div>
               <div className="flex gap-3">
-                <a
-                  href={bankStatementModal.fileUrl}
-                  download
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-all duration-300 font-semibold"
-                >
-                  <FileText size={18} />
-                  Download
-                </a>
                 <button
                   onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
                   className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-all duration-300 font-semibold"
                 >
-                  Close
+                  Close Viewer
                 </button>
               </div>
             </div>
