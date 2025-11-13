@@ -564,8 +564,8 @@ function Signup() {
     if (files) {
       const file = files[0];
       if (file) {
-        if (file.size > 5 * 1024 * 1024) {
-          setErrors(prev => ({ ...prev, profilePhoto: 'File size must be less than 5MB' }));
+        if (file.size > 15 * 1024 * 1024) {
+          setErrors(prev => ({ ...prev, profilePhoto: 'File size must be less than 15MB' }));
           return;
         }
         if (!file.type.startsWith('image/')) {
@@ -1270,7 +1270,7 @@ function Signup() {
               </div>
               <div className="text-center">
                 <span className="text-white font-medium text-lg">Upload Photo</span>
-                <p className="text-gray-400 text-sm mt-2">PNG, JPG up to 5MB</p>
+                <p className="text-gray-400 text-sm mt-2">PNG, JPG up to 15MB</p>
               </div>
               <input
                 type="file"

@@ -345,11 +345,11 @@ function FounderDashboard() {
                   Total Funding
                 </p>
                 <p className="text-3xl font-bold text-gray-900">
-                  ${stats.totalFunding.toLocaleString()}
+                  AED {stats.totalFunding.toLocaleString()}
                 </p>
                 <p className="text-xs text-yellow-500 flex items-center mt-1">
                   <DollarSign size={12} className="mr-1" />
-                  +$12.5K raised
+                  +AED 12.5K raised
                 </p>
               </div>
               <div className="p-3 bg-yellow-100 rounded-xl">
@@ -484,7 +484,7 @@ function FounderDashboard() {
                           Funding Goal
                         </span>
                         <span className="font-semibold text-gray-900">
-                          $
+                          AED 
                           {parseInt(
                             project.fund_raising_amount || 0
                           ).toLocaleString()}
@@ -731,8 +731,7 @@ function FounderDashboard() {
                         </h4>
                       </div>
                       <p className="text-xl font-bold text-gray-900 mb-1">
-                        $
-                        {parseInt(
+                        AED {parseInt(
                           selectedProject.fund_raising_amount || 0
                         ).toLocaleString()}
                       </p>

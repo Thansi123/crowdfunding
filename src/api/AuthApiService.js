@@ -3879,6 +3879,48 @@ async getPublicProjectDetails(projectId) {
    * PUT /api/investor/confirm-payment (for additional investments)
    */
   /**
+   * Create Stripe Payment Intent and return client secret
+   * POST /api/investor/create-payment-intent
+   */
+  async createPaymentIntent(amount, currency = 'aed', description = '') {
+    const amt = parseFloat(amount) || 0;
+    // Send amount as decimal (e.g., 1.05) exactly as shown in the UI
+    const payload = {
+      amount: amt,
+      currency,
+      ...(description ? { description } : {}),
+    };
+    console.log('🧾 PI create payload (decimal):', payload);
+    return await this.makeRequest('/investor/create-payment-intent', payload);
+  }
+
+
+
+  // async createPaymentIntent(amount, currency = 'aed', description = '') {
+  //   const amt = parseFloat(amount) || 0;
+  //   const payload = {
+  //     amount: amt,
+  //     currency,
+  //     ...(description ? { description } : {}),
+  //   };
+  //   console.log('🧾 PI create - primary payload:', payload);
+  //   try {
+  //     return await this.makeRequest('/investor/create-payment-intent', payload);
+  //   } catch (e) {
+  //     // Retry with minor units if server failed (possible format mismatch)
+  //     const minor = Math.round(amt * 1);
+  //     const altPayload = {
+  //       amount: minor,
+  //       currency,
+  //       ...(description ? { description } : {}),
+  //       use_minor_units: true,
+  //     };
+  //     console.warn('⚠️ PI create failed, retrying with minor units:', altPayload);
+  //     return await this.makeRequest('/investor/create-payment-intent', altPayload);
+  //   }
+  // }
+
+  /**
    * Confirm payment (investment) in a project
    * POST /api/investor/confirm-payment (for initial investment)
    * PUT /api/investor/confirm-payment (for additional investments)

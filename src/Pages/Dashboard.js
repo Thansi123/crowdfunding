@@ -203,6 +203,10 @@ const InvestorDashboard = () => {
       form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
       form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
       if (nomineeForm.nomineeIdDocFile) {
+        const maxDocSize = 15 * 1024 * 1024;
+        if (nomineeForm.nomineeIdDocFile.size > maxDocSize) {
+          throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
+        }
         form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
       }
       await AuthApiService.changeNomineeDetails(form);
@@ -240,6 +244,10 @@ const InvestorDashboard = () => {
       form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
       form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
       if (nomineeForm.nomineeIdDocFile) {
+        const maxDocSize = 15 * 1024 * 1024;
+        if (nomineeForm.nomineeIdDocFile.size > maxDocSize) {
+          throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
+        }
         form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
       }
       await AuthApiService.changeNomineeDetails(form);
@@ -914,7 +922,7 @@ const InvestorDashboard = () => {
                   };
                 })
                 .filter(Boolean);
-              console.log("🔍 DEBUG - Derived from project details:", derivedFromProjects);
+              console.log("🔍 DEBUG - Final derivedFromProjects:", derivedFromProjects);
               meetingsEffective = derivedFromProjects;
             } catch (projErr) {
               console.warn("⚠️ Failed to derive meetings from project details:", projErr?.message || projErr);
@@ -1496,10 +1504,10 @@ const InvestorDashboard = () => {
         );
       }
 
-      // Validate file size (5MB limit)
-      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      // Validate file size (15MB limit)
+      const maxSize = 15 * 1024 * 1024; // 15MB in bytes
       if (file.size > maxSize) {
-        throw new Error("File size too large. Maximum size is 5MB.");
+        throw new Error("File size too large. Maximum size is 15MB.");
       }
 
       console.log("🖼️ Uploading profile photo...", file);
@@ -2149,6 +2157,14 @@ const InvestorDashboard = () => {
             "Nominee ID document must be PDF, JPG, JPEG, or WEBP format."
           );
         }
+      }
+
+      const maxDocSize = 15 * 1024 * 1024;
+      if (kycData.passportDoc && kycData.passportDoc.size > maxDocSize) {
+        throw new Error("Passport document is too large. Maximum size is 15MB.");
+      }
+      if (kycData.nomineeIdDoc && kycData.nomineeIdDoc.size > maxDocSize) {
+        throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
       }
 
       // Format dates to match API requirements
@@ -6171,17 +6187,40 @@ const InvestorDashboard = () => {
                               accept=".pdf,.jpg,.jpeg,.png,.webp"
                               className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
                               required
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                                if (!f) {
+                                  setAmlData((prev) => ({ ...prev, bankStatement: null }));
+                                  return;
+                                }
+                                const max = 15 * 1024 * 1024;
+                                const allowed = [
+                                  "application/pdf",
+                                  "image/jpeg",
+                                  "image/jpg",
+                                  "image/png",
+                                  "image/webp",
+                                ];
+                                if (f.size > max) {
+                                  setAmlStatus({ success: false, message: "Bank statement is too large. Maximum size is 15MB.", loading: false });
+                                  e.target.value = "";
+                                  return;
+                                }
+                                if (!allowed.includes(f.type)) {
+                                  setAmlStatus({ success: false, message: "Bank statement must be PDF, JPG, JPEG, PNG, or WEBP format.", loading: false });
+                                  e.target.value = "";
+                                  return;
+                                }
                                 setAmlData((prev) => ({
                                   ...prev,
-                                  bankStatement: e.target.files[0],
-                                }))
-                              }
+                                  bankStatement: f,
+                                }));
+                              }}
                             />
                             <div className="flex items-center gap-2 mt-3">
                               <FileText size={14} className="text-gray-400" />
                               <p className="text-xs text-gray-500">
-                                Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 10MB)
+                                Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 15MB)
                               </p>
                             </div>
                           </div>
@@ -7178,7 +7217,7 @@ const InvestorDashboard = () => {
                       </div>
                     ) : (
                       <iframe
-                        src={pdfPreview.url}
+                        src={pdfPreview.url || undefined}
                         className="w-full h-full border-0"
                         title="PDF Document Viewer"
                         onError={() => setPdfPreview((p) => ({ ...p, error: 'Render error' }))}

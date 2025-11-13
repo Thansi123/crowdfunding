@@ -42,7 +42,7 @@ function AdditionalSections() {
         "Fair and equal opportunity for all",
       ],
       stats: [
-        { value: "$0", label: "Upfront Fees" },
+        { value: "AED 0", label: "Upfront Fees" },
         { value: "100%", label: "Transparent" },
         { value: "0", label: "Hidden Costs" },
       ],

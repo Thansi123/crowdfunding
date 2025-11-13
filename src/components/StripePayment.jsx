@@ -9,7 +9,9 @@ import {
 import AuthApiService from "../api/AuthApiService";
 import { useState } from "react";
 
-const stripePromise = loadStripe(process.env.REACT_APP_TEST);
+const stripePromise = loadStripe(
+  process.env.REACT_APP_TEST || process.env.REACT_APP_PUBLIC_KEY
+);
 
 function PaymentForm({
   projectId,
@@ -22,6 +24,9 @@ function PaymentForm({
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const baseAmount = Number(amount) || 0;
+  const platformCharge = Number((baseAmount * 0.05).toFixed(2));
+  const totalAmount = Number((baseAmount + platformCharge).toFixed(2));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -35,69 +40,62 @@ function PaymentForm({
     try {
       const cardElement = elements.getElement(CardElement);
 
-      const { error: stripeError, paymentMethod } =
-        await stripe.createPaymentMethod({
-          type: "card",
-          card: cardElement,
-        });
+      // 1) Create PaymentIntent on backend
+      console.log("🧾 Creating PaymentIntent...", { amount: totalAmount, currency: "aed" });
+      const piResp = await AuthApiService.createPaymentIntent(totalAmount, "aed", `Investment for project ${projectId}`);
 
-      if (stripeError) {
-        setError(stripeError.message);
+      const clientSecret =
+        piResp?.client_secret || piResp?.clientSecret || piResp?.data?.client_secret;
+
+      // Debug: verify client secret shape without exposing full value
+      console.log("🧾 create-payment-intent response:", piResp);
+      console.log(
+        "🔑 clientSecret present:", !!clientSecret,
+        "has _secret_:", String(clientSecret).includes("_secret_"),
+        "prefix:", String(clientSecret).slice(0, 12)
+      );
+
+      if (!clientSecret) {
+        throw new Error("Failed to create payment. Missing client secret.");
+      }
+
+      if (!String(clientSecret).includes("_secret_")) {
+        throw new Error("Invalid client secret returned from server.");
+      }
+
+      // 2) Confirm card payment (handles 3DS/OTP automatically)
+      console.log("🔐 Confirming card payment via Stripe...");
+      const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: {
+          card: cardElement,
+        },
+      });
+
+      if (confirmError) {
+        setError(confirmError.message);
         setLoading(false);
         return;
       }
 
-      console.log("✅ Payment method created:", paymentMethod.id);
-
-      // 🔥 IMPROVED: Check investment type and handle accordingly
-      let response;
-
-      if (investmentType === "additional") {
-        // Directly use PUT for additional investments
-        console.log("🔄 Using PUT (additional investment)...");
-        response = await AuthApiService.confirmPayment(
-          {
-            projectId: projectId,
-            amount: amount,
-            sharePercentage: 0.2,
-          },
-          true
-        );
-      } else {
-        // For initial investments, try POST first, then fallback to PUT
-        try {
-          console.log("🔄 Trying POST (initial investment) first...");
-          response = await AuthApiService.confirmPaymentUnified(
-            {
-              projectId: projectId,
-              amount: amount,
-              sharePercentage: 0.2,
-            },
-            false
-          ); // POST for initial investment
-        } catch (postError) {
-          console.log("🔄 POST failed, checking if we should try PUT...");
-
-          if (
-            postError.message.includes("already exists") ||
-            postError.message.includes("Use PUT")
-          ) {
-            console.log("🔄 Switching to PUT (additional investment)...");
-            response = await AuthApiService.confirmPaymentUnified(
-              {
-                projectId: projectId,
-                amount: amount,
-                sharePercentage: 0.2,
-              },
-              true
-            ); // PUT for additional investment
-          } else {
-            throw postError;
-          }
-        }
+      if (!paymentIntent || paymentIntent.status !== "succeeded") {
+        throw new Error("Payment not completed. Please try again.");
       }
 
-      console.log("✅ Investment confirmed successfully:", response);
+      console.log("✅ Stripe payment succeeded:", paymentIntent.id);
+
+      // 3) Record investment in backend (initial vs additional)
+      let response;
+      const isAdditional = investmentType === "additional";
+      response = await AuthApiService.confirmPaymentUnified(
+        {
+          projectId: projectId,
+          amount: baseAmount,
+          sharePercentage: 0.2,
+        },
+        isAdditional
+      );
+
+      console.log("✅ Investment recorded successfully:", response);
       onSuccess(response);
     } catch (err) {
       console.error("❌ Payment error:", err);
@@ -132,19 +130,32 @@ function PaymentForm({
           }`}
         >
           <h4 className="font-semibold mb-2">Investment Details</h4>
-          <p className="text-sm">Amount: ${amount}</p>
-          <p className="text-sm">Email: {userEmail}</p>
+          <div className="text-sm flex items-center justify-between">
+            <span>Amount:</span>
+            <span className="font-medium">AED {baseAmount.toFixed(2)}</span>
+          </div>
+          <div className="text-sm flex items-center justify-between">
+            <span>Payment Gateway Charge (5%):</span>
+            <span className="font-medium text-red-600">AED {platformCharge.toFixed(2)}</span>
+          </div>
+          <div className="text-sm flex items-center justify-between">
+            <span className="font-semibold">Total:</span>
+            <span className="font-semibold">AED {totalAmount.toFixed(2)}</span>
+          </div>
           {/* <p className="text-sm font-medium">
             Type:{" "}
             {investmentType === "additional"
               ? "Add to Existing Investment"
               : "Initial Investment"}
           </p> */}
-          <p className="text-xs mt-2">
-            {investmentType === "additional"
-              ? "💡 Adding to your existing investment"
-              : "💡 The system will automatically detect the correct method"}
-          </p>
+          <div className="mt-3 text-xs flex items-start gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-yellow-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l6.518 11.598c.718 1.277-.195 2.873-1.742 2.873H3.48c-1.547 0-2.46-1.596-1.742-2.873L8.257 3.1zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clipRule="evenodd"/></svg>
+            <span>
+              {investmentType === "additional"
+                ? "Adding to your existing investment"
+                : "The system will automatically detect the correct method"}
+            </span>
+          </div>
         </div>
 
         <div className="payment-section">
@@ -170,14 +181,16 @@ function PaymentForm({
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-700 p-3 rounded-lg border border-red-200">
-            <strong>Payment Error:</strong> {error}
-            {error.includes("already have an investment") && (
-              <div className="mt-2 text-sm">
-                Please navigate to your existing investment and use the "Add
-                Funds" option.
-              </div>
-            )}
+          <div className="bg-red-50 text-red-700 p-3 rounded-lg border border-red-200 flex items-start gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mt-0.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l6.518 11.598c.718 1.277-.195 2.873-1.742 2.873H3.48c-1.547 0-2.46-1.596-1.742-2.873L8.257 3.1zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clipRule="evenodd"/></svg>
+            <div>
+              <strong>Payment Error:</strong> {error}
+              {error.includes("already have an investment") && (
+                <div className="mt-2 text-sm">
+                  Please navigate to your existing investment and use the "Add Funds" option.
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -192,16 +205,16 @@ function PaymentForm({
               Processing Payment...
             </>
           ) : investmentType === "additional" ? (
-            `Add $${amount} to Investment`
+            `Add AED ${totalAmount.toFixed(2)} to Investment`
           ) : (
-            `Pay $${amount}`
+            `Pay AED ${totalAmount.toFixed(2)}`
           )}
         </button>
 
-        <div className="bg-blue-50 p-3 rounded-lg border border-blue-200 text-xs text-blue-700">
+        {/* <div className="bg-blue-50 p-3 rounded-lg border border-blue-200 text-xs text-blue-700">
           <p className="font-semibold mb-1">Test Card: 4242 4242 4242 4242</p>
           <p>Exp: 12/34 | CVC: 123 | ZIP: Any 5 digits (will be hidden)</p>
-        </div>
+        </div> */}
       </form>
     </div>
   );

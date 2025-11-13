@@ -55,7 +55,7 @@ function OurVision() {
 
   const stats = [
     { number: "100%", label: "Halal", sublabel: "Profit Sharing" },
-    { number: "$0", label: "Zero", sublabel: "Upfront Fees" },
+    { number: "AED 0", label: "Zero", sublabel: "Upfront Fees" },
     { number: "0%", label: "No", sublabel: "Failure Rate" },
     { number: "24/7", label: "Round", sublabel: "Clock Support" }
   ];

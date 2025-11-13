@@ -34,7 +34,7 @@ const AdminPanel = () => {
   const statsData = [
     { title: 'Total Users', value: '2,847', change: '+12%', icon: <FiUsers /> },
     { title: 'Active Projects', value: '156', change: '+8%', icon: <FiFolder /> },
-    { title: 'Total Revenue', value: '$245K', change: '+23%', icon: <FiTrendingUp /> },
+    { title: 'Total Revenue', value: 'AED 245K', change: '+23%', icon: <FiTrendingUp /> },
     { title: 'Pending Tasks', value: '23', change: '-5%', icon: <FiCheckSquare /> },
   ];
 
