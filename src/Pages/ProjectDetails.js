@@ -118,14 +118,14 @@ function InvestmentModal({
               <div className="mb-6 text-center">
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                   <p className="text-2xl font-bold text-yellow-600 flex items-center justify-center gap-2">
-                    {parseInt(amount).toLocaleString()} <AEDCurrency className="w-6 h-6" />
+                    <AEDCurrency className="w-6 h-6" /> {parseInt(amount).toLocaleString()}
                   </p>
                   <p className="text-gray-600 text-sm">Investment Amount</p>
                 </div>
                 {monthlyProfit > 0 && (
                   <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
                     <p className="text-lg font-bold text-green-600 flex items-center justify-center gap-2">
-                      {monthlyProfit.toFixed(1)} <AEDCurrency className="w-5 h-5" />
+                      <AEDCurrency className="w-5 h-5" />{monthlyProfit.toFixed(1)} 
                     </p>
                     <p className="text-gray-600 text-sm">
                       Estimated Monthly Profit
@@ -193,7 +193,7 @@ function InvestmentModal({
                   <p className="flex items-center justify-between">
                     <span>Amount:</span>
                     <span className="text-yellow-600 font-semibold flex items-center gap-1">
-                      {parseInt(amount).toLocaleString()} <AEDCurrency className="w-4 h-4" />
+                       <AEDCurrency className="w-4 h-4" />{parseInt(amount).toLocaleString()}
                     </span>
                   </p>
                   <p className="flex items-center justify-between">
@@ -206,7 +206,7 @@ function InvestmentModal({
                     <p className="flex items-center justify-between">
                       <span>Monthly Profit:</span>
                       <span className="text-green-600 font-semibold flex items-center gap-1">
-                        {monthlyProfit.toFixed(1)} <AEDCurrency className="w-4 h-4" />
+                         <AEDCurrency className="w-4 h-4" />{monthlyProfit.toFixed(1)}
                       </span>
                     </p>
                   )}
@@ -587,12 +587,12 @@ function ProjectDetails() {
               Raised:{" "}
               {statusLoading ? "..." : (
                 <>
-                  {totalRaised.toLocaleString()} <AEDCurrency className="w-3 h-3" />
+                  <AEDCurrency className="w-3 h-3" /> {totalRaised.toLocaleString()} 
                 </>
               )}
             </span>
             <span className="flex items-center gap-1">
-              Goal: {goal.toLocaleString()} <AEDCurrency className="w-3 h-3" />
+              Goal: <AEDCurrency className="w-3 h-3" />  {goal.toLocaleString()}
             </span>
           </div>
 
@@ -1093,7 +1093,7 @@ function ProjectDetails() {
                           {stage.stage}
                         </span>
                         <span className="text-yellow-600 font-bold flex items-center gap-1">
-                          {parseFloat(stage.amount).toLocaleString()} <AEDCurrency className="w-4 h-4" />
+                           <AEDCurrency className="w-4 h-4" /> {parseFloat(stage.amount).toLocaleString()}
                         </span>
                       </div>
                       {stage.time_interval && (
@@ -1240,7 +1240,7 @@ function ProjectDetails() {
                           Monthly Profit:
                         </span>
                         <span className="font-bold text-green-600 text-sm flex items-center gap-1">
-                          {monthlyProfit.toFixed(1)} <AEDCurrency className="w-4 h-4" />
+                          <AEDCurrency className="w-4 h-4" /> {monthlyProfit.toFixed(1)} 
                         </span>
                       </div>
                     )}
@@ -1276,10 +1276,10 @@ function ProjectDetails() {
                             Investment Amount:
                           </span>
                           <span className="font-semibold text-gray-800 flex items-center gap-1">
+                            <AEDCurrency className="w-4 h-4" />
                             {parseFloat(
                               project.stage_data.investment_amount
                             ).toLocaleString()}{" "}
-                            <AEDCurrency className="w-4 h-4" />
                           </span>
                         </div>
                       )}
@@ -1289,7 +1289,7 @@ function ProjectDetails() {
                             Total Investment:
                           </span>
                           <span className="font-semibold text-gray-800">
-                            {project.stage_data.total_investment}
+                             <AEDCurrency className="w-2 h-2 inline-block" /> {project.stage_data.total_investment}
                           </span>
                         </div>
                       )}
@@ -1374,7 +1374,7 @@ function ProjectDetails() {
                                 Year {index + 1}
                               </span>
                               <span className="text-gray-700 font-semibold flex items-center gap-1">
-                                {profit} <AEDCurrency className="w-4 h-4 " />
+                                <AEDCurrency className="w-4 h-4 " /> {profit} 
                               </span>
                             </div>
                           ))}
@@ -1398,7 +1398,7 @@ function ProjectDetails() {
                                 {" "}
                                 <span className="font-semibold">Amount :</span>
                                 <span className="text-gray-700 font-semibold flex items-center gap-1">
-                                  {item || "Projection not specified"} <AEDCurrency className="w-4 h-4" />
+                                 <AEDCurrency className="w-4 h-4" /> {item || "Projection not specified"} 
                                 </span>
                               </div>
                             )
@@ -1415,7 +1415,7 @@ function ProjectDetails() {
                       <div className="flex justify-between">
                         <span className="text-gray-600 text-sm">Value:</span>
                         <span className="font-bold text-yellow-700 flex items-center gap-1">
-                          {parseFloat(project.share_value).toLocaleString()} <AEDCurrency className="w-4 h-4" />
+                          <AEDCurrency className="w-4 h-4" /> {parseFloat(project.share_value).toLocaleString()} 
                         </span>
                       </div>
                     </div>
@@ -1498,8 +1498,8 @@ function ProjectDetails() {
     <span className="text-gray-600">Investment:</span>
 
     <span className="font-semibold text-gray-800 flex items-center gap-1 whitespace-nowrap">
-      {investmentAmount.toLocaleString()} 
       <AEDCurrency className="w-3 h-3 inline-block" />
+       {investmentAmount.toLocaleString()} 
     </span>
   </div>
 )}
@@ -1568,7 +1568,7 @@ function ProjectDetails() {
                         Crowdfunding Amount
                       </p>
                       <p className="font-semibold text-gray-800 flex items-center gap-1">
-                        {project.crowdfunding_share_amount} <AEDCurrency className="w-4 h-4" />
+                        <AEDCurrency className="w-4 h-4" />{project.crowdfunding_share_amount} 
                       </p>
                     </div>
                   )}
