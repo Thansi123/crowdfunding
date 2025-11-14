@@ -13,9 +13,6 @@ import AedIcon from "../components/AedIcon";
 const stripePromise = loadStripe(
   process.env.REACT_APP_TEST || process.env.REACT_APP_PUBLIC_KEY
 );
-const stripePromise = loadStripe(
-  process.env.REACT_APP_TEST || process.env.REACT_APP_PUBLIC_KEY
-);
 
 function PaymentForm({
   projectId,

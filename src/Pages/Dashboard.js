@@ -6395,7 +6395,6 @@ const InvestorDashboard = () => {
               </div>
             )}
 
-            
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
