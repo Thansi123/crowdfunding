@@ -31,7 +31,7 @@ function InactivityHandler() {
       alertTimer.current = setTimeout(() => {
         handleLogout();
       }, 60 * 1000);
-    }, 1* 60 * 1000);
+    }, 5* 60 * 1000);
   };
 
   // ⏱ Countdown for alert

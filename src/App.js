@@ -68,7 +68,7 @@ function App() {
         {/* <DisableShortcuts /> */}
 
         <div className="font-sans bg-white text-gray-800  ">
-        {/* <InactivityHandler/> */}
+        <InactivityHandler/>
           <Header />
 
           <Routes>

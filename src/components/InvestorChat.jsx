@@ -360,7 +360,6 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
                   </h3>
                   <p className="text-sm text-gray-500">
                     {founderProfile?.name || 'Founder'}
-                    {founderEmail && ` (${founderEmail})`}
                   </p>
                 </div>
               </div>

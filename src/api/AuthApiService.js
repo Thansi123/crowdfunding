@@ -3729,213 +3729,51 @@ async getPublicProjectDetails(projectId) {
   // ✅ PAYMENT CONFIRMATION ENDPOINT
   // ============================
 
-  /**
-   * Confirm payment (investment) in a project
-   * POST /api/investor/confirm-payment (for initial investment)
-   * PUT /api/investor/confirm-payment (for additional investments)
-   */
-  /**
-   * Confirm payment (investment) in a project
-   * POST /api/investor/confirm-payment (for initial investment)
-   * PUT /api/investor/confirm-payment (for additional investments)
-   */
+/**
+ * Confirm payment success after 3D Secure authentication
+ * POST /api/investor/confirm-payment-success
+ */
+async createPaymentIntent(amount, currency = 'aed', description = '') {
+  }
+
+
+
+  // async createPaymentIntent(amount, currency = 'aed', description = '') {
+  //   const amt = parseFloat(amount) || 0;
+  //   const payload = {
+  //     amount: amt,
+  //     currency,
+  //     ...(description ? { description } : {}),
+  //   };
+  //   console.log('🧾 PI create - primary payload:', payload);
+  //   try {
+  //     return await this.makeRequest('/investor/create-payment-intent', payload);
+  //   } catch (e) {
+  //     // Retry with minor units if server failed (possible format mismatch)
+  //     const minor = Math.round(amt * 1);
+  //     const altPayload = {
+  //       amount: minor,
+  //       currency,
+  //       ...(description ? { description } : {}),
+  //       use_minor_units: true,
+  //     };
+  //     console.warn('⚠️ PI create failed, retrying with minor units:', altPayload);
+  //     return await this.makeRequest('/investor/create-payment-intent', altPayload);
+  //   }
+  // }
+
   /**
    * Confirm payment (investment) in a project
    * POST /api/investor/confirm-payment (for initial investment)
    * PUT /api/investor/confirm-payment (for additional investments)
    */
   async confirmPayment(paymentData, isAdditionalInvestment = false) {
-    try {
-      console.log("💰 Confirming payment...", paymentData);
-
-      // Get user email from localStorage
-      const userData = sessionStorage.getItem("user");
-      const userEmail = userData ? JSON.parse(userData).email : "";
-
-      if (!userEmail) {
-        throw new Error("User email not found. Please log in again.");
-      }
-
-      // Prepare the payload - USE ACTUAL DATA, NOT TEST DATA
-      const payload = {
-        amount: parseFloat(paymentData.amount) || 0,
-        email: userEmail,
-        project_id: paymentData.projectId,
-        share_percentage:
-          paymentData.sharePercentage ||
-          this.calculateSharePercentage(paymentData.amount),
-        status: "completed",
-      };
-
-      console.log(
-        "🔍 DEBUG - Full payload being sent:",
-        JSON.stringify(payload, null, 2)
-      );
-      console.log(
-        "🔧 Request method:",
-        isAdditionalInvestment ? "PUT" : "POST"
-      );
-
-      let response;
-
-      if (isAdditionalInvestment) {
-        // Use PUT for additional investments; if backend says no initial investment, fallback to POST
-        try {
-          response = await this.makePutRequest(
-            "/investor/confirm-payment",
-            payload
-          );
-        } catch (err) {
-          const msg = err?.message || "";
-          if (
-            msg.includes("No initial investment found") ||
-            msg.includes("use POST first") ||
-            msg.includes("Use POST")
-          ) {
-            console.warn(
-              "ℹ️ PUT rejected due to no initial investment. Retrying with POST..."
-            );
-            response = await this.makeRequest(
-              "/investor/confirm-payment",
-              payload
-            );
-          } else {
-            throw err;
-          }
-        }
-      } else {
-        // Use POST for initial investments - WITH ACTUAL PAYLOAD
-        response = await this.makeRequest("/investor/confirm-payment", payload);
-      }
-
-      console.log("✅ Payment confirmed successfully:", response);
-      return response;
-    } catch (error) {
-      console.error("❌ Payment confirmation failed:", error);
-
-      // Log the full error details
-      console.error("🔍 DEBUG - Full error object:", error);
-      console.error("🔍 DEBUG - Error message:", error.message);
-      console.error("🔍 DEBUG - Error stack:", error.stack);
-
-      // Handle the specific "use PUT" error
-      if (
-        error.message.includes("Initial investment already exists") &&
-        error.message.includes("Use PUT")
-      ) {
-        throw new Error(
-          'You already have an investment in this project. Use "Add to Existing Investment" instead.'
-        );
-      }
-
-      // Provide user-friendly error messages
-      if (
-        error.message.includes("Not logged in") ||
-        error.message.includes("invalid API key")
-      ) {
-        throw new Error("Please log in again to confirm payment.");
-      } else if (error.message.includes("User is not an investor")) {
-        throw new Error("Only investors can confirm payments.");
-      } else if (error.message.includes("Project not found")) {
-        throw new Error("Project not found. Please check the project ID.");
-      } else if (
-        error.message.includes("amount") ||
-        error.message.includes("invalid amount")
-      ) {
-        throw new Error("Please enter a valid investment amount.");
-      } else {
-        throw new Error(
-          error.message || "Failed to confirm payment. Please try again."
-        );
-      }
-    }
   }
 
   /**
    * Unified payment confirmation that handles both POST and PUT properly
    */
   async confirmPaymentUnified(paymentData, isAdditionalInvestment = false) {
-    try {
-      console.log("💰 Unified payment confirmation...", paymentData);
-
-      // Get user email from localStorage
-      const userData = sessionStorage.getItem("user");
-      const userEmail = userData ? JSON.parse(userData).email : "";
-
-      if (!userEmail) {
-        throw new Error("User email not found. Please log in again.");
-      }
-
-      // Prepare the payload
-      const payload = {
-        amount: parseFloat(paymentData.amount) || 0,
-        email: userEmail,
-        project_id: paymentData.projectId,
-        share_percentage:
-          paymentData.sharePercentage ||
-          this.calculateSharePercentage(paymentData.amount),
-        status: "completed",
-      };
-
-      const endpoint = "/investor/confirm-payment";
-      const method = isAdditionalInvestment ? "PUT" : "POST";
-
-      console.log("🔧 Making unified request:", { method, endpoint, payload });
-
-      // Use the existing makeRequest infrastructure but with different method
-      const normalizedEndpoint = endpoint.startsWith("/")
-        ? endpoint
-        : `/${endpoint}`;
-      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-
-      console.log("🔗 Full URL:", fullUrl);
-
-      // Get proper auth headers
-      const headers = this.getAuthHeaders();
-      headers["Content-Type"] = "application/json";
-
-      console.log("📋 Request Headers:", headers);
-
-      const response = await fetch(fullUrl, {
-        method: method,
-        headers: headers,
-        body: JSON.stringify(payload),
-        credentials: "include",
-      });
-
-      console.log("📡 Response Status:", response.status, response.statusText);
-
-      const responseText = await response.text();
-      console.log("📦 Raw Response:", responseText);
-
-      let responseData;
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch (parseError) {
-        console.warn("⚠️ Response is not JSON, using raw text");
-        responseData = { message: responseText, raw: responseText };
-      }
-
-      console.log("📊 Parsed Response:", responseData);
-
-      if (!response.ok) {
-        throw new Error(
-          responseData.message ||
-          responseData.error ||
-          `Request failed with status ${response.status}`
-        );
-      }
-
-      if (responseData.status === false) {
-        throw new Error(responseData.message || "Payment failed");
-      }
-
-      console.log("✅ Unified payment confirmed successfully");
-      return responseData;
-    } catch (error) {
-      console.error("❌ Unified payment confirmation failed:", error);
-      throw error;
-    }
   }
   /**
    * Calculate share percentage based on amount (you can customize this logic)

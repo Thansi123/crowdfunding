@@ -5365,6 +5365,7 @@ const InvestorDashboard = () => {
               </div>
             )}
 
+            
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
@@ -5582,6 +5583,17 @@ const InvestorDashboard = () => {
                                     const amount = document.getElementById(
                                       `investment-${project.project_id}`
                                     ).value;
+                                    // KYC gating: allow investment only after KYC is submitted
+                                    if (
+                                      investor.kycStatus !== "Verified" &&
+                                      investor.kycStatus !== "Under Review"
+                                    ) {
+                                      alert(
+                                        "Please submit your KYC before making an investment. Redirecting to KYC Update."
+                                      );
+                                      setActiveTab("kyc");
+                                      return;
+                                    }
                                     if (amount && parseFloat(amount) > 0) {
                                       setPaymentModal({
                                         show: true,
