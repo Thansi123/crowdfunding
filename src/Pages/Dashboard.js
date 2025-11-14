@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
-
 import {
   User,
   PieChart,
@@ -22,7 +21,9 @@ import {
   Users,
   BarChart3,
   Key,
+  Home,
 } from "lucide-react";
+
 import { useNavigate } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
@@ -2502,6 +2503,17 @@ const InvestorDashboard = () => {
 
               {/* Navigation */}
               <nav className="space-y-2">
+                {/* Mobile-only Home button at top */}
+                <button
+                  onClick={() => {
+                    navigate("/");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="lg:hidden w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
+                >
+                  <Home size={18} />
+                  <span className="font-medium">Home</span>
+                </button>
                 {navItems.map((item) => (
                   <button
                     key={item.id}

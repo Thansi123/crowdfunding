@@ -71,13 +71,16 @@ function Header() {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex gap-6 font-medium text-gray-700 pr-8">
-          <Link to="/" className="hover:text-yellow-600 transition">
-            Home
-          </Link>
-
-          <Link to="/projects" className="hover:text-yellow-600 transition">
-            Projects
-          </Link>
+          {!loggedIn && (
+            <>
+              <Link to="/" className="hover:text-yellow-600 transition">
+                Home
+              </Link>
+              <Link to="/projects" className="hover:text-yellow-600 transition">
+                Projects
+              </Link>
+            </>
+          )}
 
           {loggedIn ? (
             users?.role === "founder" ? (
@@ -129,13 +132,15 @@ function Header() {
           >
             Home
           </Link>
-          <Link
-            to="/projects"
-            onClick={() => setIsOpen(false)}
-            className="hover:text-yellow-600"
-          >
-            Projects
-          </Link>
+          {!loggedIn && (
+            <Link
+              to="/projects"
+              onClick={() => setIsOpen(false)}
+              className="hover:text-yellow-600"
+            >
+              Projects
+            </Link>
+          )}
           {loggedIn ? (
             users?.role === "founder" ? (
               <Link
