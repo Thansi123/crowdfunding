@@ -125,21 +125,23 @@ function Header() {
       {/* Mobile Nav */}
       {isOpen && (
         <div className="md:hidden bg-white shadow-md px-6 py-3 flex flex-col gap-4">
-          <Link
-            to="/"
-            onClick={() => setIsOpen(false)}
-            className="hover:text-yellow-600"
-          >
-            Home
-          </Link>
           {!loggedIn && (
-            <Link
-              to="/projects"
-              onClick={() => setIsOpen(false)}
-              className="hover:text-yellow-600"
-            >
-              Projects
-            </Link>
+            <>
+              <Link
+                to="/"
+                onClick={() => setIsOpen(false)}
+                className="hover:text-yellow-600"
+              >
+                Home
+              </Link>
+              <Link
+                to="/projects"
+                onClick={() => setIsOpen(false)}
+                className="hover:text-yellow-600"
+              >
+                Projects
+              </Link>
+            </>
           )}
           {loggedIn ? (
             users?.role === "founder" ? (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
+
 import {
   User,
   PieChart,
@@ -21,16 +22,15 @@ import {
   Users,
   BarChart3,
   Key,
-  Home,
 } from "lucide-react";
-
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
 import QuickStats from "./QuickStats";
 import Withdrawal from "./Withdrawal";
 import AedIcon from "../components/AedIcon";
+import logo from "../assets/logo.png";
 
 const InvestorDashboard = () => {
   const navigate = useNavigate();
@@ -2446,11 +2446,16 @@ const InvestorDashboard = () => {
       <header className="lg:hidden bg-white shadow-sm border-b border-gray-200 fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
           <div className="flex items-center space-x-3">
-            <div className="bg-yellow-500 p-2 rounded-lg">
-              <Target className="text-white" size={20} />
-            </div>
-            <h1 className="text-lg font-semibold">Investor Dashboard</h1>
+            <Link to="/" aria-label="Go to Home" className="flex items-center">
+              <img
+                src={logo}
+                alt="EternalShares logo"
+                className="w-12 h-12 sm:w-14 sm:h-16 object-contain"
+              />
+            </Link>
+            <h1 className="text-xl sm:text-2xl font-semibold">Investor Dashboard</h1>
           </div>
+
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
@@ -2503,17 +2508,6 @@ const InvestorDashboard = () => {
 
               {/* Navigation */}
               <nav className="space-y-2">
-                {/* Mobile-only Home button at top */}
-                <button
-                  onClick={() => {
-                    navigate("/");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="lg:hidden w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
-                >
-                  <Home size={18} />
-                  <span className="font-medium">Home</span>
-                </button>
                 {navItems.map((item) => (
                   <button
                     key={item.id}
