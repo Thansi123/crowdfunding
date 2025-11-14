@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import AedIcon from "../components/AedIcon";
 
 function Copyright() {
   const [visibleSections, setVisibleSections] = useState([]);
@@ -170,7 +171,24 @@ function Copyright() {
                 {section.points.map((point, pointIndex) => (
                   <li key={pointIndex} className="flex items-start text-gray-700">
                     <span className="text-purple-400 mr-3 mt-1">•</span>
-                    {point}
+                    {/\bAED\b/.test(point) ? (
+                      (() => {
+                        const parts = point.split(/AED\s*/g);
+                        return (
+                          <span className="inline-flex flex-wrap items-center gap-1">
+                            {parts.map((p, i) =>
+                              i === 0 ? (
+                                <span key={i}>{p}</span>
+                              ) : (
+                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
+                              )
+                            )}
+                          </span>
+                        );
+                      })()
+                    ) : (
+                      point
+                    )}
                   </li>
                 ))}
               </ul>

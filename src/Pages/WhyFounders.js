@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import AedIcon from "../components/AedIcon";
 
 const WhyFounders = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -334,7 +335,13 @@ const WhyFounders = () => {
                   {benefit.title}
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
-                  {benefit.description}
+                  {benefit.description.includes("100 AED") ? (
+                    <>
+                      Our <span className="inline-flex items-center"><AedIcon /> 100</span> minimum opens your project to small and large investors.
+                    </>
+                  ) : (
+                    benefit.description
+                  )}
                 </p>
 
                 {/* Hover effect line */}

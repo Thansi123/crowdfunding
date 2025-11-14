@@ -1026,6 +1026,8 @@ const InvestorDashboard = () => {
   }, [activeTab, investments]);
 
   // Fetch AML data when switching to AML tab
+  // 404 from /aml/view is treated in AuthApiService as "no AML record yet" (data: null),
+  // so we can safely fetch here without showing user-facing errors.
   useEffect(() => {
     if (activeTab !== "aml") return;
 
@@ -1650,10 +1652,10 @@ const InvestorDashboard = () => {
     }
 
     const amount = parseFloat(paymentData.amount);
-    if (isNaN(amount) || amount <= 0) {
+    if (isNaN(amount) || amount < 100) {
       setPaymentData((prev) => ({
         ...prev,
-        message: "Please enter a valid amount",
+        message: "Minimum investment amount is 100 AED. Please enter at least 100.",
         success: false,
       }));
       return;
@@ -3258,10 +3260,14 @@ const InvestorDashboard = () => {
                                             <span className="font-medium text-gray-700 text-sm">
                                               {stage.stage}
                                             </span>
-                                            <span className="font-bold text-yellow-600">
-                                              {stage.amount
-                                                ? `AED ${stage.amount}`
-                                                : "TBD"}
+                                            <span className="font-bold text-yellow-600 inline-flex items-center gap-1">
+                                              {stage.amount ? (
+                                                <>
+                                                  <AedIcon /> {stage.amount}
+                                                </>
+                                              ) : (
+                                                "TBD"
+                                              )}
                                             </span>
                                           </div>
                                           {stage.time_interval && (
@@ -4625,7 +4631,7 @@ const InvestorDashboard = () => {
                       <li>
                         • Withdrawals are processed within 3-5 business days
                       </li>
-                      <li>• Minimum withdrawal amount: AED 100</li>
+                      <li>• Minimum withdrawal amount: <span className="inline-flex items-center"><AedIcon /> 100</span></li>
                       <li>• Bank transfer fees may apply</li>
                       <li>
                         • Ensure your KYC is verified for faster processing
@@ -5907,14 +5913,52 @@ const InvestorDashboard = () => {
                             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
                               Annual Income
                             </label>
-                            <p className="text-gray-900 font-medium">{amlViewData.data.annual_income || "N/A"}</p>
+                            <p className="text-gray-900 font-medium">
+                              {amlViewData.data.annual_income
+                                ? (/\bAED\b/.test(amlViewData.data.annual_income)
+                                    ? (() => {
+                                        const parts = amlViewData.data.annual_income.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
+                                    : amlViewData.data.annual_income)
+                                : "N/A"}
+                            </p>
                           </div>
 
                           <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
                             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
                               Net Worth
                             </label>
-                            <p className="text-gray-900 font-medium">{amlViewData.data.net_worth || "N/A"}</p>
+                            <p className="text-gray-900 font-medium">
+                              {amlViewData.data.net_worth
+                                ? (/\bAED\b/.test(amlViewData.data.net_worth)
+                                    ? (() => {
+                                        const parts = amlViewData.data.net_worth.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
+                                    : amlViewData.data.net_worth)
+                                : "N/A"}
+                            </p>
                           </div>
 
                           <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md md:col-span-2">
@@ -6156,7 +6200,24 @@ const InvestorDashboard = () => {
                                 />
                                 <span className={`font-medium ${
                                   amlData.annualIncome === option ? "text-gray-900" : "text-gray-700"
-                                }`}>{option}</span>
+                                }`}>
+                                  {/\bAED\b/.test(option)
+                                    ? (() => {
+                                        const parts = option.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
+                                    : option}
+                                </span>
                               </label>
                             ))}
                           </div>
@@ -6206,7 +6267,24 @@ const InvestorDashboard = () => {
                                 />
                                 <span className={`font-medium ${
                                   amlData.netWorth === option ? "text-gray-900" : "text-gray-700"
-                                }`}>{option}</span>
+                                }`}>
+                                  {/\bAED\b/.test(option)
+                                    ? (() => {
+                                        const parts = option.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
+                                    : option}
+                                </span>
                               </label>
                             ))}
                           </div>
@@ -6265,6 +6343,11 @@ const InvestorDashboard = () => {
                                 Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 15MB)
                               </p>
                             </div>
+                            {!amlStatus.success && amlStatus.message && (
+                              <p className="mt-2 text-xs text-red-600 font-medium">
+                                {amlStatus.message}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -6455,16 +6538,16 @@ const InvestorDashboard = () => {
                                     <div className="text-xs text-blue-600">
                                       Total
                                     </div>
-                                    <div className="text-sm font-bold text-blue-900">
-                                      AED{" "}
-                                      {(
-                                        existingInvestment.initial_amount +
-                                        existingInvestment.additional_investments.reduce(
-                                          (sum, add) => sum + add.amount,
-                                          0
-                                        )
-                                      ).toLocaleString()}
-                                    </div>
+                                    <div className="text-sm font-bold text-blue-900 inline-flex items-center gap-1">
+                                  <AedIcon />
+                                  {(
+                                    existingInvestment.initial_amount +
+                                    existingInvestment.additional_investments.reduce(
+                                      (sum, add) => sum + add.amount,
+                                      0
+                                    )
+                                  ).toLocaleString()}
+                                </div>
                                   </div>
                                   <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
                                     <div className="text-xs text-blue-600">
@@ -6540,11 +6623,16 @@ const InvestorDashboard = () => {
                                       setActiveTab("kyc");
                                       return;
                                     }
-                                    if (amount && parseFloat(amount) > 0) {
+                                    const numericAmount = parseFloat(amount);
+                                    if (
+                                      amount &&
+                                      !isNaN(numericAmount) &&
+                                      numericAmount >= 100
+                                    ) {
                                       setPaymentModal({
                                         show: true,
                                         projectId: project.project_id,
-                                        amount: amount,
+                                        amount: numericAmount,
                                         projectName:
                                           project.project_name ||
                                           project.project_id,
@@ -6553,7 +6641,13 @@ const InvestorDashboard = () => {
                                           : "initial",
                                       });
                                     } else {
-                                      alert("Please enter a valid amount");
+                                      alert(
+                                        <span>
+                                          Minimum investment amount is {" "}
+                                          <span className="inline-flex items-center"><AedIcon /> 100</span>
+                                          . Please enter at least 100 to proceed.
+                                        </span>
+                                      );
                                     }
                                   }}
                                   className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
@@ -6679,8 +6773,8 @@ const InvestorDashboard = () => {
                               })}
                             </p>
                           </div>
-                          <div className="font-semibold text-blue-700">
-                            AED {item.amount.toLocaleString()}
+                          <div className="font-semibold text-blue-700 inline-flex items-center gap-1">
+                            <AedIcon /> {item.amount.toLocaleString()}
                           </div>
                         </li>
                       ))}

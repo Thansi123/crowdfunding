@@ -614,7 +614,15 @@ function Home() {
                           <feature.icon className="w-6 h-6 text-gray-600 group-hover/feature:text-yellow-600 transition-colors duration-300" />
                         </motion.div>
                         <div className="text-left flex-1">
-                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">{feature.text}</h4>
+                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">
+                            {feature.text.includes("100 AED") ? (
+                              <>
+                                Start from <span className="inline-flex items-center"><AedIcon /> 100</span>
+                              </>
+                            ) : (
+                              feature.text
+                            )}
+                          </h4>
                           <p className="text-gray-600 text-base leading-relaxed">{feature.desc}</p>
                         </div>
                       </div>

@@ -20,7 +20,7 @@ export default function AlertProvider({ children }) {
     const id = ++idRef.current;
     const toast = {
       id,
-      message: typeof message === 'string' ? message : String(message),
+      message,
       type: options.type || 'info',
       duration: options.duration ?? 3500,
     };

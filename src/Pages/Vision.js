@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import AedIcon from "../components/AedIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -222,7 +223,11 @@ function OurVision() {
                   transition={{ duration: 0.3 }}
                 >
                   <div className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">
-                    {stat.number}
+                    {stat.number === "AED 0" ? (
+                      <span className="inline-flex items-center"><AedIcon /> 0</span>
+                    ) : (
+                      stat.number
+                    )}
                   </div>
                   <div className="text-sm font-semibold text-yellow-600">
                     {stat.label}
@@ -280,7 +285,13 @@ function OurVision() {
                   </h4>
                   
                   <p className="text-yellow-100 text-base sm:text-lg">
-                    {visionData.points[activeVision].description}
+                    {visionData.points[activeVision].description.includes("AED 100") ? (
+                      <>
+                        <span className="inline-flex items-center"><AedIcon /> 100</span> investments can transform into substantial monthly income
+                      </>
+                    ) : (
+                      visionData.points[activeVision].description
+                    )}
                   </p>
                 </motion.div>
               </AnimatePresence>

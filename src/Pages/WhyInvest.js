@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import AedIcon from "../components/AedIcon";
 
 const WhyInvest = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -27,6 +28,36 @@ const WhyInvest = () => {
 
     return () => observer.disconnect();
   }, []);
+
+  // Render helper: replace occurrences like 'AED 100', '100 AED', '1.80 AED', '700 AED/mo' with JSX using AedIcon
+  const renderAedInText = (text) => {
+    if (typeof text !== "string") return text;
+    const parts = [];
+    const regex = /(AED\s*\+?[\d.,]+|\+?[\d.,]+\s*AED)(\/\w+)?/g;
+    let lastIndex = 0;
+    let match;
+    let key = 0;
+    while ((match = regex.exec(text)) !== null) {
+      const [full, main, suffix = ""] = match;
+      const start = match.index;
+      const end = regex.lastIndex;
+      if (start > lastIndex) {
+        parts.push(text.slice(lastIndex, start));
+      }
+      const value = main.replace(/AED/gi, "").trim();
+      parts.push(
+        <span key={`aed-${key++}`} className="inline-flex items-center">
+          <AedIcon /> {value}
+          {suffix}
+        </span>
+      );
+      lastIndex = end;
+    }
+    if (lastIndex < text.length) {
+      parts.push(text.slice(lastIndex));
+    }
+    return parts;
+  };
 
   const inflationData = [
     {
@@ -402,7 +433,7 @@ const WhyInvest = () => {
                       {item.title}
                     </h3>
                     <p className="text-gray-600 leading-relaxed">
-                      {item.description}
+                      {renderAedInText(item.description)}
                     </p>
                   </div>
                 </div>
@@ -457,7 +488,13 @@ const WhyInvest = () => {
                       2000
                     </span>
                     <span className="text-lg font-bold text-green-600">
-                      {product.price2000}
+                      {typeof product.price2000 === "string" && product.price2000.includes("AED") ? (
+                        <span className="inline-flex items-center">
+                          <AedIcon /> {product.price2000.replace(/AED/g, "").trim()}
+                        </span>
+                      ) : (
+                        product.price2000
+                      )}
                     </span>
                   </div>
                   <div className="flex justify-between items-center bg-red-50 rounded-lg p-3">
@@ -465,7 +502,13 @@ const WhyInvest = () => {
                       2025
                     </span>
                     <span className="text-lg font-bold text-red-600">
-                      {product.price2025}
+                      {typeof product.price2025 === "string" && product.price2025.includes("AED") ? (
+                        <span className="inline-flex items-center">
+                          <AedIcon /> {product.price2025.replace(/AED/g, "").trim()}
+                        </span>
+                      ) : (
+                        product.price2025
+                      )}
                     </span>
                   </div>
                 </div>
