@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle, Users } from "lucide-react";
 import banner from "../assets/banner-image.jpg";
 import axios from "axios";
+import AedIcon from "../components/AedIcon";
 
 function Projects() {
   const [loading, setLoading] = useState(true);
@@ -226,13 +227,13 @@ function Projects() {
                       <p className="text-gray-600 text-sm">
                         Raised:{" "}
                         <span className="font-semibold">
-                          {raised.toLocaleString()} AED
+                          <span className="inline-flex items-center"><AedIcon /> {raised.toLocaleString()}</span>
                         </span>
                       </p>
                       <p className="text-gray-600 text-sm">
                         Goal:{" "}
                         <span className="font-semibold">
-                          {goal.toLocaleString()} AED
+                          <span className="inline-flex items-center"><AedIcon /> {goal.toLocaleString()}</span>
                         </span>
                       </p>
                     </div>

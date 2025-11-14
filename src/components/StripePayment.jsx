@@ -8,6 +8,7 @@ import {
 } from "@stripe/react-stripe-js";
 import AuthApiService from "../api/AuthApiService";
 import { useState } from "react";
+import AedIcon from "../components/AedIcon";
 
 const stripePromise = loadStripe(
   process.env.REACT_APP_TEST || process.env.REACT_APP_PUBLIC_KEY
@@ -132,15 +133,15 @@ function PaymentForm({
           <h4 className="font-semibold mb-2">Investment Details</h4>
           <div className="text-sm flex items-center justify-between">
             <span>Amount:</span>
-            <span className="font-medium">AED {baseAmount.toFixed(2)}</span>
+            <span className="font-medium flex items-center"><AedIcon /> {baseAmount.toFixed(2)}</span>
           </div>
           <div className="text-sm flex items-center justify-between">
             <span>Payment Gateway Charge (5%):</span>
-            <span className="font-medium text-red-600">AED {platformCharge.toFixed(2)}</span>
+            <span className="font-medium text-red-600 flex items-center"><AedIcon /> {platformCharge.toFixed(2)}</span>
           </div>
           <div className="text-sm flex items-center justify-between">
             <span className="font-semibold">Total:</span>
-            <span className="font-semibold">AED {totalAmount.toFixed(2)}</span>
+            <span className="font-semibold flex items-center"><AedIcon /> {totalAmount.toFixed(2)}</span>
           </div>
           {/* <p className="text-sm font-medium">
             Type:{" "}
@@ -205,9 +206,13 @@ function PaymentForm({
               Processing Payment...
             </>
           ) : investmentType === "additional" ? (
-            `Add AED ${totalAmount.toFixed(2)} to Investment`
+            <>
+              Add <AedIcon className="w-4 h-4 mx-1" /> {totalAmount.toFixed(2)} to Investment
+            </>
           ) : (
-            `Pay AED ${totalAmount.toFixed(2)}`
+            <>
+              Pay <AedIcon className="w-4 h-4 mx-1" /> {totalAmount.toFixed(2)}
+            </>
           )}
         </button>
 

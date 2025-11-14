@@ -12,7 +12,6 @@ import {
   TrendingUp,
   User,
   Calendar,
-  DollarSign,
   ChevronRight,
   Search,
   Filter,
@@ -31,6 +30,7 @@ import CreateProjectModal from "./CreateProjectModal";
 import EditProjectModal from "./EditProjectModal";
 import FounderInvestorChat from "../components/FounderChat";
 import { MessageSquare } from 'lucide-react';
+import AedIcon from "../components/AedIcon";
 
 function FounderDashboard() {
   const [projects, setProjects] = useState([]);
@@ -344,16 +344,16 @@ function FounderDashboard() {
                 <p className="text-sm font-medium text-gray-600 mb-1">
                   Total Funding
                 </p>
-                <p className="text-3xl font-bold text-gray-900">
-                  AED {stats.totalFunding.toLocaleString()}
+                <p className="text-3xl font-bold text-gray-900 flex items-center">
+                  <AedIcon className="w-5 h-5 mr-1" /> {stats.totalFunding.toLocaleString()}
                 </p>
                 <p className="text-xs text-yellow-500 flex items-center mt-1">
-                  <DollarSign size={12} className="mr-1" />
-                  +AED 12.5K raised
+                
+                  +<AedIcon className="w-3 h-3 mx-1" /> 12.5K raised
                 </p>
               </div>
               <div className="p-3 bg-yellow-100 rounded-xl">
-                <DollarSign className="h-6 w-6 text-yellow-600" />
+                <AedIcon className="h-6 w-6 text-yellow-600" />
               </div>
             </div>
           </div>
@@ -483,8 +483,8 @@ function FounderDashboard() {
                         <span className="text-sm text-gray-500">
                           Funding Goal
                         </span>
-                        <span className="font-semibold text-gray-900">
-                          AED 
+                        <span className="font-semibold text-gray-900 flex items-center">
+                          <AedIcon className="w-4 h-4 mr-1" />
                           {parseInt(
                             project.fund_raising_amount || 0
                           ).toLocaleString()}
@@ -731,9 +731,9 @@ function FounderDashboard() {
                         </h4>
                       </div>
                       <p className="text-xl font-bold text-gray-900 mb-1">
-                        AED {parseInt(
+                        <span className="inline-flex items-center"><AedIcon className="w-5 h-5 mr-1" /> {parseInt(
                           selectedProject.fund_raising_amount || 0
-                        ).toLocaleString()}
+                        ).toLocaleString()}</span>
                       </p>
                       <p className="text-xs text-yellow-700">
                         Total amount needed
@@ -885,12 +885,12 @@ function FounderDashboard() {
 
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-gray-600 flex items-center">
-                          <DollarSign size={12} className="mr-1" />
+                          <AedIcon size={12} className="mr-1" />
                           Share Value
                         </span>
                         <span className="text-xs font-medium text-gray-900">
                           {selectedProject.share_value
-                            ? `$${selectedProject.share_value}`
+                            ? (<><AedIcon className="w-3 h-3 mr-1" />{selectedProject.share_value}</>)
                             : "Not set"}
                         </span>
                       </div>

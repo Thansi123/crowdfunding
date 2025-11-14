@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Users, DollarSign, Layers, TrendingUp } from "lucide-react";
+import { Users, Layers, TrendingUp } from "lucide-react";
+import AedIcon from "../components/AedIcon";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import AuthApiService from "../api/AuthApiService";
 
@@ -255,7 +256,7 @@ function PlatformStats() {
               <p className="text-sm text-gray-500">Investors</p>
             </div>
             <div>
-              <DollarSign className="text-yellow-600 mx-auto mb-2" />
+              <AedIcon className="text-yellow-600 mx-auto mb-2 w-5 h-5" />
               <p className="font-semibold text-xl">
                 {formatNumber(stats.raised)} AED
               </p>

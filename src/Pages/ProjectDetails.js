@@ -12,7 +12,6 @@ import {
   TrendingUp,
   AlertTriangle,
   Globe,
-  DollarSign,
   MapPin,
   X,
   Phone,
@@ -27,6 +26,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import AuthApiService from "../api/AuthApiService";
+import AedIcon from "../components/AedIcon";
 
 // Investment Confirmation Modal Component
 function InvestmentModal({
@@ -95,7 +95,7 @@ function InvestmentModal({
             {isSubmitted ? (
               <CheckCircle className="text-green-600" />
             ) : (
-              <DollarSign className="text-yellow-600" />
+              <AedIcon className="text-yellow-600 w-5 h-5" />
             )}
             {isSubmitted ? "Investment Saved!" : "Confirm Investment"}
           </h3>
@@ -113,14 +113,18 @@ function InvestmentModal({
               <div className="mb-6 text-center">
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                   <p className="text-2xl font-bold text-yellow-600">
-                    {parseInt(amount).toLocaleString()} AED
+                    <span className="inline-flex items-center">
+                      <AedIcon /> {parseInt(amount).toLocaleString()}
+                    </span>
                   </p>
                   <p className="text-gray-600 text-sm">Investment Amount</p>
                 </div>
                 {monthlyProfit > 0 && (
                   <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
                     <p className="text-lg font-bold text-green-600">
-                      {monthlyProfit.toFixed(1)} AED
+                      <span className="inline-flex items-center">
+                        <AedIcon /> {monthlyProfit.toFixed(1)}
+                      </span>
                     </p>
                     <p className="text-gray-600 text-sm">
                       Estimated Monthly Profit
@@ -188,7 +192,9 @@ function InvestmentModal({
                   <p>
                     Amount:{" "}
                     <span className="text-yellow-600 font-semibold">
-                      {parseInt(amount).toLocaleString()} AED
+                      <span className="inline-flex items-center">
+                        <AedIcon /> {parseInt(amount).toLocaleString()}
+                      </span>
                     </span>
                   </p>
                   <p>
@@ -201,7 +207,9 @@ function InvestmentModal({
                     <p>
                       Monthly Profit:{" "}
                       <span className="text-green-600 font-semibold">
-                        {monthlyProfit.toFixed(1)} AED
+                        <span className="inline-flex items-center">
+                          <AedIcon /> {monthlyProfit.toFixed(1)}
+                        </span>
                       </span>
                     </p>
                   )}
@@ -579,9 +587,18 @@ function ProjectDetails() {
           <div className="flex flex-col sm:flex-row justify-between mt-2 text-sm text-gray-600 gap-1">
             <span>
               Raised:{" "}
-              {statusLoading ? "..." : `${totalRaised.toLocaleString()} AED`}
+              {statusLoading ? "..." : (
+                <span className="inline-flex items-center">
+                  <AedIcon /> {totalRaised.toLocaleString()}
+                </span>
+              )}
             </span>
-            <span>Goal: {goal.toLocaleString()} AED</span>
+            <span>
+              Goal:{" "}
+              <span className="inline-flex items-center">
+                <AedIcon /> {goal.toLocaleString()}
+              </span>
+            </span>
           </div>
 
           {projectStatus?.status === true && (
@@ -1047,7 +1064,7 @@ function ProjectDetails() {
             {project.fund_breakdown && project.fund_breakdown.length > 0 && (
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <DollarSign className="text-green-600" />
+                  <AedIcon className="text-green-600 w-5 h-5" />
                   Fund Breakdown
                 </h2>
                 <div className="space-y-3">

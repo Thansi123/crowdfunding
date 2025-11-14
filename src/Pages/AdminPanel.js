@@ -2,11 +2,12 @@
 import React, { useState, useEffect } from "react";
 import { 
   FiHome, FiUsers, FiFolder, FiCheckSquare, FiFileText, 
-  FiDollarSign, FiTrendingUp, FiMessageSquare, FiImage, 
+  FiTrendingUp, FiMessageSquare, FiImage, 
   FiSettings, FiAward, FiCalendar, FiBarChart2, FiSearch, 
   FiBell, FiUser, FiMenu, FiX, FiEye, FiDownload, FiArrowUpRight,
   FiFilter, FiPlus, FiActivity, FiLogOut
 } from "react-icons/fi";
+import AedIcon from "../components/AedIcon";
 
 const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -80,7 +81,7 @@ const AdminPanel = () => {
     { id: "kyc-aml", label: "KYC & AML", icon: <FiFileText />, badge: 2 },
     { id: "documents", label: "Documents", icon: <FiFileText /> },
     { id: "profits", label: "Profit Tracker", icon: <FiTrendingUp /> },
-    { id: "investments", label: "Investments", icon: <FiDollarSign /> },
+    { id: "investments", label: "Investments", icon: <AedIcon className="w-4 h-4" /> },
     { id: "chats", label: "Chats & Feedback", icon: <FiMessageSquare /> },
     { id: "gallery", label: "Gallery", icon: <FiImage /> },
     { id: "logs", label: "Logs & Stats", icon: <FiBarChart2 /> },
@@ -157,7 +158,7 @@ const AdminPanel = () => {
       title: 'Total Amount Raised', 
       value: '8,300 AED', 
       subtitle: 'Default starting',
-      icon: <FiDollarSign />,
+      icon: <AedIcon className="w-4 h-4" />,
       color: 'yellow'
     },
     { 
@@ -402,8 +403,22 @@ const AdminPanel = () => {
                         {project.stage}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{project.amountRaising}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{project.amountRaised}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {typeof project.amountRaising === 'string' && /\bAED\b/.test(project.amountRaising)
+                        ? (() => {
+                            const cleaned = project.amountRaising.replace(/\s*AED\s*/g, '').trim();
+                            return <span className="inline-flex items-center"><AedIcon /> {cleaned}</span>;
+                          })()
+                        : project.amountRaising}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {typeof project.amountRaised === 'string' && /\bAED\b/.test(project.amountRaised)
+                        ? (() => {
+                            const cleaned = project.amountRaised.replace(/\s*AED\s*/g, '').trim();
+                            return <span className="inline-flex items-center"><AedIcon /> {cleaned}</span>;
+                          })()
+                        : project.amountRaised}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{project.investors}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -493,7 +508,16 @@ const AdminPanel = () => {
                   {stat.icon}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-1">{stat.value}</h3>
+              <h3 className="text-2xl font-bold text-gray-800 mb-1">
+                {typeof stat.value === 'string' && /\bAED\b/.test(stat.value)
+                  ? (
+                    (() => {
+                      const cleaned = stat.value.replace(/\s*AED\s*/g, '').replace(/^,|,$/g, '');
+                      return <span className="inline-flex items-center"><AedIcon /> {cleaned}</span>;
+                    })()
+                  )
+                  : stat.value}
+              </h3>
               <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
               <p className="text-gray-500 text-xs mt-1">{stat.subtitle}</p>
             </div>
@@ -567,8 +591,26 @@ const AdminPanel = () => {
                   <div>
                     <h3 className="text-lg font-semibold text-gray-800 mb-2">{project.title}</h3>
                     <div className="flex items-center space-x-4 text-sm text-gray-600">
-                      <span>Target: <strong>{project.target}</strong></span>
-                      <span>Raised: <strong>{project.raised}</strong></span>
+                      <span>
+                        Target: <strong>
+                          {typeof project.target === 'string' && /\bAED\b/.test(project.target)
+                            ? (() => {
+                                const cleaned = project.target.replace(/\s*AED\s*/g, '').trim();
+                                return <span className="inline-flex items-center"><AedIcon /> {cleaned}</span>;
+                              })()
+                            : project.target}
+                        </strong>
+                      </span>
+                      <span>
+                        Raised: <strong>
+                          {typeof project.raised === 'string' && /\bAED\b/.test(project.raised)
+                            ? (() => {
+                                const cleaned = project.raised.replace(/\s*AED\s*/g, '').trim();
+                                return <span className="inline-flex items-center"><AedIcon /> {cleaned}</span>;
+                              })()
+                            : project.raised}
+                        </strong>
+                      </span>
                       <span className={`px-2 py-1 rounded-full text-xs ${
                         project.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                       }`}>

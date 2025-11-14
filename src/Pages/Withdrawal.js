@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, DollarSign, AlertCircle, WifiOff } from "lucide-react";
+import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, Coins, AlertCircle, WifiOff } from "lucide-react";
+import AedIcon from "../components/AedIcon";
 
 export default function Withdrawal() {
   const [email, setEmail] = useState("");
@@ -496,7 +497,7 @@ export default function Withdrawal() {
         <div className="flex justify-between items-center">
           <span className="text-gray-700 font-medium">Available Balance:</span>
           <span className="text-2xl font-bold text-blue-700">
-            {isLoading.balance ? "Loading..." : `AED ${formatCurrency(availableBalance)}`}
+            {isLoading.balance ? "Loading..." : (<><AedIcon /> {formatCurrency(availableBalance)}</>)}
           </span>
         </div>
         
@@ -559,7 +560,7 @@ export default function Withdrawal() {
           <div className="mb-6">
             <label className="block text-gray-700 font-medium mb-2">Withdrawal Amount</label>
             <div className="relative">
-              <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <AedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="number"
                 step="0.01"

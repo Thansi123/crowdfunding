@@ -8,7 +8,6 @@ import {
   Shield, 
   ArrowRight,
   Target,
-  DollarSign,
   Zap,
   Sparkles,
   Gem,
@@ -25,6 +24,7 @@ import {
   Scale,
   Star
 } from "lucide-react";
+import AedIcon from "../components/AedIcon";
 
 function Home() {
   const navigate = useNavigate();
@@ -122,7 +122,7 @@ function Home() {
   ];
 
   const investorFeatures = [
-    { icon: DollarSign, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
+    { icon: AedIcon, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
     { icon: Zap, text: "Instant Halal Withdrawals", desc: "Quick and Sharia-compliance fund access" },
     { icon: BarChart3, text: "Real-time Halal Analytics", desc: "Live tracking of your Islamic portfolio" },
     { icon: Shield, text: "Sharia-Vetted Projects", desc: "Thoroughly verified Halal investment opportunities" },

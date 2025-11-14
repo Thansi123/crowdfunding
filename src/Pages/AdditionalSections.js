@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom"; // ✅ kept from remote branch
+import AedIcon from "../components/AedIcon";
 
 function AdditionalSections() {
   const [activeCard, setActiveCard] = useState(0);
@@ -198,7 +199,11 @@ function AdditionalSections() {
                     whileHover={{ scale: 1.1 }}
                   >
                     <div className="text-2xl sm:text-3xl font-bold text-gray-900">
-                      {stat.value}
+                      {typeof stat.value === 'string' && stat.value.trim().startsWith('AED') ? (
+                        <span className="inline-flex items-center"><AedIcon /> {stat.value.replace(/^AED\s*/, '')}</span>
+                      ) : (
+                        stat.value
+                      )}
                     </div>
                     <div className="text-sm sm:text-base text-gray-600 mt-1">
                       {stat.label}
@@ -284,7 +289,11 @@ function AdditionalSections() {
                 {section.stats.map((stat, statIndex) => (
                   <div key={statIndex} className="text-center">
                     <div className="text-lg sm:text-xl font-bold text-gray-900">
-                      {stat.value}
+                      {typeof stat.value === 'string' && stat.value.trim().startsWith('AED') ? (
+                        <span className="inline-flex items-center"><AedIcon /> {stat.value.replace(/^AED\s*/, '')}</span>
+                      ) : (
+                        stat.value
+                      )}
                     </div>
                     <div className="text-xs sm:text-sm text-gray-600 mt-1">
                       {stat.label}

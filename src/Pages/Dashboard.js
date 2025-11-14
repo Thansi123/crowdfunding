@@ -3,7 +3,6 @@ import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
 import {
   User,
-  DollarSign,
   PieChart,
   Video,
   TrendingUp,
@@ -28,6 +27,7 @@ import AuthApiService from "../api/AuthApiService";
 import StripePaymentWrapper from "../components/StripePayment";
 import QuickStats from "./QuickStats";
 import Withdrawal from "./Withdrawal";
+import AedIcon from "../components/AedIcon";
 
 const InvestorDashboard = () => {
   // Helper function to construct full file URLs
@@ -2270,7 +2270,10 @@ const InvestorDashboard = () => {
       }
 
       // If "Other" is selected, validate other source details
-      if (amlData.sourceOfFunds === "Other (Specify)" && !amlData.otherSourceDetails) {
+      if (
+        amlData.sourceOfFunds === "Other (Specify)" &&
+        !amlData.otherSourceDetails
+      ) {
         throw new Error("Please specify the source of funds.");
       }
 
@@ -2296,9 +2299,7 @@ const InvestorDashboard = () => {
       console.log("🔄 Submitting AML verification...", formattedAmlData);
 
       // Call the API
-      const response = await AuthApiService.submitAMLVerification(
-        formattedAmlData
-      );
+      await AuthApiService.submitAMLVerification(formattedAmlData);
 
       setAmlStatus({
         loading: false,
@@ -2306,39 +2307,45 @@ const InvestorDashboard = () => {
         success: true,
       });
 
-      alert("AML verification submitted successfully.");
-      
-      // Fetch the updated AML data
-      fetchAmlData();
+      // Refresh AML data for viewer
+      console.log("🔄 Fetching AML verification data...");
+      const amlResponse = await AuthApiService.getAMLVerification(
+        investor.email
+      );
+      console.log("✅ AML Data Response:", amlResponse);
+      setAmlViewData({
+        loading: false,
+        data: amlResponse.data || null,
+        error: "",
+      });
     } catch (error) {
       console.error("❌ AML submission error:", error);
+      const raw = error?.message || "Failed to submit AML. Please try again.";
+      const lower = raw.toLowerCase();
+      let friendly = raw;
+      if (lower.includes("request entity too large") || lower.includes("413")) {
+        friendly = "Bank statement is too large. Maximum size is 15MB.";
+      } else if (/[<][a-z!/]/i.test(raw)) {
+        friendly = "Failed to submit AML. Please try again.";
+      }
       setAmlStatus({
         loading: false,
-        message: error.message || "Failed to submit AML. Please try again.",
+        message: friendly,
         success: false,
       });
-      alert(error.message || "Failed to submit AML. Please try again.");
     }
   };
 
   const fetchAmlData = async () => {
     setAmlViewData({ loading: true, data: null, error: "" });
-
     try {
-      console.log("🔄 Fetching AML verification data...");
-      
       const response = await AuthApiService.getAMLVerification(investor.email);
-      
-      console.log("✅ AML Data Response:", response);
-      console.log("📄 Bank Statement Path:", response.data?.bank_statement_path);
-
       setAmlViewData({
         loading: false,
         data: response.data || null,
         error: "",
       });
     } catch (error) {
-      console.error("❌ Failed to fetch AML data:", error);
       setAmlViewData({
         loading: false,
         data: null,
@@ -2403,7 +2410,7 @@ const InvestorDashboard = () => {
     { id: "profile", label: "Profile", icon: User },
     { id: "overview", label: "Overview", icon: PieChart },
     { id: "portfolio", label: "Portfolio", icon: BarChart3 },
-    { id: "investments", label: "Make Investment", icon: DollarSign },
+    { id: "investments", label: "Make Investment", icon: AedIcon },
     { id: "profits", label: "Transaction History", icon: TrendingUp },
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
     { id: "meetings", label: "Meetings", icon: Video },
@@ -2870,7 +2877,11 @@ const InvestorDashboard = () => {
                                 {project.project_name || "Unnamed Project"}
                               </h3>
                               <p className="text-sm text-center text-gray-600">
-                                Target: AED {totalRaising.toLocaleString()}
+                                Target:{" "}
+                                <span className="inline-flex items-center">
+                                  <AedIcon />
+                                  {totalRaising.toLocaleString()}
+                                </span>
                               </p>
                             </div>
 
@@ -2882,7 +2893,10 @@ const InvestorDashboard = () => {
                                     Raised
                                   </div>
                                   <div className="text-sm font-bold text-green-600">
-                                    AED {totalRaised.toLocaleString()}
+                                    <span className="inline-flex items-center">
+                                      <AedIcon />
+                                      {totalRaised.toLocaleString()}
+                                    </span>
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
@@ -3023,10 +3037,7 @@ const InvestorDashboard = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
                                 <div className="flex items-center gap-2 mb-3">
-                                  <DollarSign
-                                    className="text-yellow-600"
-                                    size={20}
-                                  />
+                                  <AedIcon className="text-yellow-600 w-5 h-5" />
                                   <h4 className="font-semibold text-yellow-800">
                                     Financial Details
                                   </h4>
@@ -3036,9 +3047,8 @@ const InvestorDashboard = () => {
                                     <span className="text-gray-600">
                                       Fundraising Goal:
                                     </span>
-                                    <span className="font-semibold text-gray-800">
-                                      AED{" "}
-                                      {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
+                                    <span className="font-semibold text-gray-800 inline-flex items-center">
+                                      <AedIcon /> {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
                                         "0"}
                                     </span>
                                   </div>
@@ -3046,9 +3056,8 @@ const InvestorDashboard = () => {
                                     <span className="text-gray-600">
                                       Share Value:
                                     </span>
-                                    <span className="font-semibold text-gray-800">
-                                      AED{" "}
-                                      {projectDetails.data.project.share_value?.toLocaleString() ||
+                                    <span className="font-semibold text-gray-800 inline-flex items-center">
+                                      <AedIcon /> {projectDetails.data.project.share_value?.toLocaleString() ||
                                         "0"}
                                     </span>
                                   </div>
@@ -3127,8 +3136,8 @@ const InvestorDashboard = () => {
                               </div>
                             </div>
 
-                            {/* Lists Section - Scrollable if needed */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {/* Lists Section */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               {/* Advantages */}
                               {projectDetails.data.project.advantages &&
                                 projectDetails.data.project.advantages.length >
@@ -3143,10 +3152,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                    <ul className="space-y-2">
                                       {projectDetails.data.project.advantages.map(
                                         (advantage, index) => (
-                                          <div
+                                          <li
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3154,10 +3163,10 @@ const InvestorDashboard = () => {
                                             <span className="text-green-700 leading-relaxed">
                                               {advantage}
                                             </span>
-                                          </div>
+                                          </li>
                                         )
                                       )}
-                                    </div>
+                                    </ul>
                                   </div>
                                 )}
 
@@ -3175,10 +3184,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                    <ul className="space-y-2">
                                       {projectDetails.data.project.challenges.map(
                                         (challenge, index) => (
-                                          <div
+                                          <li
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3186,10 +3195,10 @@ const InvestorDashboard = () => {
                                             <span className="text-orange-700 leading-relaxed">
                                               {challenge}
                                             </span>
-                                          </div>
+                                          </li>
                                         )
                                       )}
-                                    </div>
+                                    </ul>
                                   </div>
                                 )}
 
@@ -3207,10 +3216,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                    <ul className="space-y-2">
                                       {projectDetails.data.project.disadvantages.map(
                                         (disadvantage, index) => (
-                                          <div
+                                          <li
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3218,10 +3227,10 @@ const InvestorDashboard = () => {
                                             <span className="text-red-700 leading-relaxed">
                                               {disadvantage}
                                             </span>
-                                          </div>
+                                          </li>
                                         )
                                       )}
-                                    </div>
+                                    </ul>
                                   </div>
                                 )}
                             </div>
@@ -3562,11 +3571,12 @@ const InvestorDashboard = () => {
                                   <td className="p-4">
                                     <div className="flex space-x-2">
                                       <button
-                                        onClick={() =>
+                                        onClick={() => {
                                           handleGetProjectDetails(
                                             investment.project_id
-                                          )
-                                        }
+                                          );
+                                          setShowProjectModal(true);
+                                        }}
                                         className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors"
                                       >
                                         Details
@@ -3677,7 +3687,7 @@ const InvestorDashboard = () => {
                             {/* Financial Information */}
                             <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
                               <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <DollarSign className="w-4 h-4 mr-2" />
+                                <AedIcon className="w-4 h-4 mr-2" />
                                 Financial Details
                               </h5>
                               <div className="space-y-2 text-sm">
@@ -3685,9 +3695,8 @@ const InvestorDashboard = () => {
                                   <span className="text-yellow-700">
                                     Fundraising Goal:
                                   </span>
-                                  <span className="font-medium text-gray-800">
-                                    AED{" "}
-                                    {projectDetails.data.project?.fund_raising_amount?.toLocaleString() ||
+                                  <span className="font-medium text-gray-800 inline-flex items-center">
+                                    <AedIcon /> {projectDetails.data.project?.fund_raising_amount?.toLocaleString() ||
                                       "0"}
                                   </span>
                                 </div>
@@ -3695,9 +3704,8 @@ const InvestorDashboard = () => {
                                   <span className="text-yellow-700">
                                     Share Value:
                                   </span>
-                                  <span className="font-medium text-gray-800">
-                                    AED{" "}
-                                    {projectDetails.data.project?.share_value?.toLocaleString() ||
+                                  <span className="font-medium text-gray-800 inline-flex items-center">
+                                    <AedIcon /> {projectDetails.data.project?.share_value?.toLocaleString() ||
                                       "0"}
                                   </span>
                                 </div>
@@ -3918,8 +3926,8 @@ const InvestorDashboard = () => {
                                       <span className="font-medium text-yellow-700">
                                         {stage.stage}
                                       </span>
-                                      <span className="font-bold text-yellow-800">
-                                        AED {stage.amount}
+                                      <span className="font-bold text-yellow-800 inline-flex items-center">
+                                        <AedIcon /> {stage.amount}
                                       </span>
                                     </div>
                                     <div className="text-xs text-gray-500">
@@ -4232,9 +4240,8 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Invested
                                     </div>
-                                    <div className="text-lg font-bold text-red-600">
-                                      AED{" "}
-                                      {Math.abs(
+                                    <div className="text-lg font-bold text-red-600 inline-flex items-center">
+                                      <AedIcon /> {Math.abs(
                                         allTransactions
                                           .filter((t) => t.amount < 0)
                                           .reduce((sum, t) => sum + t.amount, 0)
@@ -4245,9 +4252,8 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Withdrawn
                                     </div>
-                                    <div className="text-lg font-bold text-green-600">
-                                      AED{" "}
-                                      {allTransactions
+                                    <div className="text-lg font-bold text-green-600 inline-flex items-center">
+                                      <AedIcon /> {allTransactions
                                         .filter((t) => t.amount >= 0)
                                         .reduce((sum, t) => sum + t.amount, 0)
                                         .toLocaleString()}
@@ -4566,9 +4572,8 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Invested
                                     </div>
-                                    <div className="text-lg font-bold text-red-600">
-                                      AED{" "}
-                                      {Math.abs(
+                                    <div className="text-lg font-bold text-red-600 inline-flex items-center">
+                                      <AedIcon /> {Math.abs(
                                         projectTransactions
                                           .filter((t) => t.amount < 0)
                                           .reduce((sum, t) => sum + t.amount, 0)
@@ -4579,9 +4584,8 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Withdrawn
                                     </div>
-                                    <div className="text-lg font-bold text-green-600">
-                                      AED{" "}
-                                      {projectTransactions
+                                    <div className="text-lg font-bold text-green-600 inline-flex items-center">
+                                      <AedIcon /> {projectTransactions
                                         .filter((t) => t.amount >= 0)
                                         .reduce((sum, t) => sum + t.amount, 0)
                                         .toLocaleString()}
@@ -4636,10 +4640,9 @@ const InvestorDashboard = () => {
                         Available Balance
                       </div>
                       <div className="text-2xl font-bold text-green-600">
-                        AED{" "}
-                        {investments
+                        <span className="inline-flex items-center"><AedIcon /> {investments
                           .reduce((sum, inv) => sum + (inv.netProfit || 0), 0)
-                          .toLocaleString()}
+                          .toLocaleString()}</span>
                       </div>
                     </div>
 
@@ -4648,7 +4651,7 @@ const InvestorDashboard = () => {
                         Pending Withdrawals
                       </div>
                       <div className="text-2xl font-bold text-blue-600">
-                        AED 0
+                        <span className="inline-flex items-center"><AedIcon /> 0</span>
                       </div>
                     </div>
 
@@ -4805,13 +4808,6 @@ const InvestorDashboard = () => {
                                   </div>
                                   
                                   <div className="space-y-2 mt-3">
-                                    {pid && (
-                                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                                        <Target size={14} className="text-gray-400" />
-                                        <span className="font-medium">Project:</span>
-                                        <span className="text-gray-700">{pid.substring(0, 12)}...</span>
-                                      </div>
-                                    )}
                                     
                                     {when && (
                                       <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -4995,6 +4991,10 @@ const InvestorDashboard = () => {
                           const joinedAt = _jn
                             ? new Date(typeof _jn === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_jn) ? _jn + 'Z' : _jn)
                             : null;
+                          const _pid = h?.project_id || h?.projectId || h?.id;
+                          const projectsList = (dashboardData && dashboardData.data && Array.isArray(dashboardData.data.projects)) ? dashboardData.data.projects : [];
+                          const projName = projectsList.find((p) => String(p?.project_id) === String(_pid))?.project_name;
+                          const title = h?.title || h?.topic || h?.project_name || projName || 'Meeting';
                           
                           return (
                             <div 
@@ -5004,10 +5004,8 @@ const InvestorDashboard = () => {
                             >
                               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div className="flex-1 min-w-0 space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    <Target size={16} className="text-gray-400 flex-shrink-0" />
-                                    <span className="text-sm font-semibold text-gray-600">Project:</span>
-                                    <span className="text-sm text-gray-900 font-medium truncate">{h.project_id || h.projectId || '-'}</span>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <h3 className="font-bold text-lg text-gray-900 truncate">{title}</h3>
                                   </div>
                                   
                                   {joinedAt && (
@@ -5465,18 +5463,40 @@ const InvestorDashboard = () => {
                               <input
                                 type="file"
                                 accept=".pdf,.jpg,.jpeg,.webp"
-                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
                                 required
-                                onChange={(e) =>
-                                  setKycData((prev) => ({
-                                    ...prev,
-                                    passportDoc: e.target.files[0],
-                                  }))
-                                }
+                                onChange={(e) => {
+                                  const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                                  if (!f) {
+                                    setKycData((prev) => ({ ...prev, passportDoc: null }));
+                                    return;
+                                  }
+                                  const max = 15 * 1024 * 1024;
+                                  const allowedExt = ["pdf", "jpg", "jpeg", "webp"];
+                                  const ext = (f.name.split(".").pop() || "").toLowerCase();
+                                  if (f.size > max) {
+                                    const msg = "Passport document is too large. Maximum size is 15MB.";
+                                    setKycStatus({ success: false, message: msg, loading: false });
+                                    alert(msg);
+                                    e.target.value = "";
+                                    return;
+                                  }
+                                  if (!allowedExt.includes(ext)) {
+                                    const msg = "Passport document must be PDF, JPG, JPEG, or WEBP format.";
+                                    setKycStatus({ success: false, message: msg, loading: false });
+                                    alert(msg);
+                                    e.target.value = "";
+                                    return;
+                                  }
+                                  setKycData((prev) => ({ ...prev, passportDoc: f }));
+                                }}
                               />
-                              <p className="text-xs text-gray-500 mt-1">
-                                Allowed formats: PDF, JPG, JPEG, WEBP
-                              </p>
+                              <div className="flex items-center gap-2 mt-3">
+                                <FileText size={14} className="text-gray-400" />
+                                <p className="text-xs text-gray-500">
+                                  Allowed formats: PDF, JPG, JPEG, WEBP (Max 15MB)
+                                </p>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -5719,18 +5739,40 @@ const InvestorDashboard = () => {
                                 <input
                                   type="file"
                                   accept=".pdf,.jpg,.jpeg,.webp"
-                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+                                  className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
                                   required
-                                  onChange={(e) =>
-                                    setKycData((prev) => ({
-                                      ...prev,
-                                      nomineeIdDoc: e.target.files[0],
-                                    }))
-                                  }
+                                  onChange={(e) => {
+                                    const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                                    if (!f) {
+                                      setKycData((prev) => ({ ...prev, nomineeIdDoc: null }));
+                                      return;
+                                    }
+                                    const max = 15 * 1024 * 1024;
+                                    const allowedExt = ["pdf", "jpg", "jpeg", "webp"];
+                                    const ext = (f.name.split(".").pop() || "").toLowerCase();
+                                    if (f.size > max) {
+                                      const msg = "Nominee ID document is too large. Maximum size is 15MB.";
+                                      setKycStatus({ success: false, message: msg, loading: false });
+                                      alert(msg);
+                                      e.target.value = "";
+                                      return;
+                                    }
+                                    if (!allowedExt.includes(ext)) {
+                                      const msg = "Nominee ID document must be PDF, JPG, JPEG, or WEBP format.";
+                                      setKycStatus({ success: false, message: msg, loading: false });
+                                      alert(msg);
+                                      e.target.value = "";
+                                      return;
+                                    }
+                                    setKycData((prev) => ({ ...prev, nomineeIdDoc: f }));
+                                  }}
                                 />
-                                <p className="text-xs text-gray-500 mt-1">
-                                  Allowed formats: PDF, JPG, JPEG, WEBP
-                                </p>
+                                <div className="flex items-center gap-2 mt-3">
+                                  <FileText size={14} className="text-gray-400" />
+                                  <p className="text-xs text-gray-500">
+                                    Allowed formats: PDF, JPG, JPEG, WEBP (Max 15MB)
+                                  </p>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -6362,7 +6404,7 @@ const InvestorDashboard = () => {
                                   )}`}
                               </h3>
                               <p className="text-sm text-center text-blue-600">
-                                Target: AED {totalRaising.toLocaleString()}
+                                Target: <span className="inline-flex items-center"><AedIcon /> {totalRaising.toLocaleString()}</span>
                               </p>
                             </div>
 
@@ -6374,7 +6416,7 @@ const InvestorDashboard = () => {
                                     Raised
                                   </div>
                                   <div className="text-sm font-bold text-green-600">
-                                    AED {totalRaised.toLocaleString()}
+                                    <span className="inline-flex items-center"><AedIcon /> {totalRaised.toLocaleString()}</span>
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">

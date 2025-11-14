@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, TrendingUp, PieChart, Building, AlertCircle, Wifi, WifiOff } from 'lucide-react';
+import AedIcon from '../components/AedIcon';
 
 const QuickStats = ({ investments = [], refreshTrigger }) => {
   const [stats, setStats] = useState({
@@ -258,7 +259,7 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-yellow-800 font-bold text-xl">
-                  AED {stats.totalInvested.toLocaleString()}
+                  <span className="inline-flex items-center"><AedIcon /> {stats.totalInvested.toLocaleString()}</span>
                 </div>
                 <div className="text-sm text-yellow-600 flex items-center">
                   <PieChart size={14} className="mr-1" />

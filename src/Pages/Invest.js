@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import AedIcon from "../components/AedIcon";
 
 function Invest({ project }) {
   const [amount, setAmount] = useState(0);
@@ -14,8 +15,7 @@ function Invest({ project }) {
           Invest in {project?.name || "Project"}
         </h2>
         <p className="text-sm text-gray-600 mb-6">
-          Minimum 100 AED investment. Annual dividends based on shares;{" "}
-          {project?.name || "This project"} offers equity returns in 45 days.
+          Minimum <span className="inline-flex items-center"><AedIcon /> 100</span> investment. Annual dividends based on shares; {project?.name || "This project"} offers equity returns in 45 days.
         </p>
 
         {/* Investment Form */}
