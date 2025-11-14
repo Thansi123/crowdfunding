@@ -447,7 +447,7 @@ function ProjectDetails() {
   const hasValidShareholders = shareholders.length > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50 mt-16 md:mt-20">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50 mt-16 md:mt-20 mb-14 md:mb-20">
       <InvestmentModal
         isOpen={showInvestmentModal}
         onClose={() => setShowInvestmentModal(false)}
@@ -1107,61 +1107,24 @@ function ProjectDetails() {
               </div>
             )}
 
-            {(project.crowdfunding_share ||
-              project.crowdfunding_share_amount ||
-              project.profit_within_days ||
+            {(
               project.facebook_profile ||
               project.instagram_profile ||
               project.linkedin_profile ||
               project.company_website) && (
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <Building2 className="text-indigo-600" />
-                  Additional Information
+                            <Globe className="text-blue-600"  />
+                  Social Media
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {project.crowdfunding_share && (
-                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                      <p className="text-indigo-600 text-sm font-medium">
-                        Crowdfunding Share
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.crowdfunding_share} %
-                      </p>
-                    </div>
-                  )}
-
-                  {project.crowdfunding_share_amount && (
-                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                      <p className="text-indigo-600 text-sm font-medium">
-                        Crowdfunding Amount
-                      </p>
-                      <p className="font-semibold text-gray-800 flex items-center gap-1">
-                        {project.crowdfunding_share_amount} <AEDCurrency className="w-4 h-4" />
-                      </p>
-                    </div>
-                  )}
-
-                  {project.profit_within_days && (
-                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                      <p className="text-green-600 text-sm font-medium">
-                        Profit Within
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.profit_within_days} Days
-                      </p>
-                    </div>
-                  )}
-                </div>
+                
 
                 {(project.facebook_profile ||
                   project.instagram_profile ||
                   project.linkedin_profile) && (
                   <div className="mt-4">
-                    <h3 className="text-lg font-semibold mb-2 text-gray-800">
-                      Social Media
-                    </h3>
+                   
                     <div className="flex flex-wrap gap-2">
                       {project.facebook_profile && (
                         <a
@@ -1577,6 +1540,54 @@ function ProjectDetails() {
                   </div>
                 </div>
               )}
+
+               {(project.crowdfunding_share ||
+              project.crowdfunding_share_amount ||
+              project.profit_within_days ) && (
+              <div className="bg-white rounded-xl p-4 md:p-5 shadow-lg border border-gray-200">
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <Building2 className="text-indigo-600" />
+                  Additional Information
+                </h2>
+
+                <div className="grid grid-cols-1 gap-4">
+                  {project.crowdfunding_share && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Share
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.crowdfunding_share} %
+                      </p>
+                    </div>
+                  )}
+
+                  {project.crowdfunding_share_amount && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Amount
+                      </p>
+                      <p className="font-semibold text-gray-800 flex items-center gap-1">
+                        {project.crowdfunding_share_amount} <AEDCurrency className="w-4 h-4" />
+                      </p>
+                    </div>
+                  )}
+
+                  {project.profit_within_days && (
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                      <p className="text-green-600 text-sm font-medium">
+                        Profit Within
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.profit_within_days} Days
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+            
+              </div>
+            )}
           </div>
         </div>
       </div>
