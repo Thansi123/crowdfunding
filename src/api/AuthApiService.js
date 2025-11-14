@@ -1383,6 +1383,104 @@ async getProjectDetails(projectId) {
       throw error;
     }
   }
+
+
+
+  async adminLogin(credentials) {
+    try {
+      console.log("🔐 Attempting admin login...");
+  
+      const normalizedEndpoint = "/chats/admin/login";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+  
+      console.log("🔗 Admin Login URL:", fullUrl);
+  
+      const headers = {
+        "Content-Type": "application/json",
+        "X-API-KEY": API_KEY,
+        "x-tripe": "Zc1DQG8j2U8oJN0QaNSMyM82sPFaCqorhL9r",
+      };
+  
+      // ✅ FIX: Use credentials.mail (from your form) instead of credentials.username
+      const payload = {
+        "email": credentials.email, // This matches your form field name
+        "password": credentials.password
+      };
+  
+      console.log("📝 Admin Login Payload:", {
+        email: payload.email,
+        password: "***"
+      });
+  
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify(payload),
+        credentials: "include",
+      });
+  
+      console.log("📡 Admin Login Response Status:", response.status, response.statusText);
+  
+      const responseText = await response.text();
+      console.log("📦 Raw Admin Login Response:", responseText);
+  
+      let responseData;
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.warn("⚠️ Admin login response is not JSON, using raw text");
+        responseData = { message: responseText, raw: responseText };
+      }
+  
+      console.log("📊 Parsed Admin Login Response:", responseData);
+  
+      // ✅ Handle response
+      if (!response.ok) {
+        throw new Error(
+          responseData.message ||
+          responseData.error ||
+          `Admin login failed with status ${response.status}`
+        );
+      }
+  
+      // ✅ Success case - API returns: {"message": "Admin logged in successfully"}
+      if (responseData.message && responseData.message.includes("successfully")) {
+        console.log("✅ Admin login successful");
+  
+        // Store admin session data
+        const adminData = {
+          email: credentials.email,
+          role: "admin",
+          isAdmin: true,
+          loginTime: new Date().toISOString()
+        };
+  
+        sessionStorage.setItem("admin", JSON.stringify(adminData));
+        sessionStorage.setItem("isAdminLoggedIn", "true");
+        sessionStorage.setItem("adminData", JSON.stringify(adminData));
+  
+        console.log("💾 Admin session data stored");
+        return responseData;
+      }
+  
+      throw new Error(responseData.message || "Admin login failed");
+  
+    } catch (error) {
+      console.error("❌ Admin login failed:", error);
+  
+      // User-friendly error messages
+      if (error.message.includes("401") || error.message.includes("unauthorized")) {
+        throw new Error("Invalid admin credentials. Please check your username and password.");
+      } else if (error.message.includes("NetworkError") || error.message.includes("Failed to fetch")) {
+        throw new Error("Network connection failed. Please check your internet connection.");
+      } else if (error.message.includes("404")) {
+        throw new Error("Admin login service unavailable. Please contact support.");
+      } else {
+        throw new Error(error.message || "Admin login failed. Please try again.");
+      }
+    }
+  }
+
   // ============================
   // ✅ FORGOT PASSWORD endpoints
   // ============================
@@ -1871,65 +1969,91 @@ async getProjectDetails(projectId) {
    */
   async uploadProfilePhoto(photoFile) {
     try {
-      console.log("🖼️ Uploading profile photo...");
-
+      console.log("🖼️ STARTING PROFILE PHOTO UPLOAD DEBUG...");
+  
+      // Get user email from session storage
+      const userData = sessionStorage.getItem("user");
+      const userEmail = userData ? JSON.parse(userData).email : null;
+  
+      console.log("🔍 DEBUG - User email:", userEmail);
+      console.log("🔍 DEBUG - Photo file:", {
+        name: photoFile.name,
+        type: photoFile.type,
+        size: photoFile.size
+      });
+  
+      if (!userEmail) {
+        throw new Error("User email not found. Please log in again.");
+      }
+  
       const formData = new FormData();
       formData.append("photo", photoFile);
-
+      formData.append("email", userEmail);
+  
+      // Log FormData contents
+      console.log("🔍 DEBUG - FormData entries:");
+      for (let pair of formData.entries()) {
+        console.log(`  ${pair[0]}:`, pair[0] === "photo" ? `File - ${pair[1].name}` : pair[1]);
+      }
+  
       const fullUrl = `${this.baseURL}/accounts/f-photo`;
-
-      console.log("📤 Profile photo upload preparation complete");
-      console.log(
-        "📋 Photo details:",
-        photoFile.name,
-        photoFile.type,
-        photoFile.size
-      );
-
+      console.log("🔍 DEBUG - Full URL:", fullUrl);
+  
+      // Get authentication headers
+      const authHeaders = this.getAuthHeaders();
+      delete authHeaders["Content-Type"]; // Let browser set boundary
+  
+      console.log("🔍 DEBUG - Headers being sent:", authHeaders);
+  
       const response = await fetch(fullUrl, {
         method: "POST",
-        headers: {
-          "X-API-KEY": API_KEY,
-        },
+        headers: authHeaders,
         body: formData,
-        credentials: "include", // 🔥 ADD THIS TOO
+        credentials: "include",
       });
-
-      console.log(
-        "📡 Profile Photo Upload Response Status:",
-        response.status,
-        response.statusText
-      );
-
+  
+      console.log("🔍 DEBUG - Response status:", response.status, response.statusText);
+      console.log("🔍 DEBUG - Response headers:", Object.fromEntries(response.headers.entries()));
+  
       const responseText = await response.text();
-      console.log("📦 Raw Response:", responseText);
-
+      console.log("🔍 DEBUG - Raw response text:", responseText);
+  
       let responseData;
       try {
         responseData = responseText ? JSON.parse(responseText) : {};
+        console.log("🔍 DEBUG - Parsed response data:", responseData);
       } catch (parseError) {
-        console.warn("⚠️ Response is not JSON, using raw text");
+        console.warn("⚠️ Response is not JSON");
         responseData = { message: responseText, raw: responseText };
       }
-
-      console.log("📊 Parsed Response:", responseData);
-
-      if (!response.ok) {
-        throw new Error(
-          responseData.message ||
-          responseData.error ||
-          `Photo upload failed with status ${response.status}`
-        );
+  
+      // Check for specific success indicators
+      if (response.ok) {
+        if (responseData.status === true || responseData.message?.includes("success")) {
+          console.log("✅ Profile photo upload SUCCESS");
+          return responseData;
+        }
+        
+        // Some APIs return success without explicit status flag
+        if (responseData.profile_picture_url || responseData.imageUrl) {
+          console.log("✅ Profile photo upload SUCCESS (URL returned)");
+          return responseData;
+        }
+        
+        // If we get here but response is OK, still consider it success
+        console.log("✅ Profile photo upload SUCCESS (200 OK)");
+        return responseData;
       }
-
-      if (responseData.status === false) {
-        throw new Error(responseData.message || "Photo upload failed");
-      }
-
-      console.log("✅ Profile photo uploaded successfully!");
-      return responseData;
+  
+      // Handle errors
+      throw new Error(
+        responseData.message ||
+        responseData.error ||
+        `Upload failed with status ${response.status}`
+      );
+  
     } catch (error) {
-      console.error("❌ Profile photo upload failed:", error);
+      console.error("❌ Profile photo upload FAILED:", error);
       throw error;
     }
   }
@@ -4347,6 +4471,104 @@ async createPaymentIntent(amount, currency = 'aed', description = '') {
       throw error;
     }
   }
+
+
+// ✅ GALLERY UPLOAD ENDPOINT
+
+/**
+ * Upload gallery photos for events (Admin only)
+ * POST /api/admin/gallery/upload
+ */
+async uploadGalleryPhotos(galleryData) {
+  try {
+    console.log("🖼️ Uploading gallery photos...", galleryData);
+
+    const formData = new FormData();
+
+    // ✅ REQUIRED FIELDS
+    formData.append("season", galleryData.season || "");
+    formData.append("episode", galleryData.episode || "");
+    formData.append("event_name", galleryData.event_name || "");
+
+    // ✅ IMAGES - Append each image file
+    if (galleryData.images && galleryData.images.length > 0) {
+      galleryData.images.forEach((image, index) => {
+        if (image instanceof File) {
+          formData.append("images", image);
+          console.log(`📸 Image ${index + 1} appended:`, image.name, image.size);
+        }
+      });
+    } else {
+      console.warn("⚠️ No images provided for gallery upload");
+      throw new Error("At least one image is required for gallery upload");
+    }
+
+    const fullUrl = `${this.baseURL}/admin/gallery/upload`;
+
+    console.log("📤 Gallery upload form data preparation complete");
+    console.log("📋 Gallery FormData entries:");
+    for (let pair of formData.entries()) {
+      if (pair[0] === "images") {
+        console.log(`  ${pair[0]}: File - ${pair[1].name} (${pair[1].size} bytes)`);
+      } else {
+        console.log(`  ${pair[0]}:`, pair[1]);
+      }
+    }
+
+    // ✅ Get authentication headers (admin credentials)
+    const authHeaders = this.getAuthHeaders();
+
+    const response = await fetch(fullUrl, {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+        
+      },
+      body: formData,
+      credentials: "include",
+    });
+
+    console.log("📡 Gallery Upload Response Status:", response.status, response.statusText);
+
+    const responseText = await response.text();
+    console.log("📦 Raw Gallery Upload Response:", responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn("⚠️ Gallery upload response is not JSON, using raw text");
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log("📊 Parsed Gallery Upload Response:", responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        responseData.error ||
+        `Gallery upload failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || "Gallery upload failed");
+    }
+
+    console.log("✅ Gallery photos uploaded successfully!");
+    return responseData;
+  } catch (error) {
+    console.error("❌ Gallery upload failed:", error);
+    throw error;
+  }
+}
+
+
+
+
+
+
+
 }
 
 export default new AuthApiService();

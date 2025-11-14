@@ -271,18 +271,21 @@ function Home() {
         }}
       />
 
-      <section className="relative flex flex-col items-center justify-center px-6 sm:pt-16 pt-12 md:pt-20 lg:pt-24 pb-12 min-h-screen">
+      {/* Add safe area for mobile */}
+      <div className="safe-area-top"></div>
+
+      <section className="relative flex flex-col items-center justify-center px-6 pt-40 sm:pt-24 md:pt-28 lg:pt-32 pb-12 min-h-screen">
         
         {/* Header Section */}
         <motion.div
-          className="relative z-20 max-w-4xl mx-auto text-center"
+          className="relative z-20 max-w-4xl mx-auto text-center w-full"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Golden Badge with Subtle Sparkle */}
+          {/* Golden Badge with Proper Mobile Spacing - Moved further down */}
           <motion.div
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-6 py-3 rounded-full mb-12 shadow-lg border border-yellow-500/40 relative overflow-hidden"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-4 sm:px-6 py-3 rounded-full mb-12 sm:mb-16 lg:mb-20 mt-8 sm:mt-0 shadow-lg border border-yellow-500/40 relative overflow-hidden"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
@@ -298,31 +301,33 @@ function Home() {
               whileHover={{ x: "100%" }}
               transition={{ duration: 0.8 }}
             />
-            <Gem className="w-5 h-5 relative z-10" />
-            <span className="font-bold text-sm tracking-wider relative z-10">100% HALAL CROWDFUNDING PLATFORM</span>
-            <Sparkles className="w-4 h-4 relative z-10" />
+            <Gem className="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />
+            <span className="font-bold text-xs sm:text-sm tracking-wider relative z-10 whitespace-nowrap">
+              100% HALAL CROWDFUNDING PLATFORM
+            </span>
+            <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 relative z-10" />
           </motion.div>
 
           {/* Main Heading */}
           <motion.div
-            className="mb-6"
+            className="mb-6 px-4"
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.8 }}
           >
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
               <span className="bg-gradient-to-r from-gray-900 via-gray-800 to-yellow-600 bg-clip-text text-transparent">
-              Connect Capital with
+                Connect Capital with
               </span>
               <span className="text-gray-900 mx-2"> </span>
               <span className="bg-gradient-to-r from-yellow-600 to-gray-900 bg-clip-text text-transparent">
-                    Innovation
+                Innovation
               </span>
             </h1>
           </motion.div>
 
           <motion.p
-            className="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed"
+            className="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed px-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 1, delay: 0.3 }}
@@ -698,6 +703,19 @@ function Home() {
           </motion.div>
         </motion.div>
       </section>
+
+      {/* Add CSS for safe areas */}
+      <style jsx>{`
+        .safe-area-top {
+          height: env(safe-area-inset-top, 0px);
+          background: transparent;
+        }
+        @media (max-width: 640px) {
+          .safe-area-top {
+            height: 2rem;
+          }
+        }
+      `}</style>
     </div>
   );
 }
