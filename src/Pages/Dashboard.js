@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
+
 import {
   User,
   PieChart,
@@ -22,6 +23,7 @@ import {
   BarChart3,
   Key,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
@@ -30,6 +32,7 @@ import Withdrawal from "./Withdrawal";
 import AedIcon from "../components/AedIcon";
 
 const InvestorDashboard = () => {
+  const navigate = useNavigate();
   // Helper function to construct full file URLs
   const getFileUrl = (filePath) => {
     if (!filePath) return null;
@@ -2412,6 +2415,7 @@ const InvestorDashboard = () => {
     { id: "profile", label: "Profile", icon: User },
     { id: "overview", label: "Overview", icon: PieChart },
     { id: "portfolio", label: "Portfolio", icon: BarChart3 },
+    { id: "projects_link", label: "Projects", icon: Building, route: "/projects" },
     { id: "investments", label: "Make Investment", icon: AedIcon },
     { id: "profits", label: "Transaction History", icon: TrendingUp },
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
@@ -2502,6 +2506,11 @@ const InvestorDashboard = () => {
                   <button
                     key={item.id}
                     onClick={() => {
+                      if (item.route) {
+                        navigate(item.route);
+                        setMobileMenuOpen(false);
+                        return;
+                      }
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
