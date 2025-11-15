@@ -37,7 +37,7 @@ const InvestorDashboard = () => {
   // Helper function to construct full file URLs
   const getFileUrl = (filePath) => {
     if (!filePath) return null;
-    
+
     // If already a full URL, return as-is
     if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
       return filePath;
@@ -288,11 +288,20 @@ const InvestorDashboard = () => {
       }
     });
 
+
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [photoPosition, setPhotoPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [photoScale, setPhotoScale] = useState(1);
+  const [photoRotation, setPhotoRotation] = useState(0);
+
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [historyModal, setHistoryModal] = useState({ show: false, data: [] });
+
   // Add this with your other state variables (around line 100)
   const [feedbackModal, setFeedbackModal] = useState({
     show: false,
@@ -613,7 +622,7 @@ const InvestorDashboard = () => {
       const nomineeDataUrl = rawNomineeUrl ? getFileUrl(rawNomineeUrl) : null;
       const deriveNameFromUrl = (url) => {
         if (!url) return null;
-        try { const u = url.split('?')[0]; return u.substring(u.lastIndexOf('/')+1) || null; } catch { return null; }
+        try { const u = url.split('?')[0]; return u.substring(u.lastIndexOf('/') + 1) || null; } catch { return null; }
       };
       const snapshot = {
         email: k.email || email || investor.email,
@@ -654,7 +663,7 @@ const InvestorDashboard = () => {
       }
 
       if (k.kyc_status) {
-        setInvestor((prev)=>({
+        setInvestor((prev) => ({
           ...prev,
           kycStatus: serverStatus === 'verified' ? 'Verified' : serverStatus === 'submitted' ? 'Under Review' : 'Not Submitted'
         }));
@@ -860,10 +869,10 @@ const InvestorDashboard = () => {
             const arr = Array.isArray(r.meetings)
               ? r.meetings
               : Array.isArray(r.history)
-              ? r.history
-              : Array.isArray(r.data)
-              ? r.data
-              : [];
+                ? r.history
+                : Array.isArray(r.data)
+                  ? r.data
+                  : [];
             all.push(...arr);
           });
 
@@ -1151,7 +1160,6 @@ const InvestorDashboard = () => {
   };
 
   const fetchUserProfile = async () => {
-    // ✅ FIX: Get email from logged-in user, not hardcoded
     const userData = sessionStorage.getItem("user");
     const userEmail = userData ? JSON.parse(userData).email : null;
 
@@ -1168,49 +1176,46 @@ const InvestorDashboard = () => {
       console.log("🔄 Fetching user profile for:", userEmail);
 
       const response = await AuthApiService.getProfileByEmail(userEmail);
-
       console.log("✅ Profile API response:", response);
 
-      if (response) {
+      if (response && response.data) {
         setProfileData(response);
 
-        if (response.data) {
-          const profilePicture = response.data.profile_picture_url;
+        const profilePicture = response.data.profile_picture_url;
+        let fullProfilePicture = null;
 
-          const fullProfilePicture =
-            profilePicture && profilePicture.startsWith("/")
-              ? `${process.env.REACT_APP_BACKEND_URL}${profilePicture}`
-              : profilePicture;
-
-          setInvestor((prev) => ({
-            ...prev,
-            name: response.data.full_name || prev.name,
-            email: response.data.email || userEmail,
-            phone: response.data.mobile
-              ? `+${response.data.country_phone_code} ${response.data.mobile}`
-              : prev.phone,
-            profilePicture: fullProfilePicture || prev.profilePicture,
-          }));
+        if (profilePicture) {
+          // Handle both full URLs and relative paths
+          if (profilePicture.startsWith('http')) {
+            fullProfilePicture = `${profilePicture}?t=${new Date().getTime()}`;
+          } else {
+            const baseUrl = process.env.REACT_APP_BACKEND_URL?.replace(/\/$/, '');
+            const cleanPath = profilePicture.startsWith('/') ? profilePicture.substring(1) : profilePicture;
+            fullProfilePicture = `${baseUrl}/${cleanPath}?t=${new Date().getTime()}`;
+          }
         }
 
-        setProfileError("");
-      } else {
-        throw new Error("Empty response from server");
+        console.log("🖼️ Final profile picture URL:", fullProfilePicture);
+
+        setInvestor((prev) => ({
+          ...prev,
+          name: response.data.full_name || prev.name,
+          email: response.data.email || userEmail,
+          phone: response.data.mobile
+            ? `+${response.data.country_phone_code} ${response.data.mobile}`
+            : prev.phone,
+          profilePicture: fullProfilePicture || prev.profilePicture,
+        }));
       }
+
+      setProfileError("");
     } catch (error) {
       console.error("❌ Error fetching profile:", error);
       setProfileError(error.message);
-
-      if (error.message.includes("No user found with email:")) {
-        setProfileError("Profile not found");
-      } else {
-        alert(`Profile loading failed: ${error.message}`);
-      }
     } finally {
       setProfileLoading(false);
     }
   };
-
   // Add these functions with your other handler methods
 
   /**
@@ -1267,7 +1272,7 @@ const InvestorDashboard = () => {
       if (!response.ok) {
         throw new Error(
           responseData.message ||
-            `Request failed with status ${response.status}`
+          `Request failed with status ${response.status}`
         );
       }
 
@@ -1342,7 +1347,7 @@ const InvestorDashboard = () => {
       if (!response.ok) {
         throw new Error(
           responseData.message ||
-            `Request failed with status ${response.status}`
+          `Request failed with status ${response.status}`
         );
       }
 
@@ -1435,9 +1440,8 @@ const InvestorDashboard = () => {
 
           return {
             id: investment.project_id || `project-${index}`,
-            projectName: `Project ${
-              investment.project_id?.substring(0, 8) || "Unknown"
-            }`,
+            projectName: `Project ${investment.project_id?.substring(0, 8) || "Unknown"
+              }`,
             amount: totalAmount, // Total invested amount
             date:
               investment.initial_date || new Date().toISOString().split("T")[0],
@@ -1491,8 +1495,7 @@ const InvestorDashboard = () => {
   };
 
   const handleProfilePhotoUpload = async (file) => {
-    // 🔥 ADD THIS DEBUG AT THE START OF THE FUNCTION
-
+    console.log("🔄 STARTING PHOTO UPLOAD PROCESS...");
     setProfileStatus("uploading");
 
     try {
@@ -1527,46 +1530,37 @@ const InvestorDashboard = () => {
 
       console.log("✅ Profile photo uploaded successfully:", response);
 
-      // Update with the actual URL from API response if available
-      if (response.profile_picture_url) {
-        setInvestor((prev) => ({
-          ...prev,
-          profilePicture: response.profile_picture_url,
-        }));
-        setProfileStatus("Photo uploaded successfully!");
-        alert("Profile photo updated successfully!");
-      } else {
-        setProfileStatus("Photo uploaded successfully!");
-        alert("Profile photo updated successfully!");
-      }
+      // Update state with the correct URL
+      setInvestor((prev) => ({
+        ...prev,
+        profilePicture: finalProfilePictureUrl,
+      }));
 
-      // Clear status after 5 seconds
+      // Clean up preview URL
+      URL.revokeObjectURL(previewUrl);
+
+      setProfileStatus("Photo uploaded successfully!");
+
+      // Force refresh profile data from server
+      await fetchUserProfile();
+
+      // Clear adjustment states
+      setProfilePhoto(null);
+      setPhotoScale(1);
+      setPhotoRotation(0);
+      setPhotoPosition({ x: 0, y: 0 });
+
+      // Clear status
       setTimeout(() => {
         setProfileStatus("");
       }, 5000);
+
     } catch (error) {
-      console.error("❌ Profile photo upload failed:", error);
-
-      // Remove the preview if upload failed
-      setInvestor((prev) => ({ ...prev, profilePicture: null }));
-
-      let errorMessage = error.message;
-      if (
-        error.message.includes("Invalid file") ||
-        error.message.includes("Bad extension")
-      ) {
-        errorMessage =
-          "Invalid file type. Allowed formats: JPEG, JPG, PNG, WEBP, PDF";
-      } else if (
-        error.message.includes("NetworkError") ||
-        error.message.includes("Failed to fetch")
-      ) {
-        errorMessage =
-          "Network connection failed. Please check your internet connection.";
-      }
-
-      setProfileStatus(`Error: ${errorMessage}`);
-      alert(`Upload failed: ${errorMessage}`);
+      console.error("❌ UPLOAD FAILED:", error);
+      // Revert to server state on error
+      fetchUserProfile();
+      setProfileStatus(`Error: ${error.message}`);
+      alert(`Upload failed: ${error.message}`);
     }
   };
 
@@ -1684,9 +1678,8 @@ const InvestorDashboard = () => {
       setPaymentData((prev) => ({
         ...prev,
         loading: false,
-        message: `Payment ${
-          investmentType === "initial" ? "confirmed" : "added"
-        } successfully!`,
+        message: `Payment ${investmentType === "initial" ? "confirmed" : "added"
+          } successfully!`,
         success: true,
         projectId: "",
         amount: "",
@@ -1795,7 +1788,7 @@ const InvestorDashboard = () => {
       try {
         const hist = await AuthApiService.getInvestorMeetingHistory();
         setMeetingHistory({ loading: false, data: hist, error: "", lastUpdated: new Date() });
-      } catch {}
+      } catch { }
     } catch (error) {
       console.error("❌ Failed to record meeting join:", error);
 
@@ -2469,9 +2462,8 @@ const InvestorDashboard = () => {
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
           <div
-            className={`lg:w-64 space-y-6 transition-all duration-300 ${
-              mobileMenuOpen ? "block" : "hidden lg:block"
-            }`}
+            className={`lg:w-64 space-y-6 transition-all duration-300 ${mobileMenuOpen ? "block" : "hidden lg:block"
+              }`}
           >
             {/* Profile Card */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 animate-fade-in">
@@ -2483,16 +2475,20 @@ const InvestorDashboard = () => {
                       alt="Profile"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        // Fallback to initials if image fails to load
+                        console.error("❌ Profile image failed to load:", investor.profilePicture);
+                        // Fallback to initials
                         e.target.style.display = "none";
+                        // Remove the broken image URL from state
+                        setInvestor(prev => ({ ...prev, profilePicture: null }));
                       }}
+                      onLoad={() => {
+                        console.log("✅ Profile image loaded successfully");
+                      }}
+                      key={investor.profilePicture + Date.now()} // Force re-render when URL changes
                     />
                   ) : (
                     <span className="text-white text-xl font-bold">
-                      {investor.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
+                      {investor.name.split(" ").map((n) => n[0]).join("")}
                     </span>
                   )}
                 </div>
@@ -2515,11 +2511,10 @@ const InvestorDashboard = () => {
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${
-                      activeTab === item.id
-                        ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
-                    }`}
+                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${activeTab === item.id
+                      ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
+                      }`}
                   >
                     <item.icon size={18} />
                     <span className="font-medium">{item.label}</span>
@@ -2595,26 +2590,30 @@ const InvestorDashboard = () => {
                       {/* Profile Picture */}
                       <div className="flex justify-center mb-6">
                         <div className="w-32 h-32 bg-yellow-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
-                          {profileData.data.profile_picture_url ? (
+                          {investor.profilePicture ? (
                             <img
-                              src={`${process.env.REACT_APP_BACKEND_URL}${profileData.data.profile_picture_url}`}
+                              src={investor.profilePicture}
                               alt="Profile"
                               className="w-full h-full object-cover"
                               onError={(e) => {
+                                console.error("❌ Profile image failed to load:", investor.profilePicture);
+                                // Fallback to initials
                                 e.target.style.display = "none";
+                                // Remove the broken image URL from state
+                                setInvestor(prev => ({ ...prev, profilePicture: null }));
                               }}
+                              onLoad={() => {
+                                console.log("✅ Profile image loaded successfully");
+                              }}
+                              key={investor.profilePicture + Date.now()} // Force re-render when URL changes
                             />
                           ) : (
                             <span className="text-white text-3xl font-bold">
-                              {profileData.data.full_name
-                                ?.split(" ")
-                                .map((n) => n[0])
-                                .join("") || "U"}
+                              {investor.name.split(" ").map((n) => n[0]).join("")}
                             </span>
                           )}
                         </div>
                       </div>
-
                       {/* Profile Details Grid */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
@@ -2705,8 +2704,8 @@ const InvestorDashboard = () => {
                           <p className="text-gray-800 font-semibold">
                             {profileData.data.last_login
                               ? new Date(
-                                  profileData.data.last_login
-                                ).toLocaleString()
+                                profileData.data.last_login
+                              ).toLocaleString()
                               : "Not available"}
                           </p>
                         </div>
@@ -2740,11 +2739,10 @@ const InvestorDashboard = () => {
                                 Days Until Expiry
                               </label>
                               <p
-                                className={`font-semibold ${
-                                  profileData.data.passport_expiring_in < 180
-                                    ? "text-red-600"
-                                    : "text-green-600"
-                                }`}
+                                className={`font-semibold ${profileData.data.passport_expiring_in < 180
+                                  ? "text-red-600"
+                                  : "text-green-600"
+                                  }`}
                               >
                                 {profileData.data.passport_expiring_in} days
                               </p>
@@ -2759,12 +2757,12 @@ const InvestorDashboard = () => {
                         <p className="text-lg font-bold text-yellow-800">
                           {profileData.data.created_at
                             ? new Date(
-                                profileData.data.created_at
-                              ).toLocaleDateString("en-US", {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                              })
+                              profileData.data.created_at
+                            ).toLocaleDateString("en-US", {
+                              year: "numeric",
+                              month: "long",
+                              day: "numeric",
+                            })
                             : "Not available"}
                         </p>
                       </div>
@@ -2845,15 +2843,15 @@ const InvestorDashboard = () => {
                         const totalRaising =
                           projectStatus?.status === true
                             ? parseFloat(projectStatus.total_amount_raising) ||
-                              0
+                            0
                             : parseFloat(project.total_amount_raising) || 0;
 
                         const progress =
                           totalRaising > 0
                             ? Math.min(
-                                Math.round((totalRaised / totalRaising) * 100),
-                                100
-                              ) // ✅ Cap at 100%
+                              Math.round((totalRaised / totalRaising) * 100),
+                              100
+                            ) // ✅ Cap at 100%
                             : 0;
 
                         return (
@@ -3092,19 +3090,19 @@ const InvestorDashboard = () => {
                                   </div>
                                   {projectDetails.data.project
                                     .crowdfunding_share && (
-                                    <div className="flex justify-between">
-                                      <span className="text-gray-600">
-                                        Crowdfunding Share:
-                                      </span>
-                                      <span className="font-semibold text-gray-800">
-                                        {
-                                          projectDetails.data.project
-                                            .crowdfunding_share
-                                        }
-                                        %
-                                      </span>
-                                    </div>
-                                  )}
+                                      <div className="flex justify-between">
+                                        <span className="text-gray-600">
+                                          Crowdfunding Share:
+                                        </span>
+                                        <span className="font-semibold text-gray-800">
+                                          {
+                                            projectDetails.data.project
+                                              .crowdfunding_share
+                                          }
+                                          %
+                                        </span>
+                                      </div>
+                                    )}
                                 </div>
                               </div>
 
@@ -3161,7 +3159,7 @@ const InvestorDashboard = () => {
                               {/* Advantages */}
                               {projectDetails.data.project.advantages &&
                                 projectDetails.data.project.advantages.length >
-                                  0 && (
+                                0 && (
                                   <div className="bg-green-50 rounded-lg p-4 border border-green-200">
                                     <h5 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
                                       <TrendingUp size={16} />
@@ -3193,7 +3191,7 @@ const InvestorDashboard = () => {
                               {/* Challenges */}
                               {projectDetails.data.project.challenges &&
                                 projectDetails.data.project.challenges.length >
-                                  0 && (
+                                0 && (
                                   <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
                                     <h5 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
                                       <Target size={16} />
@@ -3305,72 +3303,72 @@ const InvestorDashboard = () => {
                               projectDetails.data.project.instagram_profile ||
                               projectDetails.data.project.linkedin_profile ||
                               projectDetails.data.project.company_website) && (
-                              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                                <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                                  <Globe size={18} className="text-blue-600" />
-                                  Links & Social Media
-                                </h4>
-                                <div className="flex flex-wrap gap-2">
-                                  {projectDetails.data.project
-                                    .facebook_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .facebook_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>Facebook</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .instagram_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .instagram_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>Instagram</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .linkedin_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .linkedin_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>LinkedIn</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .company_website && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .company_website
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
-                                    >
-                                      <Globe size={14} />
-                                      <span>Website</span>
-                                    </a>
-                                  )}
+                                <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                  <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                                    <Globe size={18} className="text-blue-600" />
+                                    Links & Social Media
+                                  </h4>
+                                  <div className="flex flex-wrap gap-2">
+                                    {projectDetails.data.project
+                                      .facebook_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .facebook_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>Facebook</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .instagram_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .instagram_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>Instagram</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .linkedin_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .linkedin_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>LinkedIn</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .company_website && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .company_website
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
+                                        >
+                                          <Globe size={14} />
+                                          <span>Website</span>
+                                        </a>
+                                      )}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
+                              )}
 
                             {/* Empty State */}
                             {!projectDetails.data.project.fund_breakdown
@@ -3765,81 +3763,81 @@ const InvestorDashboard = () => {
                               projectDetails.data.project?.instagram_profile ||
                               projectDetails.data.project
                                 ?.linkedin_profile) && (
-                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                                <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                  <Users className="w-4 h-4 mr-2" />
-                                  Social Links
-                                </h5>
-                                <div className="space-y-2 text-sm">
-                                  {projectDetails.data.project
-                                    ?.facebook_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        Facebook:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .facebook_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .facebook_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
-                                  {projectDetails.data.project
-                                    ?.instagram_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        Instagram:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .instagram_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .instagram_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
-                                  {projectDetails.data.project
-                                    ?.linkedin_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        LinkedIn:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .linkedin_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .linkedin_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
+                                <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                                  <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
+                                    <Users className="w-4 h-4 mr-2" />
+                                    Social Links
+                                  </h5>
+                                  <div className="space-y-2 text-sm">
+                                    {projectDetails.data.project
+                                      ?.facebook_profile && (
+                                        <div className="flex items-center">
+                                          <span className="text-yellow-700 font-medium mr-2">
+                                            Facebook:
+                                          </span>
+                                          <a
+                                            href={
+                                              projectDetails.data.project
+                                                .facebook_profile
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-gray-600 hover:text-yellow-600 truncate"
+                                          >
+                                            {
+                                              projectDetails.data.project
+                                                .facebook_profile
+                                            }
+                                          </a>
+                                        </div>
+                                      )}
+                                    {projectDetails.data.project
+                                      ?.instagram_profile && (
+                                        <div className="flex items-center">
+                                          <span className="text-yellow-700 font-medium mr-2">
+                                            Instagram:
+                                          </span>
+                                          <a
+                                            href={
+                                              projectDetails.data.project
+                                                .instagram_profile
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-gray-600 hover:text-yellow-600 truncate"
+                                          >
+                                            {
+                                              projectDetails.data.project
+                                                .instagram_profile
+                                            }
+                                          </a>
+                                        </div>
+                                      )}
+                                    {projectDetails.data.project
+                                      ?.linkedin_profile && (
+                                        <div className="flex items-center">
+                                          <span className="text-yellow-700 font-medium mr-2">
+                                            LinkedIn:
+                                          </span>
+                                          <a
+                                            href={
+                                              projectDetails.data.project
+                                                .linkedin_profile
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-gray-600 hover:text-yellow-600 truncate"
+                                          >
+                                            {
+                                              projectDetails.data.project
+                                                .linkedin_profile
+                                            }
+                                          </a>
+                                        </div>
+                                      )}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
+                              )}
                           </div>
                         </div>
 
@@ -3848,87 +3846,87 @@ const InvestorDashboard = () => {
                           {/* Advantages */}
                           {projectDetails.data.project?.advantages?.length >
                             0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <TrendingUp className="w-4 h-4 mr-2" />
-                                Advantages (
-                                {projectDetails.data.project.advantages.length})
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.advantages.map(
-                                  (advantage, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {advantage}
-                                      </span>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
-                          )}
+                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                                <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
+                                  <TrendingUp className="w-4 h-4 mr-2" />
+                                  Advantages (
+                                  {projectDetails.data.project.advantages.length})
+                                </h5>
+                                <ul className="space-y-2">
+                                  {projectDetails.data.project.advantages.map(
+                                    (advantage, index) => (
+                                      <li
+                                        key={index}
+                                        className="flex items-start text-sm"
+                                      >
+                                        <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                        <span className="text-yellow-700">
+                                          {advantage}
+                                        </span>
+                                      </li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+                            )}
 
                           {/* Challenges */}
                           {projectDetails.data.project?.challenges?.length >
                             0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <Target className="w-4 h-4 mr-2" />
-                                Challenges (
-                                {projectDetails.data.project.challenges.length})
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.challenges.map(
-                                  (challenge, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {challenge}
-                                      </span>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
-                          )}
+                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                                <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
+                                  <Target className="w-4 h-4 mr-2" />
+                                  Challenges (
+                                  {projectDetails.data.project.challenges.length})
+                                </h5>
+                                <ul className="space-y-2">
+                                  {projectDetails.data.project.challenges.map(
+                                    (challenge, index) => (
+                                      <li
+                                        key={index}
+                                        className="flex items-start text-sm"
+                                      >
+                                        <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                        <span className="text-yellow-700">
+                                          {challenge}
+                                        </span>
+                                      </li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+                            )}
 
                           {/* Disadvantages */}
                           {projectDetails.data.project?.disadvantages?.length >
                             0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <X className="w-4 h-4 mr-2" />
-                                Considerations (
-                                {
-                                  projectDetails.data.project.disadvantages
-                                    .length
-                                }
-                                )
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.disadvantages.map(
-                                  (disadvantage, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {disadvantage}
-                                      </span>
-                                    </li>
+                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                                <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
+                                  <X className="w-4 h-4 mr-2" />
+                                  Considerations (
+                                  {
+                                    projectDetails.data.project.disadvantages
+                                      .length
+                                  }
                                   )
-                                )}
-                              </ul>
-                            </div>
-                          )}
+                                </h5>
+                                <ul className="space-y-2">
+                                  {projectDetails.data.project.disadvantages.map(
+                                    (disadvantage, index) => (
+                                      <li
+                                        key={index}
+                                        className="flex items-start text-sm"
+                                      >
+                                        <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
+                                        <span className="text-yellow-700">
+                                          {disadvantage}
+                                        </span>
+                                      </li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+                            )}
                         </div>
 
                         {/* Fund Breakdown */}
@@ -3998,21 +3996,19 @@ const InvestorDashboard = () => {
                     <div className="flex space-x-4">
                       <button
                         onClick={() => setTransactionView("all")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "all"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
+                        className={`pb-3 px-4 font-medium transition-colors ${transactionView === "all"
+                          ? "border-b-2 border-yellow-500 text-yellow-600"
+                          : "text-gray-500 hover:text-gray-700"
+                          }`}
                       >
                         All Transactions
                       </button>
                       <button
                         onClick={() => setTransactionView("by-project")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "by-project"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
+                        className={`pb-3 px-4 font-medium transition-colors ${transactionView === "by-project"
+                          ? "border-b-2 border-yellow-500 text-yellow-600"
+                          : "text-gray-500 hover:text-gray-700"
+                          }`}
                       >
                         By Project
                       </button>
@@ -4216,25 +4212,23 @@ const InvestorDashboard = () => {
                                           </td>
                                           <td className="p-4 text-sm">
                                             <span
-                                              className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                transaction.type ===
+                                              className={`px-2 py-1 rounded-full text-xs font-medium ${transaction.type ===
                                                 "Profit Withdrawal"
-                                                  ? "bg-green-100 text-green-700"
-                                                  : transaction.type ===
-                                                    "Initial Investment"
+                                                ? "bg-green-100 text-green-700"
+                                                : transaction.type ===
+                                                  "Initial Investment"
                                                   ? "bg-blue-100 text-blue-700"
                                                   : "bg-purple-100 text-purple-700"
-                                              }`}
+                                                }`}
                                             >
                                               {transaction.type}
                                             </span>
                                           </td>
                                           <td
-                                            className={`p-4 font-semibold text-sm ${
-                                              transaction.amount >= 0
-                                                ? "text-green-600"
-                                                : "text-red-600"
-                                            }`}
+                                            className={`p-4 font-semibold text-sm ${transaction.amount >= 0
+                                              ? "text-green-600"
+                                              : "text-red-600"
+                                              }`}
                                           >
                                             {transaction.amount >= 0 ? "+" : ""}
                                             {Math.abs(
@@ -4543,25 +4537,23 @@ const InvestorDashboard = () => {
                                             </td>
                                             <td className="p-4 text-sm">
                                               <span
-                                                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                  transaction.type ===
+                                                className={`px-2 py-1 rounded-full text-xs font-medium ${transaction.type ===
                                                   "Profit Withdrawal"
-                                                    ? "bg-green-100 text-green-700"
-                                                    : transaction.type ===
-                                                      "Initial Investment"
+                                                  ? "bg-green-100 text-green-700"
+                                                  : transaction.type ===
+                                                    "Initial Investment"
                                                     ? "bg-blue-100 text-blue-700"
                                                     : "bg-purple-100 text-purple-700"
-                                                }`}
+                                                  }`}
                                               >
                                                 {transaction.type}
                                               </span>
                                             </td>
                                             <td
-                                              className={`p-4 font-semibold text-sm ${
-                                                transaction.amount >= 0
-                                                  ? "text-green-600"
-                                                  : "text-red-600"
-                                              }`}
+                                              className={`p-4 font-semibold text-sm ${transaction.amount >= 0
+                                                ? "text-green-600"
+                                                : "text-red-600"
+                                                }`}
                                             >
                                               {transaction.amount >= 0
                                                 ? "+"
@@ -4712,11 +4704,10 @@ const InvestorDashboard = () => {
                   {/* Meeting Join Status */}
                   {meetingJoin.message && (
                     <div
-                      className={`mb-6 p-4 rounded-xl flex items-center gap-3 animate-slide-down ${
-                        meetingJoin.success
-                          ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
-                          : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
-                      }`}
+                      className={`mb-6 p-4 rounded-xl flex items-center gap-3 animate-slide-down ${meetingJoin.success
+                        ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
+                        : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
+                        }`}
                     >
                       {meetingJoin.success ? (
                         <CheckCircle className="flex-shrink-0" size={20} />
@@ -4746,12 +4737,12 @@ const InvestorDashboard = () => {
                               const base = (Array.isArray(scheduledMeetings.data?.meetings)
                                 ? scheduledMeetings.data.meetings
                                 : Array.isArray(scheduledMeetings.data?.history)
-                                ? scheduledMeetings.data.history
-                                : Array.isArray(scheduledMeetings.data?.data)
-                                ? scheduledMeetings.data.data
-                                : []);
+                                  ? scheduledMeetings.data.history
+                                  : Array.isArray(scheduledMeetings.data?.data)
+                                    ? scheduledMeetings.data.data
+                                    : []);
                               const ids = Array.from(new Set(base.map((x) => x?.project_id || x?.projectId || x?.id).filter(Boolean)));
-                              return ids.sort((a,b)=>String(a).localeCompare(String(b))).map((pid) => (
+                              return ids.sort((a, b) => String(a).localeCompare(String(b))).map((pid) => (
                                 <option key={pid} value={pid}>{pid}</option>
                               ));
                             })()}
@@ -4798,13 +4789,13 @@ const InvestorDashboard = () => {
                         .map((m, idx) => {
                           const link = m.meet_link || m.link || m.meeting_link || m.url;
                           const pid = m.project_id || m.projectId || m.id;
-                          const title = m.title || m.topic || `Project ${pid?.substring?.(0,8) || ''}`;
+                          const title = m.title || m.topic || `Project ${pid?.substring?.(0, 8) || ''}`;
                           const when = m.scheduled_at || m.when || m.created_at || m.updated_at;
                           const description = m.description || m.notes || '';
                           const host = m.host_name || m.founder_name || 'Founder';
-                          
+
                           if (!link) return null;
-                          
+
                           // Safe date parsing to avoid "Invalid Date" for countdown
                           const parsedWhen = when ? new Date(typeof when === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(when) ? when + 'Z' : when) : null;
                           const meetingDateSafe = parsedWhen && !isNaN(parsedWhen.getTime()) ? parsedWhen : null;
@@ -4812,10 +4803,10 @@ const InvestorDashboard = () => {
                           const timeUntil = meetingDateSafe ? Math.floor((meetingDateSafe - now) / (1000 * 60)) : null;
                           const isUpcoming = typeof timeUntil === 'number' && timeUntil > 0;
                           const isLive = typeof timeUntil === 'number' && timeUntil >= -30 && timeUntil <= 15;
-                          
+
                           return (
-                            <div 
-                              key={`${pid || idx}`} 
+                            <div
+                              key={`${pid || idx}`}
                               className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-300 hover:shadow-xl transition-all duration-300 transform hover:scale-102 animate-scale-in"
                               style={{ animationDelay: `${idx * 100}ms` }}
                             >
@@ -4830,7 +4821,7 @@ const InvestorDashboard = () => {
                                       </span>
                                     )}
                                   </div>
-                                  
+
                                   <div className="space-y-2 mt-3">
                                     
                                     {when && (
@@ -4852,15 +4843,15 @@ const InvestorDashboard = () => {
                                         })()}</span>
                                       </div>
                                     )}
-                                    
+
                                     {/* Duration removed as requested */}
-                                    
+
                                     <div className="flex items-center gap-2 text-sm text-gray-600">
                                       <User size={14} className="text-gray-400" />
                                       <span className="font-medium">Host:</span>
                                       <span className="text-gray-700">{host}</span>
                                     </div>
-                                    
+
                                     {description && (
                                       <div className="mt-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
                                         <p className="text-sm text-blue-900 italic">{description}</p>
@@ -4868,7 +4859,7 @@ const InvestorDashboard = () => {
                                     )}
                                   </div>
                                 </div>
-                                
+
                                 <div className="flex flex-col gap-2">
                                   {isUpcoming && timeUntil !== null && (
                                     <div className="px-3 py-2 bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-300 rounded-xl text-center">
@@ -4883,7 +4874,7 @@ const InvestorDashboard = () => {
                                   </span>
                                 </div>
                               </div>
-                              
+
                               <div className="flex flex-col sm:flex-row gap-3 mt-4 pt-4 border-t-2 border-gray-100">
                                 <a
                                   href={link}
@@ -4934,7 +4925,7 @@ const InvestorDashboard = () => {
                       <p className="text-sm text-gray-500 mt-1">Your Google Meet attendance records</p>
                     </div>
                   </div>
-                  
+
                   {meetingHistory.loading ? (
                     <div className="flex items-center justify-center py-12">
                       <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600 mr-3"></div>
@@ -4954,12 +4945,12 @@ const InvestorDashboard = () => {
                               const base = (Array.isArray(meetingHistory.data?.history)
                                 ? meetingHistory.data.history
                                 : Array.isArray(meetingHistory.data?.data)
-                                ? meetingHistory.data.data
-                                : Array.isArray(meetingHistory.data?.meetings)
-                                ? meetingHistory.data.meetings
-                                : []);
+                                  ? meetingHistory.data.data
+                                  : Array.isArray(meetingHistory.data?.meetings)
+                                    ? meetingHistory.data.meetings
+                                    : []);
                               const ids = Array.from(new Set(base.map((x) => x?.project_id || x?.projectId || x?.id).filter(Boolean)));
-                              return ids.sort((a,b)=>String(a).localeCompare(String(b))).map((pid) => (
+                              return ids.sort((a, b) => String(a).localeCompare(String(b))).map((pid) => (
                                 <option key={pid} value={pid}>{pid}</option>
                               ));
                             })()}
@@ -4979,17 +4970,17 @@ const InvestorDashboard = () => {
                       {(Array.isArray(meetingHistory.data?.history)
                         ? meetingHistory.data.history
                         : Array.isArray(meetingHistory.data?.data)
-                        ? meetingHistory.data.data
-                        : Array.isArray(meetingHistory.data?.meetings)
-                        ? meetingHistory.data.meetings
-                        : [])
+                          ? meetingHistory.data.data
+                          : Array.isArray(meetingHistory.data?.meetings)
+                            ? meetingHistory.data.meetings
+                            : [])
                         .filter((h) => {
                           if (historyProject === 'all') return true;
                           const pid = h?.project_id || h?.projectId || h?.id;
                           return String(pid) === String(historyProject);
                         })
                         .slice()
-                        .sort((a,b) => {
+                        .sort((a, b) => {
                           const getWhen = (x) => x?.joined_at || x?.created_at || x?.updated_at;
                           const wa = getWhen(a);
                           const wb = getWhen(b);
@@ -5021,8 +5012,8 @@ const InvestorDashboard = () => {
                           const title = h?.title || h?.topic || h?.project_name || projName || 'Meeting';
                           
                           return (
-                            <div 
-                              key={idx} 
+                            <div
+                              key={idx}
                               className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-xl p-5 hover:border-purple-300 hover:shadow-lg transition-all duration-300 transform hover:scale-102 animate-scale-in"
                               style={{ animationDelay: `${idx * 80}ms` }}
                             >
@@ -5031,7 +5022,7 @@ const InvestorDashboard = () => {
                                   <div className="flex items-center gap-2 mb-1">
                                     <h3 className="font-bold text-lg text-gray-900 truncate">{title}</h3>
                                   </div>
-                                  
+
                                   {joinedAt && (
                                     <div className="flex items-center gap-2">
                                       <Globe size={16} className="text-gray-400 flex-shrink-0" />
@@ -5044,9 +5035,9 @@ const InvestorDashboard = () => {
                                       })}</span>
                                     </div>
                                   )}
-                                  
-                                  
-                                  
+
+
+
                                   {h.email && (
                                     <div className="flex items-center gap-2">
                                       <User size={16} className="text-gray-400 flex-shrink-0" />
@@ -5055,7 +5046,7 @@ const InvestorDashboard = () => {
                                     </div>
                                   )}
                                 </div>
-                                
+
                                 <div className="flex items-center gap-3">
                                   {h.joined ? (
                                     <div className="px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl flex items-center gap-2">
@@ -5079,14 +5070,14 @@ const InvestorDashboard = () => {
                         (Array.isArray(meetingHistory.data?.data) && meetingHistory.data.data.length) ||
                         (Array.isArray(meetingHistory.data?.meetings) && meetingHistory.data.meetings.length)
                       ) && (
-                        <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
-                          <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-                            <BarChart3 size={40} className="text-gray-400" />
+                          <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
+                            <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                              <BarChart3 size={40} className="text-gray-400" />
+                            </div>
+                            <p className="text-gray-700 font-semibold text-lg">No meeting history yet</p>
+                            <p className="text-sm text-gray-500 mt-2">Your attendance records will appear here</p>
                           </div>
-                          <p className="text-gray-700 font-semibold text-lg">No meeting history yet</p>
-                          <p className="text-sm text-gray-500 mt-2">Your attendance records will appear here</p>
-                        </div>
-                      )}
+                        )}
                     </div>
                   )}
                 </div>
@@ -5108,8 +5099,8 @@ const InvestorDashboard = () => {
                           investor.kycStatus === "Verified"
                             ? "text-green-600"
                             : investor.kycStatus === "Under Review"
-                            ? "text-yellow-600"
-                            : "text-red-600"
+                              ? "text-yellow-600"
+                              : "text-red-600"
                         }
                       >
                         {investor.kycStatus}
@@ -5121,7 +5112,7 @@ const InvestorDashboard = () => {
                         <div className="bg-white rounded-xl p-6 w-full max-w-sm">
                           <div className="flex justify-between items-center mb-3">
                             <h4 className="text-lg font-semibold text-gray-800">Verify OTP</h4>
-                            <button onClick={()=>setOtpModal(p=>({...p, show:false}))} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+                            <button onClick={() => setOtpModal(p => ({ ...p, show: false }))} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
                           </div>
                           <div className="space-y-3">
                             <div>
@@ -5130,7 +5121,7 @@ const InvestorDashboard = () => {
                             </div>
                             <div>
                               <label className="block text-sm text-gray-600 mb-1">OTP</label>
-                              <input value={otpModal.otp} onChange={(e)=>setOtpModal(p=>({...p, otp:e.target.value}))} className="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Enter 6-digit code" />
+                              <input value={otpModal.otp} onChange={(e) => setOtpModal(p => ({ ...p, otp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Enter 6-digit code" />
                             </div>
                             {otpModal.error && (
                               <div className="text-sm text-red-600">{otpModal.error}</div>
@@ -5153,11 +5144,10 @@ const InvestorDashboard = () => {
                       <div>
                         {kycStatus.message && (
                           <div
-                            className={`p-3 rounded-lg mb-4 ${
-                              kycStatus.success
-                                ? "bg-green-50 text-green-700 border border-green-200"
-                                : "bg-red-50 text-red-700 border border-red-200"
-                            }`}
+                            className={`p-3 rounded-lg mb-4 ${kycStatus.success
+                              ? "bg-green-50 text-green-700 border border-green-200"
+                              : "bg-red-50 text-red-700 border border-red-200"
+                              }`}
                           >
                             {kycStatus.message}
                           </div>
@@ -5244,34 +5234,34 @@ const InvestorDashboard = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Account Name</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountName} onChange={(e)=>setBankForm(p=>({...p, bankAccountName:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountName} onChange={(e) => setBankForm(p => ({ ...p, bankAccountName: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Account Number</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountNumber} onChange={(e)=>setBankForm(p=>({...p, bankAccountNumber:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankAccountNumber} onChange={(e) => setBankForm(p => ({ ...p, bankAccountNumber: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Bank Name</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankName} onChange={(e)=>setBankForm(p=>({...p, bankName:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.bankName} onChange={(e) => setBankForm(p => ({ ...p, bankName: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">IBAN</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ibanNumber} onChange={(e)=>setBankForm(p=>({...p, ibanNumber:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ibanNumber} onChange={(e) => setBankForm(p => ({ ...p, ibanNumber: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">SWIFT Code</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.swiftCode} onChange={(e)=>setBankForm(p=>({...p, swiftCode:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.swiftCode} onChange={(e) => setBankForm(p => ({ ...p, swiftCode: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">IFSC Code</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ifscCode} onChange={(e)=>setBankForm(p=>({...p, ifscCode:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={bankForm.ifscCode} onChange={(e) => setBankForm(p => ({ ...p, ifscCode: e.target.value }))} />
                                   </div>
                                 </div>
                                 <div className="flex gap-2">
                                   <button onClick={saveBankChanges} disabled={bankEdit.loading} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
                                     {bankEdit.loading ? "Saving..." : "Save Changes"}
                                   </button>
-                                  <button onClick={()=>setBankEdit({enabled:false,loading:false})} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
+                                  <button onClick={() => setBankEdit({ enabled: false, loading: false })} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
                                 </div>
                               </div>
                             ) : (
@@ -5318,27 +5308,27 @@ const InvestorDashboard = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Name</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeName} onChange={(e)=>setNomineeForm(p=>({...p, nomineeName:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeName} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeName: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Date of Birth</label>
-                                    <input type="date" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeDob} onChange={(e)=>setNomineeForm(p=>({...p, nomineeDob:e.target.value}))} />
+                                    <input type="date" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeDob} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeDob: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Mobile</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeMobile} onChange={(e)=>setNomineeForm(p=>({...p, nomineeMobile:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeMobile} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeMobile: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">Email</label>
-                                    <input type="email" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeEmail} onChange={(e)=>setNomineeForm(p=>({...p, nomineeEmail:e.target.value}))} />
+                                    <input type="email" className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeEmail} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeEmail: e.target.value }))} />
                                   </div>
                                   <div className="md:col-span-2">
                                     <label className="block text-sm text-gray-600 mb-1">Address</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeAddress} onChange={(e)=>setNomineeForm(p=>({...p, nomineeAddress:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeAddress} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeAddress: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">ID Number</label>
-                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeIdNumber} onChange={(e)=>setNomineeForm(p=>({...p, nomineeIdNumber:e.target.value}))} />
+                                    <input className="w-full border border-gray-300 rounded-lg px-3 py-2" value={nomineeForm.nomineeIdNumber} onChange={(e) => setNomineeForm(p => ({ ...p, nomineeIdNumber: e.target.value }))} />
                                   </div>
                                   <div>
                                     <label className="block text-sm text-gray-600 mb-1">ID Document (optional)</label>
@@ -5346,7 +5336,7 @@ const InvestorDashboard = () => {
                                       type="file"
                                       accept=".pdf,.jpg,.jpeg,.png,.webp"
                                       className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                                      onChange={(e)=>setNomineeForm(p=>({...p, nomineeIdDocFile: e.target.files && e.target.files[0] ? e.target.files[0] : null}))}
+                                      onChange={(e) => setNomineeForm(p => ({ ...p, nomineeIdDocFile: e.target.files && e.target.files[0] ? e.target.files[0] : null }))}
                                     />
                                   </div>
                                 </div>
@@ -5354,7 +5344,7 @@ const InvestorDashboard = () => {
                                   <button onClick={saveNomineeChanges} disabled={nomineeEdit.loading} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
                                     {nomineeEdit.loading ? "Saving..." : "Save Changes"}
                                   </button>
-                                  <button onClick={()=>setNomineeEdit({enabled:false,loading:false})} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
+                                  <button onClick={() => setNomineeEdit({ enabled: false, loading: false })} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm">Cancel</button>
                                 </div>
                               </div>
                             ) : (
@@ -5838,10 +5828,10 @@ const InvestorDashboard = () => {
                       <p className="text-sm text-gray-500 mt-1">Anti-Money Laundering Compliance</p>
                     </div>
                   </div>
-                  
+
                   <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg mb-6">
                     <p className="text-sm text-blue-800 leading-relaxed">
-                      <strong>UAE Law Requirement:</strong> Anti-Money Laundering Policy demands these details from investors. 
+                      <strong>UAE Law Requirement:</strong> Anti-Money Laundering Policy demands these details from investors.
                       This verification process appears 24 hours after making an investment.
                     </p>
                   </div>
@@ -5864,7 +5854,7 @@ const InvestorDashboard = () => {
                             Current KYC Status: <span className="font-bold text-red-600">{investor.kycStatus}</span>
                           </p>
                         </div>
-                        
+
                         <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6 max-w-md">
                           <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
                             <Key className="text-yellow-600" size={20} />
@@ -5898,34 +5888,34 @@ const InvestorDashboard = () => {
                   ) : (
                     <div className="bg-white rounded-2xl border-2 border-gray-100 p-6 shadow-sm">
                       {amlViewData.data ? (
-                      // Display submitted AML data
-                      <div className="space-y-6">
-                        <div className="flex items-center justify-between pb-4 border-b-2 border-gray-100">
-                          <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                            <CheckCircle className="text-green-500" size={24} />
-                            Your AML Verification Details
-                          </h3>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
-                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                              Email Session
-                            </label>
-                            <p className="text-gray-900 font-medium text-lg">{amlViewData.data.email || investor.email}</p>
+                        // Display submitted AML data
+                        <div className="space-y-6">
+                          <div className="flex items-center justify-between pb-4 border-b-2 border-gray-100">
+                            <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                              <CheckCircle className="text-green-500" size={24} />
+                              Your AML Verification Details
+                            </h3>
                           </div>
 
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
-                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                              Source of Investment Funds
-                            </label>
-                            <p className="text-gray-900 font-medium">{amlViewData.data.source_of_funds || "N/A"}</p>
-                            {amlViewData.data.other_source_details && (
-                              <p className="text-sm text-gray-600 mt-2 italic">
-                                Details: {amlViewData.data.other_source_details}
-                              </p>
-                            )}
-                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Email Session
+                              </label>
+                              <p className="text-gray-900 font-medium text-lg">{amlViewData.data.email || investor.email}</p>
+                            </div>
+
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Source of Investment Funds
+                              </label>
+                              <p className="text-gray-900 font-medium">{amlViewData.data.source_of_funds || "N/A"}</p>
+                              {amlViewData.data.other_source_details && (
+                                <p className="text-sm text-gray-600 mt-2 italic">
+                                  Details: {amlViewData.data.other_source_details}
+                                </p>
+                              )}
+                            </div>
 
                           <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
                             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -6064,140 +6054,136 @@ const InvestorDashboard = () => {
                             )}
                           </div>
 
-                          {amlViewData.data.created_at && (
-                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 md:col-span-2">
-                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                                Submitted On
-                              </label>
-                              <p className="text-gray-900 font-medium">
-                                {new Date(amlViewData.data.created_at).toLocaleString()}
-                              </p>
-                            </div>
-                          )}
-                        </div>
+                            {amlViewData.data.created_at && (
+                              <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 md:col-span-2">
+                                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                  Submitted On
+                                </label>
+                                <p className="text-gray-900 font-medium">
+                                  {new Date(amlViewData.data.created_at).toLocaleString()}
+                                </p>
+                              </div>
+                            )}
+                          </div>
 
-                        <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
-                          <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
-                          <p className="text-green-800 font-medium">
-                            Your AML verification has been submitted successfully and is under review.
-                          </p>
+                          <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
+                            <p className="text-green-800 font-medium">
+                              Your AML verification has been submitted successfully and is under review.
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      // AML Submission Form
-                      <div className="space-y-8">
-                        {amlStatus.message && (
-                          <div
-                            className={`p-4 rounded-xl mb-4 flex items-center gap-3 animate-slide-down ${
-                              amlStatus.success
+                      ) : (
+                        // AML Submission Form
+                        <div className="space-y-8">
+                          {amlStatus.message && (
+                            <div
+                              className={`p-4 rounded-xl mb-4 flex items-center gap-3 animate-slide-down ${amlStatus.success
                                 ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
                                 : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
-                            }`}
-                          >
-                            {amlStatus.success ? (
-                              <CheckCircle className="flex-shrink-0" size={20} />
-                            ) : (
-                              <X className="flex-shrink-0" size={20} />
-                            )}
-                            <span className="font-medium">{amlStatus.message}</span>
-                          </div>
-                        )}
+                                }`}
+                            >
+                              {amlStatus.success ? (
+                                <CheckCircle className="flex-shrink-0" size={20} />
+                              ) : (
+                                <X className="flex-shrink-0" size={20} />
+                              )}
+                              <span className="font-medium">{amlStatus.message}</span>
+                            </div>
+                          )}
 
-                        {/* Source of Investment Funds */}
-                        <div className="transform transition-all duration-300">
-                          <div className="flex items-center gap-2 mb-5">
-                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
-                            <h4 className="text-xl font-bold text-gray-800">
-                              Source of Investment Funds
-                            </h4>
-                          </div>
-                          <div className="space-y-2">
-                            {[
-                              "Personal Savings",
-                              "Salary/Wages",
-                              "Business Revenue",
-                              "Inheritance",
-                              "Investment Returns (e.g., dividends, capital gains)",
-                              "Sale of Assets (e.g., property, stocks)",
-                              "Pension/Retirement Funds",
-                              "Gift from Family",
-                              "Loan from Bank/Financial Institution",
-                              "Other (Specify)",
-                            ].map((option, index) => (
-                              <label
-                                key={option}
-                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                  amlData.sourceOfFunds === option
+                          {/* Source of Investment Funds */}
+                          <div className="transform transition-all duration-300">
+                            <div className="flex items-center gap-2 mb-5">
+                              <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                              <h4 className="text-xl font-bold text-gray-800">
+                                Source of Investment Funds
+                              </h4>
+                            </div>
+                            <div className="space-y-2">
+                              {[
+                                "Personal Savings",
+                                "Salary/Wages",
+                                "Business Revenue",
+                                "Inheritance",
+                                "Investment Returns (e.g., dividends, capital gains)",
+                                "Sale of Assets (e.g., property, stocks)",
+                                "Pension/Retirement Funds",
+                                "Gift from Family",
+                                "Loan from Bank/Financial Institution",
+                                "Other (Specify)",
+                              ].map((option, index) => (
+                                <label
+                                  key={option}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.sourceOfFunds === option
                                     ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
                                     : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                }`}
-                                style={{ animationDelay: `${index * 30}ms` }}
-                              >
+                                    }`}
+                                  style={{ animationDelay: `${index * 30}ms` }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="sourceOfFunds"
+                                    value={option}
+                                    checked={amlData.sourceOfFunds === option}
+                                    onChange={(e) =>
+                                      setAmlData((prev) => ({
+                                        ...prev,
+                                        sourceOfFunds: e.target.value,
+                                      }))
+                                    }
+                                    className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                  />
+                                  <span className={`font-medium ${amlData.sourceOfFunds === option ? "text-gray-900" : "text-gray-700"
+                                    }`}>{option}</span>
+                                </label>
+                              ))}
+                            </div>
+
+                            {amlData.sourceOfFunds === "Other (Specify)" && (
+                              <div className="mt-4 animate-slide-down">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                  Please specify the source *
+                                </label>
                                 <input
-                                  type="radio"
-                                  name="sourceOfFunds"
-                                  value={option}
-                                  checked={amlData.sourceOfFunds === option}
+                                  type="text"
+                                  className="w-full bg-white border-2 border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300"
+                                  placeholder="Specify your source of funds"
+                                  value={amlData.otherSourceDetails}
                                   onChange={(e) =>
                                     setAmlData((prev) => ({
                                       ...prev,
-                                      sourceOfFunds: e.target.value,
+                                      otherSourceDetails: e.target.value,
                                     }))
                                   }
-                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
                                 />
-                                <span className={`font-medium ${
-                                  amlData.sourceOfFunds === option ? "text-gray-900" : "text-gray-700"
-                                }`}>{option}</span>
-                              </label>
-                            ))}
+                              </div>
+                            )}
                           </div>
 
-                          {amlData.sourceOfFunds === "Other (Specify)" && (
-                            <div className="mt-4 animate-slide-down">
-                              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                Please specify the source *
-                              </label>
-                              <input
-                                type="text"
-                                className="w-full bg-white border-2 border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300"
-                                placeholder="Specify your source of funds"
-                                value={amlData.otherSourceDetails}
-                                onChange={(e) =>
-                                  setAmlData((prev) => ({
-                                    ...prev,
-                                    otherSourceDetails: e.target.value,
-                                  }))
-                                }
-                              />
+                          {/* Annual Income */}
+                          <div className="transform transition-all duration-300">
+                            <div className="flex items-center gap-2 mb-5">
+                              <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                              <h4 className="text-xl font-bold text-gray-800">
+                                Annual Income
+                              </h4>
                             </div>
-                          )}
-                        </div>
-
-                        {/* Annual Income */}
-                        <div className="transform transition-all duration-300">
-                          <div className="flex items-center gap-2 mb-5">
-                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
-                            <h4 className="text-xl font-bold text-gray-800">
-                              Annual Income
-                            </h4>
-                          </div>
-                          <div className="space-y-2">
-                            {[
-                              "Less than AED 50,000",
-                              "AED 50,000 - AED 100,000",
-                              "AED 100,001 - AED 250,000",
-                              "AED 250,001 - AED 500,000",
-                              "AED 500,001 - AED 1,000,000",
-                              "AED 1,000,001 - AED 2,500,000",
-                              "AED 2,500,001 - AED 5,000,000",
-                              "Above AED 5,000,000",
-                              "Prefer Not to Disclose (Requires EDD)",
-                            ].map((option, index) => (
-                              <label
-                                key={option}
-                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                  amlData.annualIncome === option
+                            <div className="space-y-2">
+                              {[
+                                "Less than AED 50,000",
+                                "AED 50,000 - AED 100,000",
+                                "AED 100,001 - AED 250,000",
+                                "AED 250,001 - AED 500,000",
+                                "AED 500,001 - AED 1,000,000",
+                                "AED 1,000,001 - AED 2,500,000",
+                                "AED 2,500,001 - AED 5,000,000",
+                                "Above AED 5,000,000",
+                                "Prefer Not to Disclose (Requires EDD)",
+                              ].map((option, index) => (
+                                <label
+                                  key={option}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.annualIncome === option
                                     ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
                                     : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
                                 }`}
@@ -6241,30 +6227,29 @@ const InvestorDashboard = () => {
                           </div>
                         </div>
 
-                        {/* Net Worth */}
-                        <div className="transform transition-all duration-300">
-                          <div className="flex items-center gap-2 mb-5">
-                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
-                            <h4 className="text-xl font-bold text-gray-800">
-                              Net Worth
-                            </h4>
-                          </div>
-                          <div className="space-y-2">
-                            {[
-                              "Less than AED 50,000",
-                              "AED 50,000 - AED 100,000",
-                              "AED 100,001 - AED 250,000",
-                              "AED 250,001 - AED 500,000",
-                              "AED 500,001 - AED 1,000,000",
-                              "AED 1,000,001 - AED 2,500,000",
-                              "AED 2,500,001 - AED 5,000,000",
-                              "Above AED 5,000,000",
-                              "Prefer Not to Disclose (Requires EDD)",
-                            ].map((option, index) => (
-                              <label
-                                key={option}
-                                className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                  amlData.netWorth === option
+                          {/* Net Worth */}
+                          <div className="transform transition-all duration-300">
+                            <div className="flex items-center gap-2 mb-5">
+                              <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                              <h4 className="text-xl font-bold text-gray-800">
+                                Net Worth
+                              </h4>
+                            </div>
+                            <div className="space-y-2">
+                              {[
+                                "Less than AED 50,000",
+                                "AED 50,000 - AED 100,000",
+                                "AED 100,001 - AED 250,000",
+                                "AED 250,001 - AED 500,000",
+                                "AED 500,001 - AED 1,000,000",
+                                "AED 1,000,001 - AED 2,500,000",
+                                "AED 2,500,001 - AED 5,000,000",
+                                "Above AED 5,000,000",
+                                "Prefer Not to Disclose (Requires EDD)",
+                              ].map((option, index) => (
+                                <label
+                                  key={option}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.netWorth === option
                                     ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
                                     : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
                                 }`}
@@ -6369,26 +6354,26 @@ const InvestorDashboard = () => {
                           </div>
                         </div>
 
-                        <button
-                          onClick={handleAmlSubmit}
-                          disabled={amlStatus.loading}
-                          className="w-full px-6 py-4 bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-xl hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 shadow-lg hover:shadow-xl font-bold text-lg disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed flex items-center justify-center gap-3 transform hover:scale-105 active:scale-95"
-                        >
-                          {amlStatus.loading ? (
-                            <>
-                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                              <span>Submitting...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Key size={20} />
-                              <span>Submit AML Verification</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                          <button
+                            onClick={handleAmlSubmit}
+                            disabled={amlStatus.loading}
+                            className="w-full px-6 py-4 bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-xl hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 shadow-lg hover:shadow-xl font-bold text-lg disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed flex items-center justify-center gap-3 transform hover:scale-105 active:scale-95"
+                          >
+                            {amlStatus.loading ? (
+                              <>
+                                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                <span>Submitting...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Key size={20} />
+                                <span>Submit AML Verification</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -6397,14 +6382,14 @@ const InvestorDashboard = () => {
             {/* Contact Us Section */}
 
             {/* Founder Messages Section */}
-          {activeTab === "founder-messages" && (
-  <div className="space-y-6 animate-fade-in">
-    <InvestorMessagesChat 
-      currentUserEmail={investor.email}
-      currentUserName={investor.name}
-    />
-  </div>
-)}
+            {activeTab === "founder-messages" && (
+              <div className="space-y-6 animate-fade-in">
+                <InvestorMessagesChat
+                  currentUserEmail={investor.email}
+                  currentUserName={investor.name}
+                />
+              </div>
+            )}
 
             {/* EternalShares Messages Section */}
             {activeTab === "eternal-messages" && (
@@ -6459,15 +6444,15 @@ const InvestorDashboard = () => {
                         const totalRaising =
                           projectStatus?.status === true
                             ? parseFloat(projectStatus.total_amount_raising) ||
-                              0
+                            0
                             : parseFloat(project.total_amount_raising) || 0;
 
                         const progress =
                           totalRaising > 0
                             ? Math.min(
-                                Math.round((totalRaised / totalRaising) * 100),
-                                100
-                              ) // ✅ Cap at 100%
+                              Math.round((totalRaised / totalRaising) * 100),
+                              100
+                            ) // ✅ Cap at 100%
                             : 0;
 
                         return (
@@ -6832,16 +6817,18 @@ const InvestorDashboard = () => {
                                 alt="Profile"
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  // Fallback to initials if image fails to load
+                                  console.error("❌ Profile image failed to load:", investor.profilePicture);
+                                  // Fallback to initials
                                   e.target.style.display = "none";
                                 }}
+                                onLoad={() => {
+                                  console.log("✅ Profile image loaded:", investor.profilePicture);
+                                }}
+                                key={investor.profilePicture} // This forces re-render when URL changes
                               />
                             ) : (
                               <span className="text-white text-xl font-bold">
-                                {investor.name
-                                  .split(" ")
-                                  .map((n) => n[0])
-                                  .join("")}
+                                {investor.name.split(" ").map((n) => n[0]).join("")}
                               </span>
                             )}
                           </div>
@@ -6870,30 +6857,217 @@ const InvestorDashboard = () => {
                           </div>
                         </div>
 
-                        {/* Profile Photo Upload */}
+                        {/* Profile Photo Upload - Enhanced with Drag & Drop */}
+                        {/* Profile Photo Upload - Enhanced with Drag & Drop and Adjustment */}
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">
                             Upload New Profile Photo:
                           </label>
-                          <input
-                            type="file"
-                            accept=".jpeg,.jpg,.png,.webp,.pdf"
-                            onChange={(e) => {
-                              const file = e.target.files[0];
-                              if (file) {
-                                handleProfilePhotoUpload(file);
-                              }
-                            }}
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
-                            disabled={profileStatus === "uploading"}
-                          />
-                          <p className="text-xs text-gray-500 mt-1">
-                            Allowed formats: JPEG, JPG, PNG, WEBP, PDF
+
+                          {/* Drag & Drop Area */}
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-yellow-400 transition-colors duration-200 bg-white">
+                            <div className="flex flex-col items-center justify-center space-y-3">
+                              <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                              </div>
+
+                              <div>
+                                <p className="text-sm font-medium text-gray-700">
+                                  Drag and drop your photo here
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  or click to browse files
+                                </p>
+                              </div>
+
+                              <input
+                                type="file"
+                                accept=".jpeg,.jpg,.png,.webp"
+                                onChange={(e) => {
+                                  const file = e.target.files[0];
+                                  if (file) {
+                                    // Reset adjustment values for new photo
+                                    setPhotoScale(1);
+                                    setPhotoRotation(0);
+                                    setPhotoPosition({ x: 0, y: 0 });
+                                    setProfilePhoto(file);
+                                  }
+                                }}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                disabled={profileStatus === "uploading"}
+                              />
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-gray-500 mt-2">
+                            Allowed formats: JPEG, JPG, PNG, WEBP
                           </p>
                         </div>
 
-              
+                        {/* Photo Adjustment Modal */}
+                        {profilePhoto && (
+                          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                            <div className="bg-white rounded-xl p-6 w-full max-w-2xl">
+                              <div className="flex justify-between items-center mb-4">
+                                <h3 className="text-lg font-semibold text-gray-800">
+                                  Adjust Your Profile Photo
+                                </h3>
+                                <button
+                                  onClick={() => setProfilePhoto(null)}
+                                  className="text-gray-400 hover:text-gray-600"
+                                >
+                                  <X size={20} />
+                                </button>
+                              </div>
 
+                              <div className="mb-6">
+                                <div
+                                  className="relative w-64 h-64 mx-auto border-2 border-gray-300 rounded-lg overflow-hidden bg-gray-100"
+                                  onMouseDown={(e) => {
+                                    setIsDragging(true);
+                                    setDragStart({
+                                      x: e.clientX - photoPosition.x,
+                                      y: e.clientY - photoPosition.y
+                                    });
+                                  }}
+                                  onMouseMove={(e) => {
+                                    if (!isDragging) return;
+                                    setPhotoPosition({
+                                      x: e.clientX - dragStart.x,
+                                      y: e.clientY - dragStart.y
+                                    });
+                                  }}
+                                  onMouseUp={() => setIsDragging(false)}
+                                  onMouseLeave={() => setIsDragging(false)}
+                                >
+                                  <img
+                                    src={URL.createObjectURL(profilePhoto)}
+                                    alt="Profile preview"
+                                    className="w-full h-full object-cover cursor-move"
+                                    style={{
+                                      transform: `scale(${photoScale}) rotate(${photoRotation}deg)`,
+                                      transformOrigin: 'center center'
+                                    }}
+                                  />
+
+                                  {/* Drag instruction overlay */}
+                                  <div className="absolute bottom-2 left-0 right-0 text-center">
+                                    <div className="inline-flex items-center gap-1 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+                                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                                      </svg>
+                                      Drag to adjust position
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {/* Zoom Controls */}
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                                    Zoom: {Math.round(photoScale * 100)}%
+                                  </label>
+                                  <div className="flex items-center gap-3">
+                                    <button
+                                      onClick={() => setPhotoScale(prev => Math.max(0.5, prev - 0.1))}
+                                      className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                                      </svg>
+                                    </button>
+                                    <input
+                                      type="range"
+                                      min="50"
+                                      max="200"
+                                      value={photoScale * 100}
+                                      onChange={(e) => setPhotoScale(e.target.value / 100)}
+                                      className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                                    />
+                                    <button
+                                      onClick={() => setPhotoScale(prev => Math.min(2, prev + 0.1))}
+                                      className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Rotation Controls */}
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                                    Rotation: {photoRotation}°
+                                  </label>
+                                  <div className="flex items-center gap-3">
+                                    <button
+                                      onClick={() => setPhotoRotation(prev => prev - 15)}
+                                      className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                      </svg>
+                                    </button>
+                                    <input
+                                      type="range"
+                                      min="0"
+                                      max="360"
+                                      value={photoRotation}
+                                      onChange={(e) => setPhotoRotation(parseInt(e.target.value))}
+                                      className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                                    />
+                                    <button
+                                      onClick={() => setPhotoRotation(prev => prev + 15)}
+                                      className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Reset Controls */}
+                              <div className="mt-4 flex justify-center">
+                                <button
+                                  onClick={() => {
+                                    setPhotoScale(1);
+                                    setPhotoRotation(0);
+                                    setPhotoPosition({ x: 0, y: 0 });
+                                  }}
+                                  className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
+                                >
+                                  Reset Adjustments
+                                </button>
+                              </div>
+
+                              <div className="flex space-x-3 mt-6">
+                                <button
+                                  onClick={() => {
+                                    handleProfilePhotoUpload(profilePhoto);
+                                    setProfilePhoto(null);
+                                  }}
+                                  className="flex-1 px-4 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors font-semibold"
+                                >
+                                  Upload Photo
+                                </button>
+                                <button
+                                  onClick={() => setProfilePhoto(null)}
+                                  className="flex-1 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Action Buttons */}
                         <div className="flex space-x-3">
                           <button
                             onClick={handleUpdateProfile}
@@ -6915,7 +7089,6 @@ const InvestorDashboard = () => {
 
                           <button
                             onClick={() => {
-                              // Reset profile data to original
                               setInvestor({
                                 name: "John Doe",
                                 email: "john.doe@example.com",
@@ -6937,13 +7110,12 @@ const InvestorDashboard = () => {
 
                         {profileStatus && typeof profileStatus === "string" && (
                           <p
-                            className={`text-sm mt-2 ${
-                              profileStatus.includes("success")
-                                ? "text-green-600"
-                                : profileStatus.includes("error")
+                            className={`text-sm mt-2 ${profileStatus.includes("success")
+                              ? "text-green-600"
+                              : profileStatus.includes("error")
                                 ? "text-red-600"
                                 : "text-gray-600"
-                            }`}
+                              }`}
                           >
                             {profileStatus}
                           </p>
@@ -6951,7 +7123,7 @@ const InvestorDashboard = () => {
                       </div>
                     </div>
 
-                 
+
                     {/* Change Password */}
                     <div className="bg-gray-50 rounded-xl border border-gray-200 p-6">
                       <h3 className="text-lg font-semibold mb-4 text-gray-800 flex items-center">
@@ -7097,11 +7269,10 @@ const InvestorDashboard = () => {
                         {/* Status Message */}
                         {passwordStatus.message && (
                           <div
-                            className={`p-3 rounded-lg border ${
-                              passwordStatus.type === "success"
-                                ? "bg-green-50 text-green-700 border-green-200"
-                                : "bg-red-50 text-red-700 border-red-200"
-                            }`}
+                            className={`p-3 rounded-lg border ${passwordStatus.type === "success"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : "bg-red-50 text-red-700 border-red-200"
+                              }`}
                           >
                             <p className="text-sm">{passwordStatus.message}</p>
                           </div>
@@ -7195,11 +7366,10 @@ const InvestorDashboard = () => {
                           {/* Status Message */}
                           {deleteStatus.message && (
                             <div
-                              className={`p-3 rounded-lg border ${
-                                deleteStatus.type === "success"
-                                  ? "bg-green-50 text-green-700 border-green-200"
-                                  : "bg-red-50 text-red-700 border-red-200"
-                              }`}
+                              className={`p-3 rounded-lg border ${deleteStatus.type === "success"
+                                ? "bg-green-50 text-green-700 border-green-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                                }`}
                             >
                               <p className="text-sm">{deleteStatus.message}</p>
                             </div>
@@ -7433,6 +7603,25 @@ const InvestorDashboard = () => {
         }
         .animate-fade-in {
           animation: fade-in 0.5s ease-out;
+        }
+        .slider::-webkit-slider-thumb {
+          appearance: none;
+          height: 20px;
+          width: 20px;
+          border-radius: 50%;
+          background: #f59e0b;
+          cursor: pointer;
+          border: 2px solid white;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .slider::-moz-range-thumb {
+          height: 20px;
+          width: 20px;
+          border-radius: 50%;
+          background: #f59e0b;
+          cursor: pointer;
+          border: 2px solid white;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
       `}</style>
     </div>

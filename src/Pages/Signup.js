@@ -1330,6 +1330,7 @@ function Signup() {
           </div>
 
           {/* Date of Birth */}
+          {/* Date of Birth */}
           <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
             <label className="block text-sm font-medium text-gray-200 mb-3 flex items-center gap-2">
               <Calendar size={18} />
@@ -1338,6 +1339,7 @@ function Signup() {
             </label>
 
             <div className="relative">
+              {/* Desktop: Show date picker */}
               <input
                 type="date"
                 name="dob"
@@ -1347,14 +1349,36 @@ function Signup() {
                   console.log('DOB blur - no validation needed');
                 }}
                 required
-                className="w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
+                className="hidden md:block w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
                 max={new Date().toISOString().split('T')[0]}
                 min={new Date(new Date().getFullYear() - 100, 0, 1).toISOString().split('T')[0]}
               />
+
+              {/* Mobile: Show text input with pattern and placeholder */}
+              <input
+                type="text"
+                name="dob"
+                value={formData.dob}
+                onChange={handleChange}
+                onBlur={(e) => {
+                  console.log('DOB blur - no validation needed');
+                }}
+                required
+                className="md:hidden w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
+                placeholder="YYYY-MM-DD"
+                pattern="\d{4}-\d{2}-\d{2}"
+                inputMode="numeric"
+              />
+
               <div className="absolute right-4 top-4">
                 <ValidationIcon field="dob" />
               </div>
             </div>
+
+            {/* Helper text for mobile users */}
+            <p className="md:hidden text-gray-400 text-sm mt-2">
+              Please enter your date of birth in YYYY-MM-DD format
+            </p>
 
             {errors.dob && (
               <p className="text-red-400 text-sm mt-2 flex items-center gap-2">
@@ -1632,8 +1656,8 @@ function Signup() {
             type="submit"
             disabled={isSubmitting || formData.userType === "Founder"}
             className={`w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-5 rounded-2xl font-bold text-lg shadow-2xl transform transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${formData.userType !== "Founder"
-                ? "hover:shadow-3xl hover:scale-105 hover:from-yellow-600 hover:to-yellow-700"
-                : ""
+              ? "hover:shadow-3xl hover:scale-105 hover:from-yellow-600 hover:to-yellow-700"
+              : ""
               }`}
           >
             {isSubmitting ? (

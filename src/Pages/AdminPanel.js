@@ -7,11 +7,12 @@ import {
   FiTrendingUp, FiMessageSquare, FiImage, 
   FiSettings, FiAward, FiCalendar, FiBarChart2, FiSearch, 
   FiBell, FiUser, FiMenu, FiX, FiEye, FiDownload, FiArrowUpRight,
-  FiFilter, FiPlus, FiActivity, FiLogOut
+  FiFilter, FiPlus, FiActivity, FiLogOut,FiUpload
 } from "react-icons/fi";
 import AedIcon from "../components/AedIcon";
 import AuthApiService from "../api/AuthApiService";
 
+import AuthApiService from "../api/AuthApiService";
 const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("dashboard");
@@ -48,7 +49,7 @@ const AdminPanel = () => {
     }
   };
 
-  // Mock data - Clean stats like your dashboard
+  
   const statsData = [
     { title: 'Total Users', value: '2,847', change: '+12%', icon: <FiUsers /> },
     { title: 'Active Projects', value: '156', change: '+8%', icon: <FiFolder /> },
@@ -56,7 +57,7 @@ const AdminPanel = () => {
     { title: 'Pending Tasks', value: '23', change: '-5%', icon: <FiCheckSquare /> },
   ];
 
-  // Projects data similar to your investment dashboard
+ 
   const projectsData = [
     {
       id: 1,
@@ -503,6 +504,194 @@ const AdminPanel = () => {
     );
   };
 
+  const GalleryManagement = () => {
+    const [uploading, setUploading] = useState(false);
+    const [galleryData, setGalleryData] = useState({
+      season: "",
+      episode: "",
+      event_name: "",
+      images: []
+    });
+
+    const handleInputChange = (field, value) => {
+      setGalleryData(prev => ({
+        ...prev,
+        [field]: value
+      }));
+    };
+
+    const handleImageSelect = (event) => {
+      const files = Array.from(event.target.files);
+      
+      // Validate file count (max 5)
+      if (files.length > 5) {
+        alert("Maximum 5 images allowed per upload");
+        return;
+      }
+
+      // Validate file types
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      const invalidFiles = files.filter(file => !validTypes.includes(file.type));
+      
+      if (invalidFiles.length > 0) {
+        alert("Please select only image files (JPEG, PNG, GIF, WebP)");
+        return;
+      }
+
+      setGalleryData(prev => ({
+        ...prev,
+        images: files
+      }));
+    };
+
+    const handleUpload = async () => {
+      // Validation
+      if (!galleryData.season.trim()) {
+        alert("Please enter season");
+        return;
+      }
+      if (!galleryData.episode.trim()) {
+        alert("Please enter episode");
+        return;
+      }
+      if (!galleryData.event_name.trim()) {
+        alert("Please enter event name");
+        return;
+      }
+      if (galleryData.images.length === 0) {
+        alert("Please select at least one image");
+        return;
+      }
+
+      try {
+        setUploading(true);
+        const response = await AuthApiService.uploadGalleryPhotos(galleryData);
+        
+        if (response.status === true) {
+          alert("Gallery photos uploaded successfully!");
+          // Reset form
+          setGalleryData({
+            season: "",
+            episode: "",
+            event_name: "",
+            images: []
+          });
+          // Clear file input
+          document.querySelector('input[type="file"]').value = "";
+        }
+      } catch (error) {
+        console.error("Upload failed:", error);
+        alert("Upload failed: " + error.message);
+      } finally {
+        setUploading(false);
+      }
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+                <FiImage className="mr-3 text-yellow-600" />
+                Gallery Management
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Upload event photos by season and episode (Max 5 images per upload)
+              </p>
+            </div>
+          </div>
+
+          {/* Upload Form */}
+          <div className="bg-gray-50 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Upload New Photos</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Season *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Season 1, Winter 2024"
+                  value={galleryData.season}
+                  onChange={(e) => handleInputChange("season", e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Episode *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Episode 1, Launch Event"
+                  value={galleryData.episode}
+                  onChange={(e) => handleInputChange("episode", e.target.value)}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Name *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Product Launch, Investor Meet"
+                  value={galleryData.event_name}
+                  onChange={(e) => handleInputChange("event_name", e.target.value)}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Images * (Max 5 images)
+                </label>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  onChange={handleImageSelect}
+                />
+                <p className="text-sm text-gray-500 mt-2">
+                  Selected files: {galleryData.images.length} / 5
+                  {galleryData.images.map((file, index) => (
+                    <span key={index} className="block text-xs text-gray-600">
+                      • {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleUpload}
+              disabled={uploading}
+              className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center"
+            >
+              {uploading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <FiUpload className="mr-2" />
+                  Upload Photos
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+
   // Dashboard Component
   const Dashboard = () => {
     return (
@@ -871,7 +1060,8 @@ const AdminPanel = () => {
           {activeSection === "dashboard" && <Dashboard />}
           {activeSection === "users" && <UsersManagement />}
           {activeSection === "projects" && <ProjectsManagement />}
-          {!["dashboard", "users", "projects"].includes(activeSection) && <DefaultSection />}
+          {activeSection === "gallery" && <GalleryManagement />} 
+          {!["dashboard", "users", "projects", "gallery"].includes(activeSection) && <DefaultSection />}
         </main>
       </div>
     </div>
