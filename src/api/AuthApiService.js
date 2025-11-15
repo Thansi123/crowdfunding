@@ -1383,104 +1383,40 @@ async getProjectDetails(projectId) {
       throw error;
     }
   }
-
-
-
+  
   async adminLogin(credentials) {
     try {
       console.log("🔐 Attempting admin login...");
-  
-      const normalizedEndpoint = "/chats/admin/login";
-      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
-  
-      console.log("🔗 Admin Login URL:", fullUrl);
-  
-      const headers = {
-        "Content-Type": "application/json",
-        "X-API-KEY": API_KEY,
-        "x-tripe": "Zc1DQG8j2U8oJN0QaNSMyM82sPFaCqorhL9r",
-      };
-  
-      // ✅ FIX: Use credentials.mail (from your form) instead of credentials.username
+
       const payload = {
-        "email": credentials.email, // This matches your form field name
-        "password": credentials.password
+        email: credentials.email,
+        password: credentials.password,
       };
-  
-      console.log("📝 Admin Login Payload:", {
+
+      const response = await this.makeRequest("/chats/admin/login", payload, {
+        "X-API-KEY": API_KEY,
+      });
+
+      console.log("✅ Admin login successful - FULL RESPONSE:", response);
+
+      const adminData = {
         email: payload.email,
-        password: "***"
-      });
-  
-      const response = await fetch(fullUrl, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify(payload),
-        credentials: "include",
-      });
-  
-      console.log("📡 Admin Login Response Status:", response.status, response.statusText);
-  
-      const responseText = await response.text();
-      console.log("📦 Raw Admin Login Response:", responseText);
-  
-      let responseData;
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch (parseError) {
-        console.warn("⚠️ Admin login response is not JSON, using raw text");
-        responseData = { message: responseText, raw: responseText };
-      }
-  
-      console.log("📊 Parsed Admin Login Response:", responseData);
-  
-      // ✅ Handle response
-      if (!response.ok) {
-        throw new Error(
-          responseData.message ||
-          responseData.error ||
-          `Admin login failed with status ${response.status}`
-        );
-      }
-  
-      // ✅ Success case - API returns: {"message": "Admin logged in successfully"}
-      if (responseData.message && responseData.message.includes("successfully")) {
-        console.log("✅ Admin login successful");
-  
-        // Store admin session data
-        const adminData = {
-          email: credentials.email,
-          role: "admin",
-          isAdmin: true,
-          loginTime: new Date().toISOString()
-        };
-  
-        sessionStorage.setItem("admin", JSON.stringify(adminData));
-        sessionStorage.setItem("isAdminLoggedIn", "true");
-        sessionStorage.setItem("adminData", JSON.stringify(adminData));
-  
-        console.log("💾 Admin session data stored");
-        return responseData;
-      }
-  
-      throw new Error(responseData.message || "Admin login failed");
-  
+        name: response.name || payload.email.split("@")[0] || "Admin",
+        role: "admin",
+      };
+
+      sessionStorage.setItem("adminUser", JSON.stringify(adminData));
+      sessionStorage.setItem("isAdminLoggedIn", "true");
+      sessionStorage.setItem("adminLoginResponse", JSON.stringify(response));
+
+      console.log("💾 Admin data stored in sessionStorage", adminData);
+
+      return response;
     } catch (error) {
       console.error("❌ Admin login failed:", error);
-  
-      // User-friendly error messages
-      if (error.message.includes("401") || error.message.includes("unauthorized")) {
-        throw new Error("Invalid admin credentials. Please check your username and password.");
-      } else if (error.message.includes("NetworkError") || error.message.includes("Failed to fetch")) {
-        throw new Error("Network connection failed. Please check your internet connection.");
-      } else if (error.message.includes("404")) {
-        throw new Error("Admin login service unavailable. Please contact support.");
-      } else {
-        throw new Error(error.message || "Admin login failed. Please try again.");
-      }
+      throw error;
     }
   }
-
   // ============================
   // ✅ FORGOT PASSWORD endpoints
   // ============================
@@ -1750,6 +1686,41 @@ async getProjectDetails(projectId) {
       localStorage.clear();
       sessionStorage.clear();
       return { message: "Logged out locally", status: true };
+    }
+  }
+
+  async adminLogout() {
+    try {
+      console.log("🚪 Admin logging out...");
+
+      const normalizedEndpoint = "/chats/admin/logout";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      const headers = {
+        "X-API-KEY": API_KEY,
+        "Content-Type": "application/json",
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers,
+        credentials: "include",
+      });
+
+      console.log("📡 Admin logout response status:", response.status);
+
+      sessionStorage.removeItem("isAdminLoggedIn");
+      sessionStorage.removeItem("adminUser");
+      sessionStorage.removeItem("adminLoginResponse");
+
+      console.log("✅ Admin logout successful - admin session cleared");
+      return { message: "Admin logged out successfully", status: true };
+    } catch (error) {
+      console.error("❌ Admin logout failed:", error);
+      sessionStorage.removeItem("isAdminLoggedIn");
+      sessionStorage.removeItem("adminUser");
+      sessionStorage.removeItem("adminLoginResponse");
+      return { message: "Admin logged out locally", status: true };
     }
   }
 

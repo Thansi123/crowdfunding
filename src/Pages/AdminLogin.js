@@ -4,8 +4,7 @@ import { Eye, EyeOff, Shield } from "lucide-react";
 import AuthApiService from "../api/AuthApiService";
 
 function AdminLogin() {
-  // ✅ Change back to username
-  const [formData, setFormData] = useState({email: "", password: "" });
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -18,24 +17,23 @@ function AdminLogin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
     setIsLoading(true);
+    setError("");
 
     try {
-      console.log("🔐 Admin login submitted:", {
-        ...formData,
-        password: "***"
+      const response = await AuthApiService.adminLogin({
+        email: formData.email,
+        password: formData.password,
       });
 
-      // Call the admin login API
-      const response = await AuthApiService.adminLogin(formData);
-      
-      console.log("✅ Admin login successful, navigating to admin panel...");
-      navigate("/admin-panel");
-      
-    } catch (error) {
-      console.error("❌ Admin login failed:", error);
-      setError(error.message || "Admin login failed. Please try again.");
+      console.log("✅ Admin login response:", response);
+
+      navigate("/admin-panel", { replace: true });
+    } catch (err) {
+      console.error("❌ Admin login error:", err);
+      setError(
+        err.message || "Admin login failed. Please check your credentials."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -44,6 +42,7 @@ function AdminLogin() {
   return (
     <section className="flex justify-center items-center min-h-screen bg-gradient-to-r from-gray-800 via-yellow-600 to-gray-800 animate-gradient px-4">
       <div className="bg-white shadow-2xl rounded-2xl p-8 w-full max-w-md transform transition duration-500 hover:scale-105">
+        {/* Title */}
         <h2 className="text-3xl font-extrabold text-center text-gray-800 mb-2 flex items-center justify-center gap-2">
           <Shield size={28} className="text-yellow-600" />
           Admin Login
@@ -53,27 +52,28 @@ function AdminLogin() {
         </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm text-center">
             {error}
           </div>
         )}
 
+        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* ✅ Change name to "username" */}
+          {/* Email */}
           <div>
-            <label className="block text-gray-700 text-sm mb-1">Username</label>
+            <label className="block text-gray-700 text-sm mb-1">Admin Email</label>
             <input
-              type="text"
-              name="email"  // ← CHANGE THIS
-              value={formData.email}  // ← AND THIS
+              type="email"
+              name="email"
+              value={formData.email}
               onChange={handleChange}
               required
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50"
-              placeholder="platform@admin.com"  // Better placeholder
-              disabled={isLoading}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+              placeholder="admin@example.com"
             />
           </div>
 
+          {/* Password */}
           <div>
             <label className="block text-gray-700 text-sm mb-1">Password</label>
             <div className="relative">
@@ -83,42 +83,34 @@ function AdminLogin() {
                 value={formData.password}
                 onChange={handleChange}
                 required
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50"
+                className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 placeholder="Admin password"
-                disabled={isLoading}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-gray-500 hover:text-yellow-600 disabled:opacity-50"
-                disabled={isLoading}
+                className="absolute right-3 top-2.5 text-gray-500 hover:text-yellow-600"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
 
+          {/* Submit */}
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white py-2 rounded-lg shadow-lg hover:opacity-90 hover:scale-105 transition transform disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white py-2 rounded-lg shadow-lg hover:opacity-90 hover:scale-105 transition transform disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            {isLoading ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                Logging in...
-              </div>
-            ) : (
-              "Login as Admin"
-            )}
+            {isLoading ? "Signing in..." : "Login as Admin"}
           </button>
         </form>
 
+        {/* Back to Login Link */}
         <p className="mt-6 text-center text-sm text-gray-600">
           <button
             onClick={() => navigate("/login")}
-            className="text-yellow-600 font-semibold hover:underline disabled:opacity-50"
-            disabled={isLoading}
+            className="text-yellow-600 font-semibold hover:underline"
           >
             Back to Login
           </button>

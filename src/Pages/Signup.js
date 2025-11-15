@@ -277,7 +277,10 @@ function Signup() {
   const [emailVerified, setEmailVerified] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
-  const [verificationStep, setVerificationStep] = useState(1); // 1: Email input, 2: OTP verification, 3: Complete form
+  const [verificationStep, setVerificationStep] = useState(1);
+
+  // New state for mobile calendar
+  const [showCustomDatePicker, setShowCustomDatePicker] = useState(false);
 
   const getPhonePlaceholder = (countryCode) => {
     const placeholders = {
@@ -305,8 +308,144 @@ function Signup() {
     return () => clearInterval(interval);
   }, [otpTimer]);
 
+  // Custom Date Picker Component for Mobile
+  const CustomDatePicker = ({ isOpen, onClose, onDateSelect, selectedDate }) => {
+    const [currentDate, setCurrentDate] = useState(new Date());
+    const [selectedDateState, setSelectedDateState] = useState(selectedDate ? new Date(selectedDate) : null);
+
+    const months = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const daysInMonth = (month, year) => {
+      return new Date(year, month + 1, 0).getDate();
+    };
+
+    const getFirstDayOfMonth = (month, year) => {
+      return new Date(year, month, 1).getDay();
+    };
+
+    const handleDateClick = (day) => {
+      const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+      setSelectedDateState(newDate);
+    };
+
+    const handleConfirm = () => {
+      if (selectedDateState) {
+        const formattedDate = selectedDateState.toISOString().split('T')[0];
+        onDateSelect(formattedDate);
+      }
+      onClose();
+    };
+
+    const navigateMonth = (direction) => {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1));
+    };
+
+    const isDateDisabled = (day) => {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return date > today;
+    };
+
+    if (!isOpen) return null;
+
+    const firstDay = getFirstDayOfMonth(currentDate.getMonth(), currentDate.getFullYear());
+    const daysCount = daysInMonth(currentDate.getMonth(), currentDate.getFullYear());
+    const days = [];
+
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < firstDay; i++) {
+      days.push(<div key={`empty-${i}`} className="w-8 h-8"></div>);
+    }
+
+    // Add days of the month
+    for (let day = 1; day <= daysCount; day++) {
+      const isSelected = selectedDateState && 
+        selectedDateState.getDate() === day &&
+        selectedDateState.getMonth() === currentDate.getMonth() &&
+        selectedDateState.getFullYear() === currentDate.getFullYear();
+      
+      const disabled = isDateDisabled(day);
+
+      days.push(
+        <button
+          key={day}
+          onClick={() => !disabled && handleDateClick(day)}
+          disabled={disabled}
+          className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${
+            isSelected
+              ? 'bg-yellow-500 text-white'
+              : disabled
+              ? 'text-gray-500 cursor-not-allowed'
+              : 'text-white hover:bg-gray-600'
+          }`}
+        >
+          {day}
+        </button>
+      );
+    }
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="bg-gray-800 rounded-2xl w-full max-w-sm">
+          <div className="p-4 border-b border-gray-700">
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={() => navigateMonth(-1)}
+                className="p-2 text-white hover:bg-gray-700 rounded-lg"
+              >
+                ‹
+              </button>
+              <h3 className="text-white font-semibold">
+                {months[currentDate.getMonth()]} {currentDate.getFullYear()}
+              </h3>
+              <button
+                onClick={() => navigateMonth(1)}
+                className="p-2 text-white hover:bg-gray-700 rounded-lg"
+              >
+                ›
+              </button>
+            </div>
+            
+            <div className="grid grid-cols-7 gap-1 mb-2">
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => (
+                <div key={day} className="text-center text-gray-400 text-xs font-medium">
+                  {day}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-4">
+            <div className="grid grid-cols-7 gap-1">
+              {days}
+            </div>
+          </div>
+
+          <div className="p-4 border-t border-gray-700 flex gap-3">
+            <button
+              onClick={onClose}
+              className="flex-1 py-2 px-4 border border-gray-600 text-white rounded-xl hover:bg-gray-700 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={!selectedDateState}
+              className="flex-1 py-2 px-4 bg-yellow-500 text-gray-900 font-semibold rounded-xl hover:bg-yellow-600 disabled:opacity-50 transition-colors"
+            >
+              Set Date
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // Simple DOB validation
-  // Simplified DOB validation - Trust the API
   const validateDOBClientSide = (dob) => {
     if (!dob) return { isValid: false, message: 'Date of birth is required' };
 
@@ -551,7 +690,7 @@ function Signup() {
   };
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
+    const { name, value, files, type } = e.target;
 
     // ✅ HANDLE OTP INPUT - ADD THIS SECTION
     if (name === "otp") {
@@ -564,8 +703,8 @@ function Signup() {
     if (files) {
       const file = files[0];
       if (file) {
-        if (file.size > 15 * 1024 * 1024) {
-          setErrors(prev => ({ ...prev, profilePhoto: 'File size must be less than 15MB' }));
+        if (file.size > 5 * 1024 * 1024) {
+          setErrors(prev => ({ ...prev, profilePhoto: 'File size must be less than 5MB' }));
           return;
         }
         if (!file.type.startsWith('image/')) {
@@ -588,7 +727,12 @@ function Signup() {
         country: value,
         countryCode: selectedCountry ? selectedCountry.code : "",
       });
-    } else if (name === "dob") {
+    } else if (name === "dob" && type === "date") {
+      // On mobile, show custom date picker instead of native one
+      if (window.innerWidth <= 768) {
+        setShowCustomDatePicker(true);
+        return;
+      }
       setFormData({ ...formData, [name]: value });
 
       // Simple immediate validation
@@ -665,6 +809,32 @@ function Signup() {
     }
     if (submitError) {
       setSubmitError('');
+    }
+  };
+
+  // Handle custom date selection
+  const handleCustomDateSelect = (date) => {
+    setFormData(prev => ({ ...prev, dob: date }));
+    setShowCustomDatePicker(false);
+    
+    // Validate the selected date
+    if (date) {
+      const birthDate = new Date(date);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+
+      if (today.getMonth() < birthDate.getMonth() ||
+        (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+
+      if (age >= 18) {
+        setErrors(prev => ({ ...prev, dob: '' }));
+        setValidationStates(prev => ({ ...prev, dob: 'valid' }));
+      } else {
+        setErrors(prev => ({ ...prev, dob: `Must be 18 years or older. Current age: ${age}` }));
+        setValidationStates(prev => ({ ...prev, dob: 'invalid' }));
+      }
     }
   };
 
@@ -1023,6 +1193,7 @@ function Signup() {
       setIsSubmitting(false);
     }
   };
+
   const ValidationIcon = ({ field }) => {
     const status = validationStates[field];
 
@@ -1091,6 +1262,64 @@ function Signup() {
     { icon: <Shield className="w-6 h-6" />, title: "Secure Platform", desc: "Bank-level security for all transactions" },
     { icon: <Users className="w-6 h-6" />, title: "Growth Tools", desc: "Analytics and insights to track your progress" },
   ];
+
+  // Enhanced Date of Birth field with mobile support
+  const renderDateOfBirthField = () => (
+    <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
+      <label className="block text-sm font-medium text-gray-200 mb-3 flex items-center gap-2">
+        <Calendar size={18} />
+        Date of Birth
+        <span className="text-yellow-400 text-xs ml-2">(Must be 18+)</span>
+      </label>
+
+      <div className="relative">
+        <input
+          type="date"
+          name="dob"
+          value={formData.dob}
+          onChange={handleChange}
+          onFocus={(e) => {
+            // On mobile, prevent default and show custom picker
+            if (window.innerWidth <= 768) {
+              e.target.blur();
+              setShowCustomDatePicker(true);
+            }
+          }}
+          required
+          className="w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
+          max={new Date().toISOString().split('T')[0]}
+          min={new Date(new Date().getFullYear() - 100, 0, 1).toISOString().split('T')[0]}
+        />
+        <div className="absolute right-4 top-4">
+          <ValidationIcon field="dob" />
+        </div>
+        
+        {/* Mobile calendar trigger button */}
+        <button
+          type="button"
+          onClick={() => setShowCustomDatePicker(true)}
+          className="md:hidden absolute right-12 top-4 text-gray-400 hover:text-yellow-500 transition-colors"
+        >
+          <Calendar size={20} />
+        </button>
+      </div>
+
+      {errors.dob && (
+        <p className="text-red-400 text-sm mt-2 flex items-center gap-2">
+          <XCircle size={16} />
+          {errors.dob}
+        </p>
+      )}
+
+      {/* Custom Date Picker */}
+      <CustomDatePicker
+        isOpen={showCustomDatePicker}
+        onClose={() => setShowCustomDatePicker(false)}
+        onDateSelect={handleCustomDateSelect}
+        selectedDate={formData.dob}
+      />
+    </div>
+  );
 
   // Render email verification steps
   const renderEmailVerification = () => {
@@ -1270,7 +1499,7 @@ function Signup() {
               </div>
               <div className="text-center">
                 <span className="text-white font-medium text-lg">Upload Photo</span>
-                <p className="text-gray-400 text-sm mt-2">PNG, JPG up to 15MB</p>
+                <p className="text-gray-400 text-sm mt-2">PNG, JPG up to 5MB</p>
               </div>
               <input
                 type="file"
@@ -1329,64 +1558,8 @@ function Signup() {
             )}
           </div>
 
-          {/* Date of Birth */}
-          {/* Date of Birth */}
-          <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
-            <label className="block text-sm font-medium text-gray-200 mb-3 flex items-center gap-2">
-              <Calendar size={18} />
-              Date of Birth
-              <span className="text-yellow-400 text-xs ml-2">(Must be 18+)</span>
-            </label>
-
-            <div className="relative">
-              {/* Desktop: Show date picker */}
-              <input
-                type="date"
-                name="dob"
-                value={formData.dob}
-                onChange={handleChange}
-                onBlur={(e) => {
-                  console.log('DOB blur - no validation needed');
-                }}
-                required
-                className="hidden md:block w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
-                max={new Date().toISOString().split('T')[0]}
-                min={new Date(new Date().getFullYear() - 100, 0, 1).toISOString().split('T')[0]}
-              />
-
-              {/* Mobile: Show text input with pattern and placeholder */}
-              <input
-                type="text"
-                name="dob"
-                value={formData.dob}
-                onChange={handleChange}
-                onBlur={(e) => {
-                  console.log('DOB blur - no validation needed');
-                }}
-                required
-                className="md:hidden w-full border border-gray-600 rounded-2xl p-4 bg-gray-800 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-all duration-300 pr-12"
-                placeholder="YYYY-MM-DD"
-                pattern="\d{4}-\d{2}-\d{2}"
-                inputMode="numeric"
-              />
-
-              <div className="absolute right-4 top-4">
-                <ValidationIcon field="dob" />
-              </div>
-            </div>
-
-            {/* Helper text for mobile users */}
-            <p className="md:hidden text-gray-400 text-sm mt-2">
-              Please enter your date of birth in YYYY-MM-DD format
-            </p>
-
-            {errors.dob && (
-              <p className="text-red-400 text-sm mt-2 flex items-center gap-2">
-                <XCircle size={16} />
-                {errors.dob}
-              </p>
-            )}
-          </div>
+          {/* Use the enhanced Date of Birth field */}
+          {renderDateOfBirthField()}
 
           <div className="animate-fade-in-up" style={{ animationDelay: '900ms' }}>
             <label className="block text-sm font-medium text-gray-200 mb-3">
@@ -1656,8 +1829,8 @@ function Signup() {
             type="submit"
             disabled={isSubmitting || formData.userType === "Founder"}
             className={`w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-5 rounded-2xl font-bold text-lg shadow-2xl transform transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${formData.userType !== "Founder"
-              ? "hover:shadow-3xl hover:scale-105 hover:from-yellow-600 hover:to-yellow-700"
-              : ""
+                ? "hover:shadow-3xl hover:scale-105 hover:from-yellow-600 hover:to-yellow-700"
+                : ""
               }`}
           >
             {isSubmitting ? (

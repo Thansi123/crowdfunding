@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -8,6 +9,7 @@ import {
   Shield, 
   ArrowRight,
   Target,
+  DollarSign,
   Zap,
   Sparkles,
   Gem,
@@ -24,7 +26,6 @@ import {
   Scale,
   Star
 } from "lucide-react";
-import AedIcon from "../components/AedIcon";
 
 function Home() {
   const navigate = useNavigate();
@@ -122,7 +123,7 @@ function Home() {
   ];
 
   const investorFeatures = [
-    { icon: AedIcon, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
+    { icon: DollarSign, text: "Start from 100 AED", desc: "Halal investment entry point for everyone" },
     { icon: Zap, text: "Instant Halal Withdrawals", desc: "Quick and Sharia-compliance fund access" },
     { icon: BarChart3, text: "Real-time Halal Analytics", desc: "Live tracking of your Islamic portfolio" },
     { icon: Shield, text: "Sharia-Vetted Projects", desc: "Thoroughly verified Halal investment opportunities" },
@@ -271,10 +272,7 @@ function Home() {
         }}
       />
 
-      {/* Add safe area for mobile */}
-      <div className="safe-area-top"></div>
-
-      <section className="relative flex flex-col items-center justify-center px-6 pt-40 sm:pt-24 md:pt-28 lg:pt-32 pb-12 min-h-screen">
+      <section className="relative flex flex-col items-center justify-center px-6 pt-28 sm:pt-20 md:pt-24 lg:pt-28 pb-12 min-h-screen">
         
         {/* Header Section */}
         <motion.div
@@ -283,9 +281,9 @@ function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Golden Badge with Proper Mobile Spacing - Moved further down */}
+          {/* Golden Badge with Proper Mobile Spacing */}
           <motion.div
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-4 sm:px-6 py-3 rounded-full mb-12 sm:mb-16 lg:mb-20 mt-8 sm:mt-0 shadow-lg border border-yellow-500/40 relative overflow-hidden"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-4 sm:px-6 py-3 rounded-full mb-8 sm:mb-12 lg:mb-16 shadow-lg border border-yellow-500/40 relative overflow-hidden"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
@@ -619,15 +617,7 @@ function Home() {
                           <feature.icon className="w-6 h-6 text-gray-600 group-hover/feature:text-yellow-600 transition-colors duration-300" />
                         </motion.div>
                         <div className="text-left flex-1">
-                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">
-                            {feature.text.includes("100 AED") ? (
-                              <>
-                                Start from <span className="inline-flex items-center"><AedIcon /> 100</span>
-                              </>
-                            ) : (
-                              feature.text
-                            )}
-                          </h4>
+                          <h4 className="text-gray-800 font-semibold text-lg mb-2 leading-tight">{feature.text}</h4>
                           <p className="text-gray-600 text-base leading-relaxed">{feature.desc}</p>
                         </div>
                       </div>
@@ -703,19 +693,6 @@ function Home() {
           </motion.div>
         </motion.div>
       </section>
-
-      {/* Add CSS for safe areas */}
-      <style jsx>{`
-        .safe-area-top {
-          height: env(safe-area-inset-top, 0px);
-          background: transparent;
-        }
-        @media (max-width: 640px) {
-          .safe-area-top {
-            height: 2rem;
-          }
-        }
-      `}</style>
     </div>
   );
 }
