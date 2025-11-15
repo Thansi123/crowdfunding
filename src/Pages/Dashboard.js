@@ -1162,28 +1162,28 @@ const InvestorDashboard = () => {
   const fetchUserProfile = async () => {
     const userData = sessionStorage.getItem("user");
     const userEmail = userData ? JSON.parse(userData).email : null;
-
+  
     if (!userEmail) {
       console.error("❌ No user email found in localStorage");
       setProfileError("Please log in again");
       return;
     }
-
+  
     setProfileLoading(true);
     setProfileError("");
-
+  
     try {
       console.log("🔄 Fetching user profile for:", userEmail);
-
+  
       const response = await AuthApiService.getProfileByEmail(userEmail);
       console.log("✅ Profile API response:", response);
-
+  
       if (response && response.data) {
         setProfileData(response);
-
+  
         const profilePicture = response.data.profile_picture_url;
         let fullProfilePicture = null;
-
+  
         if (profilePicture) {
           // Handle both full URLs and relative paths
           if (profilePicture.startsWith('http')) {
@@ -1194,9 +1194,9 @@ const InvestorDashboard = () => {
             fullProfilePicture = `${baseUrl}/${cleanPath}?t=${new Date().getTime()}`;
           }
         }
-
+  
         console.log("🖼️ Final profile picture URL:", fullProfilePicture);
-
+  
         setInvestor((prev) => ({
           ...prev,
           name: response.data.full_name || prev.name,
@@ -1207,7 +1207,7 @@ const InvestorDashboard = () => {
           profilePicture: fullProfilePicture || prev.profilePicture,
         }));
       }
-
+  
       setProfileError("");
     } catch (error) {
       console.error("❌ Error fetching profile:", error);
@@ -1499,50 +1499,35 @@ const InvestorDashboard = () => {
     setProfileStatus("uploading");
 
     try {
-      // Validate file type
-      const allowedTypes = [
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp",
-        "application/pdf",
-      ];
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error(
-          "Invalid file type. Allowed: JPEG, JPG, PNG, WEBP, PDF"
-        );
-      }
-
-      // Validate file size (15MB limit)
-      const maxSize = 15 * 1024 * 1024; // 15MB in bytes
-      if (file.size > maxSize) {
-        throw new Error("File size too large. Maximum size is 15MB.");
-      }
-
-      console.log("🖼️ Uploading profile photo...", file);
-
-      // Create a preview URL for immediate display
+      // Create temporary preview
       const previewUrl = URL.createObjectURL(file);
-      setInvestor((prev) => ({ ...prev, profilePicture: previewUrl }));
+      setInvestor((prev) => ({
+        ...prev,
+        profilePicture: previewUrl
+      }));
 
-      // Call the API to upload the photo
+      // Upload to server
+      console.log("📤 Calling uploadProfilePhoto API...");
       const response = await AuthApiService.uploadProfilePhoto(file);
+      console.log("✅ API RESPONSE:", response);
 
-      console.log("✅ Profile photo uploaded successfully:", response);
+      // 🎯 FIXED: Better URL handling
+      let finalProfilePictureUrl = response.profile_picture_url || response.imageUrl;
 
-      // Determine final profile picture URL from response
-      const finalProfilePictureUrl =
-        (response &&
-          (response.profile_picture_url ||
-            response.imageUrl ||
-            response.url ||
-            (response.data &&
-              (response.data.profile_picture_url ||
-                response.data.imageUrl ||
-                response.data.url)))) ||
-        previewUrl;
+      if (finalProfilePictureUrl) {
+        // Remove leading slash if present
+        if (finalProfilePictureUrl.startsWith('/')) {
+          finalProfilePictureUrl = finalProfilePictureUrl.substring(1);
+        }
 
-      // Update state with the correct URL from server (or keep preview as fallback)
+        // Construct the correct full URL with cache busting
+        const baseUrl = process.env.REACT_APP_BACKEND_URL?.replace(/\/$/, '');
+        finalProfilePictureUrl = `${baseUrl}/${finalProfilePictureUrl}?t=${new Date().getTime()}`;
+      }
+
+      console.log("🎯 CORRECT FINAL URL:", finalProfilePictureUrl);
+
+      // Update state with the correct URL
       setInvestor((prev) => ({
         ...prev,
         profilePicture: finalProfilePictureUrl,
@@ -1575,6 +1560,7 @@ const InvestorDashboard = () => {
       alert(`Upload failed: ${error.message}`);
     }
   };
+
 
   // Update Profile Handler (for other profile information)
   const handleUpdateProfile = async () => {
