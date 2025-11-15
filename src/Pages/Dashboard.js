@@ -2652,14 +2652,7 @@ const InvestorDashboard = () => {
               </div>
             )}
 
-            {activeTab === "projects" && (
-              <div className="space-y-6 animate-fade-in">
-                {/* Reuse the public Projects page content inside the dashboard layout */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
-                  <Projects />
-                </div>
-              </div>
-            )}
+           
             {activeTab === "overview" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
