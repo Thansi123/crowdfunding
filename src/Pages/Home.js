@@ -2,11 +2,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { 
-  Rocket, 
-  TrendingUp, 
-  Users, 
-  Shield, 
+import {
+  Rocket,
+  TrendingUp,
+  Users,
+  Shield,
   ArrowRight,
   Target,
   DollarSign,
@@ -202,7 +202,7 @@ function Home() {
             repeat: Infinity,
           }}
         />
-        
+
         {/* Subtle Golden Sparkles */}
         {goldenSparkles.map((sparkle) => (
           <motion.div
@@ -272,8 +272,8 @@ function Home() {
         }}
       />
 
-      <section className="relative flex flex-col items-center justify-center px-6 pt-28 sm:pt-20 md:pt-24 lg:pt-28 pb-12 min-h-screen">
-        
+      <section className="relative flex flex-col items-center justify-center px-6 pt-20 sm:pt-20 md:pt-24 lg:pt-28 pb-12 min-h-screen">
+
         {/* Header Section */}
         <motion.div
           className="relative z-20 max-w-4xl mx-auto text-center w-full"
@@ -281,9 +281,9 @@ function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Golden Badge with Proper Mobile Spacing */}
+          {/* Golden Badge with Improved Mobile Spacing */}
           <motion.div
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-4 sm:px-6 py-3 rounded-full mb-8 sm:mb-12 lg:mb-16 shadow-lg border border-yellow-500/40 relative overflow-hidden"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-yellow-600 text-white px-4 sm:px-6 py-3 rounded-full mb-6 sm:mb-10 lg:mb-16 shadow-lg border border-yellow-500/40 relative overflow-hidden"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
@@ -305,7 +305,6 @@ function Home() {
             </span>
             <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 relative z-10" />
           </motion.div>
-
           {/* Main Heading */}
           <motion.div
             className="mb-6 px-4"
@@ -315,11 +314,11 @@ function Home() {
           >
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
               <span className="bg-gradient-to-r from-gray-900 via-gray-800 to-yellow-600 bg-clip-text text-transparent">
-                Connect Capital with
+                Connect Capital
               </span>
-              <span className="text-gray-900 mx-2"> </span>
+              <span className="text-gray-900 mx-1"> </span>
               <span className="bg-gradient-to-r from-yellow-600 to-gray-900 bg-clip-text text-transparent">
-                Innovation
+                with Innovation
               </span>
             </h1>
           </motion.div>
@@ -331,7 +330,7 @@ function Home() {
             transition={{ duration: 1, delay: 0.3 }}
           >
             Where <span className="text-yellow-600 font-semibold">Visionary Founders</span> meet{" "}
-            <span className="text-gray-900 font-semibold">Strategic Investors</span>. 
+            <span className="text-gray-900 font-semibold">Strategic Investors</span>.
             Building tomorrow's unicorns, today.
           </motion.p>
 
@@ -347,7 +346,7 @@ function Home() {
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.8 }}
         >
-          
+
           {/* For Founders Card */}
           <motion.div
             className="relative group cursor-pointer"
@@ -382,7 +381,7 @@ function Home() {
               }}
               transition={{ duration: 3, repeat: isHoveredFounder ? Infinity : 0 }}
             />
-            
+
             {/* Click Pulse Border */}
             <motion.div
               className="absolute inset-0 rounded-3xl border-4 border-yellow-400/30 opacity-0 pointer-events-none"
@@ -395,17 +394,17 @@ function Home() {
                 ease: "easeOut"
               }}
             />
-            
+
             {/* Main Card */}
             <div className="relative bg-white rounded-3xl p-8 border border-gray-200 group-hover:border-yellow-200 transition-all duration-300 h-full overflow-hidden shadow-lg hover:shadow-xl">
-              
+
               <div className="relative z-10 h-full flex flex-col">
                 {/* Card Header */}
-                <motion.div 
+                <motion.div
                   className="flex items-center gap-6 mb-8"
                   whileHover={{ scale: 1.01 }}
                 >
-                  <motion.div 
+                  <motion.div
                     className="p-4 bg-gradient-to-br from-gray-900 to-yellow-600 rounded-2xl shadow-lg relative overflow-hidden"
                     whileHover={{
                       scale: 1.05,
@@ -428,7 +427,7 @@ function Home() {
                     </h2>
                     <p className="text-gray-600 font-semibold text-xl">Launch Your Vision</p>
                     <div className="flex items-center gap-3 mt-3">
-                     
+
                     </div>
                   </div>
                 </motion.div>
@@ -453,7 +452,7 @@ function Home() {
                         className="absolute inset-0 bg-yellow-50 rounded-xl opacity-0 group-hover/feature:opacity-100 transition-opacity duration-300"
                       />
                       <div className="flex items-start gap-4 relative z-10">
-                        <motion.div 
+                        <motion.div
                           className="p-3 bg-yellow-100 rounded-lg"
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}
@@ -553,17 +552,17 @@ function Home() {
                 ease: "easeOut"
               }}
             />
-            
+
             {/* Main Card */}
             <div className="relative bg-white rounded-3xl p-8 border border-gray-200 group-hover:border-gray-300 transition-all duration-300 h-full overflow-hidden shadow-lg hover:shadow-xl">
-              
+
               <div className="relative z-10 h-full flex flex-col">
                 {/* Card Header */}
-                <motion.div 
+                <motion.div
                   className="flex items-center gap-6 mb-8"
                   whileHover={{ scale: 1.01 }}
                 >
-                  <motion.div 
+                  <motion.div
                     className="p-4 bg-gradient-to-br from-yellow-600 to-gray-900 rounded-2xl shadow-lg relative overflow-hidden"
                     whileHover={{
                       scale: 1.05,
@@ -585,7 +584,7 @@ function Home() {
                     </h2>
                     <p className="text-gray-600 font-semibold text-xl">Halal Wealth Creation</p>
                     <div className="flex items-center gap-3 mt-3">
-                      
+
                     </div>
                   </div>
                 </motion.div>
@@ -609,7 +608,7 @@ function Home() {
                         className="absolute inset-0 bg-yellow-50 rounded-xl opacity-0 group-hover/feature:opacity-100 transition-opacity duration-300"
                       />
                       <div className="flex items-start gap-4 relative z-10">
-                        <motion.div 
+                        <motion.div
                           className="p-3 bg-gray-100 rounded-lg group-hover/feature:bg-yellow-100 transition-colors duration-300"
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}
@@ -670,7 +669,7 @@ function Home() {
         >
           <motion.div
             className="inline-flex items-center gap-4 bg-white px-8 py-4 rounded-full border border-yellow-200 shadow-lg"
-            whileHover={{ 
+            whileHover={{
               boxShadow: "0 8px 25px rgba(245, 158, 11, 0.1)",
               borderColor: "rgba(245, 158, 11, 0.3)"
             }}
