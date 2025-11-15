@@ -783,7 +783,7 @@ const ProjectsManagement = () => {
                             onClick={() => handleUpdateLimit(project)}
                             className="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1"
                           >
-                            <FiDollarSign size={14} />
+                            <AedIcon/>
                             Update Limit
                           </button>
                         </div>
