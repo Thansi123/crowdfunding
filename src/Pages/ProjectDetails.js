@@ -6,12 +6,12 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  Calendar,
-  Users,
+ 
   Target,
   TrendingUp,
   AlertTriangle,
   Globe,
+  DollarSign,
   MapPin,
   X,
   Phone,
@@ -26,7 +26,12 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import AuthApiService from "../api/AuthApiService";
-import AedIcon from "../components/AedIcon";
+import aedIcon from "../assets/aed2.svg";
+
+// AED Currency Component
+const AEDCurrency = ({ className = "inline-block w-4 h-4" }) => (
+  <img src={aedIcon} alt="AED" className={className} />
+);
 
 // Investment Confirmation Modal Component
 function InvestmentModal({
@@ -95,7 +100,7 @@ function InvestmentModal({
             {isSubmitted ? (
               <CheckCircle className="text-green-600" />
             ) : (
-              <AedIcon className="text-yellow-600 w-5 h-5" />
+              <DollarSign className="text-yellow-600" />
             )}
             {isSubmitted ? "Investment Saved!" : "Confirm Investment"}
           </h3>
@@ -112,19 +117,15 @@ function InvestmentModal({
             <>
               <div className="mb-6 text-center">
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                  <p className="text-2xl font-bold text-yellow-600">
-                    <span className="inline-flex items-center">
-                      <AedIcon /> {parseInt(amount).toLocaleString()}
-                    </span>
+                  <p className="text-2xl font-bold text-yellow-600 flex items-center justify-center gap-2">
+                    <AEDCurrency className="w-6 h-6" /> {parseInt(amount).toLocaleString()}
                   </p>
                   <p className="text-gray-600 text-sm">Investment Amount</p>
                 </div>
                 {monthlyProfit > 0 && (
                   <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
-                    <p className="text-lg font-bold text-green-600">
-                      <span className="inline-flex items-center">
-                        <AedIcon /> {monthlyProfit.toFixed(1)}
-                      </span>
+                    <p className="text-lg font-bold text-green-600 flex items-center justify-center gap-2">
+                      <AEDCurrency className="w-5 h-5" />{monthlyProfit.toFixed(1)} 
                     </p>
                     <p className="text-gray-600 text-sm">
                       Estimated Monthly Profit
@@ -189,32 +190,28 @@ function InvestmentModal({
                   Your Investment Details:
                 </p>
                 <div className="text-sm text-gray-600 space-y-1">
-                  <p>
-                    Amount:{" "}
-                    <span className="text-yellow-600 font-semibold">
-                      <span className="inline-flex items-center">
-                        <AedIcon /> {parseInt(amount).toLocaleString()}
-                      </span>
+                  <p className="flex items-center justify-between">
+                    <span>Amount:</span>
+                    <span className="text-yellow-600 font-semibold flex items-center gap-1">
+                       <AEDCurrency className="w-4 h-4" />{parseInt(amount).toLocaleString()}
                     </span>
                   </p>
-                  <p>
-                    Profit Share:{" "}
+                  <p className="flex items-center justify-between">
+                    <span>Profit Share:</span>
                     <span className="text-yellow-600 font-semibold">
                       {profitShare}%
                     </span>
                   </p>
                   {monthlyProfit > 0 && (
-                    <p>
-                      Monthly Profit:{" "}
-                      <span className="text-green-600 font-semibold">
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {monthlyProfit.toFixed(1)}
-                        </span>
+                    <p className="flex items-center justify-between">
+                      <span>Monthly Profit:</span>
+                      <span className="text-green-600 font-semibold flex items-center gap-1">
+                         <AEDCurrency className="w-4 h-4" />{monthlyProfit.toFixed(1)}
                       </span>
                     </p>
                   )}
-                  <p>
-                    Project:{" "}
+                  <p className="flex items-center justify-between">
+                    <span>Project:</span>
                     <span className="text-yellow-600 font-semibold">
                       {project.title}
                     </span>
@@ -363,9 +360,9 @@ function ProjectDetails() {
 
   const totalRaised = projectStatus
     ? parseFloat(projectStatus.total_amount_raised) || 0
-    : (project.investors?.reduce((sum, investor) => {
+    : project.investors?.reduce((sum, investor) => {
         return sum + (parseFloat(investor.amount_invested) || 0);
-      }, 0) || 0);
+      }, 0) || 0;
 
   const goal = projectStatus
     ? parseFloat(projectStatus.total_amount_raising)
@@ -442,14 +439,15 @@ function ProjectDetails() {
   const logoUrl = project.logo_path ? `/api/${project.logo_path}` : "";
 
   // Get shareholders from stage_data or investors
-  const shareholders = project.stage_data?.shareholders_list?.filter(
-    shareholder => shareholder.name && shareholder.name.trim() !== ""
-  ) || [];
+  const shareholders =
+    project.stage_data?.shareholders_list?.filter(
+      (shareholder) => shareholder.name && shareholder.name.trim() !== ""
+    ) || [];
 
   const hasValidShareholders = shareholders.length > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50 mt-16 md:mt-20">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50 mt-16 md:mt-20 mb-14 md:mb-20">
       <InvestmentModal
         isOpen={showInvestmentModal}
         onClose={() => setShowInvestmentModal(false)}
@@ -585,19 +583,16 @@ function ProjectDetails() {
             ></div>
           </div>
           <div className="flex flex-col sm:flex-row justify-between mt-2 text-sm text-gray-600 gap-1">
-            <span>
+            <span className="flex items-center gap-1">
               Raised:{" "}
               {statusLoading ? "..." : (
-                <span className="inline-flex items-center">
-                  <AedIcon /> {totalRaised.toLocaleString()}
-                </span>
+                <>
+                  <AEDCurrency className="w-3 h-3" /> {totalRaised.toLocaleString()} 
+                </>
               )}
             </span>
-            <span>
-              Goal:{" "}
-              <span className="inline-flex items-center">
-                <AedIcon /> {goal.toLocaleString()}
-              </span>
+            <span className="flex items-center gap-1">
+              Goal: <AEDCurrency className="w-3 h-3" />  {goal.toLocaleString()}
             </span>
           </div>
 
@@ -692,13 +687,15 @@ function ProjectDetails() {
                         {project.problems_solving.map((problem, index) => (
                           <div
                             key={index}
-                            className="bg-orange-50 p-4 rounded-lg border border-orange-200"
+                            className="bg-slate-50 p-4 rounded-lg border border-slate-200"
                           >
                             <p className="font-semibold text-gray-800 mb-2">
-                              <span className="text-green-800">Question</span> : {problem.question || "Problem Statement"}
+                              <span className="text-green-800">Question</span> :{" "}
+                              {problem.question || "Problem Statement"}
                             </p>
                             <p className="text-gray-700 text-sm">
-                              <span className="text-red-800" >Answer</span> : {problem.answer ||
+                              <span className="text-red-800">Answer</span> :{" "}
+                              {problem.answer ||
                                 "Solution details not provided."}
                             </p>
                           </div>
@@ -770,121 +767,7 @@ function ProjectDetails() {
                 </div>
               )}
 
-              {(project.market_alternatives || project.market_competitors) && (
-                <div className="mb-6">
-                  <div
-                    className="flex justify-between items-center cursor-pointer p-3 bg-blue-50 rounded-lg border border-blue-200 hover:bg-blue-100 transition-colors"
-                    onClick={() => toggleSection("market")}
-                  >
-                    <h3 className="text-lg font-semibold flex items-center gap-2 text-gray-800">
-                      <Globe className="text-blue-600" />
-                      Market Analysis
-                    </h3>
-                    {expandedSections.market ? (
-                      <ChevronUp className="text-blue-600" />
-                    ) : (
-                      <ChevronDown className="text-blue-600" />
-                    )}
-                  </div>
-                  {expandedSections.market && (
-                    <div className="mt-4 space-y-4">
-                      {project.market_alternatives &&
-                        project.market_alternatives.length > 0 && (
-                          <div>
-                            <h4 className="font-semibold mb-2 text-gray-800">
-                              Alternative Companies
-                            </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              {project.market_alternatives.map(
-                                (alternative, index) => (
-                                  <div
-                                    key={index}
-                                    className="bg-white p-3 rounded-lg border border-blue-200"
-                                  >
-                                    <p className="font-semibold text-gray-800 text-sm">
-                                      {alternative.name || "N/A"}
-                                    </p>
-                                    {alternative.website && (
-                                      <a
-                                        href={alternative.website}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 text-xs hover:underline flex items-center gap-1 mt-1"
-                                      >
-                                        Visit Website
-                                        <ExternalLink size={12} />
-                                      </a>
-                                    )}
-                                  </div>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      {project.market_competitors &&
-                        project.market_competitors.length > 0 && (
-                          <div>
-                            <h4 className="font-semibold mb-2 text-gray-800">
-                              Competitor Companies
-                            </h4>
-                            <div className="space-y-3">
-                              {project.market_competitors.map(
-                                (competitor, index) => (
-                                  <div
-                                    key={index}
-                                    className="bg-white p-4 rounded-lg border border-blue-200"
-                                  >
-                                    <div className="flex justify-between items-start mb-2">
-                                      <p className="font-semibold text-gray-800">
-                                        {competitor.name || "N/A"}
-                                      </p>
-                                      {competitor.website && (
-                                        <a
-                                          href={competitor.website}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-blue-600 text-xs hover:underline flex items-center gap-1"
-                                        > <span>Visit website</span>
-                                          <ExternalLink size={12} />
-                                        </a>
-                                      )}
-                                    </div>
-                                    {competitor.features && competitor.features.length > 0 && (
-                                      <div className="mb-2">
-                                        <p className="text-xs font-medium text-gray-600 mb-1">Features:</p>
-                                        <div className="flex flex-wrap gap-1">
-                                          {competitor.features.map((feature, idx) => (
-                                            <span key={idx} className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded">
-                                              {feature}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    )}
-                                    {competitor.functions && competitor.functions.length > 0 && (
-                                      <div>
-                                        <p className="text-xs font-medium text-gray-600 mb-1">Functions:</p>
-                                        <div className="space-y-1">
-                                          {competitor.functions.map((func, idx) => (
-                                            <div key={idx} className="text-xs">
-                                              <span className="font-medium text-gray-700">{func.name}:</span>
-                                              <span className="text-gray-600 ml-1">{func.description}</span>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    )}
-                                  </div>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        )}
-                    </div>
-                  )}
-                </div>
-              )}
-
+            
               {project.impact && project.impact.length > 0 && (
                 <div className="mb-6">
                   <div
@@ -978,93 +861,225 @@ function ProjectDetails() {
                 </div>
               )}
 
-              {project.google_meet && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-gray-800">
-                    <Calendar className="text-indigo-600" />
-                    Update Schedule
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {project.google_meet.update && (
-                      <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                        <p className="text-indigo-600 text-sm font-medium">
-                          Update Frequency
-                        </p>
-                        <p className="font-semibold text-gray-800 capitalize">
-                          {project.google_meet.update}
-                        </p>
+ {(project.market_alternatives || project.market_competitors) && (
+  <div className="mb-6">
+    {/* Header */}
+    <div
+      className="flex justify-between items-center cursor-pointer p-4 bg-white border border-gray-300 rounded-lg hover:border-blue-400 transition-colors duration-200"
+      onClick={() => toggleSection("market")}
+    >
+      <div className="flex items-center gap-3">
+        <div className="p-2 bg-blue-50 rounded-lg">
+          <Globe className="text-blue-600" size={20} />
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900">
+            Market Analysis
+          </h3>
+          <p className="text-gray-500 text-sm hidden sm:block">
+            Competitive landscape overview
+          </p>
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-3">
+        {/* Summary counts */}
+        <div className="flex gap-2">
+          {project.market_alternatives && project.market_alternatives.length > 0 && (
+            <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+              {project.market_alternatives.length} alternatives
+            </span>
+          )}
+          {project.market_competitors && project.market_competitors.length > 0 && (
+            <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">
+              {project.market_competitors.length} competitors
+            </span>
+          )}
+        </div>
+        
+        <ChevronDown 
+          className={`text-gray-500 transition-transform duration-200 ${
+            expandedSections.market ? 'rotate-180' : ''
+          }`} 
+          size={20} 
+        />
+      </div>
+    </div>
+
+    {/* Content */}
+    {expandedSections.market && (
+      <div className="mt-3 space-y-4">
+        {/* Alternative Companies */}
+        {project.market_alternatives && project.market_alternatives.length > 0 && (
+          <div className="bg-white border border-gray-300 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-4">
+              <Building2 className="text-blue-600" size={18} />
+              <h4 className="font-semibold text-gray-900">Market Alternatives</h4>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded ml-auto">
+                {project.market_alternatives.length}
+              </span>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {project.market_alternatives.map((alternative, index) => (
+                <div
+                  key={index}
+                  className="border border-gray-200 rounded-lg p-3 hover:border-blue-300 transition-colors"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-blue-100 rounded flex items-center justify-center">
+                        <span className="text-sm font-semibold text-blue-700">
+                          {alternative.name?.charAt(0)?.toUpperCase() || "?"}
+                        </span>
+                      </div>
+                      <span className="font-medium text-gray-900 text-sm">
+                        {alternative.name || "N/A"}
+                      </span>
+                    </div>
+                    {alternative.website && (
+                      <a
+                        href={alternative.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gray-400 hover:text-blue-600 transition-colors"
+                      >
+                        <ExternalLink size={14} />
+                      </a>
+                    )}
+                  </div>
+                  
+                  {alternative.website && (
+                    <a
+                      href={alternative.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium block mt-2"
+                    >
+                      Visit website →
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Competitor Companies */}
+        {project.market_competitors && project.market_competitors.length > 0 && (
+          <div className="bg-white border border-gray-300 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-4">
+              <Target className="text-orange-600" size={18} />
+              <h4 className="font-semibold text-gray-900">Direct Competitors</h4>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded ml-auto">
+                {project.market_competitors.length}
+              </span>
+            </div>
+            
+            <div className="space-y-4">
+              {project.market_competitors.map((competitor, index) => (
+                <div
+                  key={index}
+                  className="border border-gray-200 rounded-lg hover:border-orange-300 transition-colors"
+                >
+                  {/* Competitor Header */}
+                  <div className="p-4 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                          <span className="text-lg font-semibold text-orange-700">
+                            {competitor.name?.charAt(0)?.toUpperCase() || "?"}
+                          </span>
+                        </div>
+                        <div>
+                          <h5 className="font-semibold text-gray-900">
+                            {competitor.name || "N/A"}
+                          </h5>
+                          {competitor.website && (
+                            <a
+                              href={competitor.website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1 mt-1"
+                            >
+                              Visit website
+                              <ExternalLink size={12} />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Competitor Details */}
+                  <div className="p-4 space-y-4">
+                    {/* Features */}
+                    {competitor.features && competitor.features.length > 0 && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-1 h-4 bg-blue-500 rounded"></div>
+                          <h6 className="text-sm font-semibold text-gray-700">Features</h6>
+                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded ml-auto">
+                            {competitor.features.length}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {competitor.features.map((feature, idx) => (
+                            <span
+                              key={idx}
+                              className="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded border border-blue-200"
+                            >
+                              {feature}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     )}
-                    {project.google_meet.time && (
-                      <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                        <p className="text-indigo-600 text-sm font-medium">
-                          Next Update
-                        </p>
-                        <p className="font-semibold text-gray-800">
-                          {project.google_meet.time}
-                        </p>
+
+                    {/* Functions */}
+                    {competitor.functions && competitor.functions.length > 0 && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-1 h-4 bg-green-500 rounded"></div>
+                          <h6 className="text-sm font-semibold text-gray-700">Functions</h6>
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded ml-auto">
+                            {competitor.functions.length}
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {competitor.functions.map((func, idx) => (
+                            <div
+                              key={idx}
+                              className="text-sm bg-gray-50 p-3 rounded border border-gray-200"
+                            >
+                              <div className="font-medium text-gray-900 mb-1">
+                                {func.name}
+                              </div>
+                              <div className="text-gray-600 text-xs">
+                                {func.description}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
                 </div>
-              )}
+              ))}
             </div>
-
-            {project.investors && project.investors.length > 0 && (
-              <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
-                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <Users className="text-blue-600" />
-                  Investors ({project.investors.length})
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {project.investors.map((investor, index) => (
-                    <div
-                      key={index}
-                      className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-200 hover:shadow-md transition-shadow"
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        {investor.photo ? (
-                          <img
-                            src={`/api/${investor.photo}`}
-                            alt={investor.full_name}
-                            className="w-12 h-12 rounded-full object-cover border-2 border-blue-400 shadow-sm"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold">
-                            {investor.full_name?.charAt(0) || "I"}
-                          </div>
-                        )}
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-800">
-                            {investor.full_name || "Anonymous Investor"}
-                          </p>
-                          {investor.share_percentage && (
-                            <p className="text-sm text-blue-600 font-medium">
-                              Share: {investor.share_percentage}%
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      {investor.amount_invested && (
-                        <div className="bg-white/60 rounded px-3 py-1.5 text-sm">
-                          <span className="text-gray-600">Investment: </span>
-                          <span className="font-semibold text-gray-800">
-                            {parseFloat(investor.amount_invested).toLocaleString()} AED
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-         
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+)}
+            </div>
 
             {project.fund_breakdown && project.fund_breakdown.length > 0 && (
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <AedIcon className="text-green-600 w-5 h-5" />
+                  <AEDCurrency className="w-6 h-6 fill-green-600 stroke-green-600
+                   text-green-600" />
                   Fund Breakdown
                 </h2>
                 <div className="space-y-3">
@@ -1077,8 +1092,8 @@ function ProjectDetails() {
                         <span className="font-semibold text-gray-800">
                           {stage.stage}
                         </span>
-                        <span className="text-yellow-600 font-bold">
-                          {parseFloat(stage.amount).toLocaleString()} AED
+                        <span className="text-yellow-600 font-bold flex items-center gap-1">
+                           <AEDCurrency className="w-4 h-4" /> {parseFloat(stage.amount).toLocaleString()}
                         </span>
                       </div>
                       {stage.time_interval && (
@@ -1092,61 +1107,24 @@ function ProjectDetails() {
               </div>
             )}
 
-               {(project.crowdfunding_share ||
-              project.crowdfunding_share_amount ||
-              project.profit_within_days ||
+            {(
               project.facebook_profile ||
               project.instagram_profile ||
               project.linkedin_profile ||
               project.company_website) && (
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-lg border border-gray-200">
                 <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <Building2 className="text-indigo-600" />
-                  Additional Information
+                            <Globe className="text-blue-600"  />
+                  Social Media
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {project.crowdfunding_share && (
-                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                      <p className="text-indigo-600 text-sm font-medium">
-                        Crowdfunding Share
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.crowdfunding_share}
-                      </p>
-                    </div>
-                  )}
-
-                  {project.crowdfunding_share_amount && (
-                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                      <p className="text-indigo-600 text-sm font-medium">
-                        Crowdfunding Amount
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.crowdfunding_share_amount} AED
-                      </p>
-                    </div>
-                  )}
-
-                  {project.profit_within_days && (
-                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                      <p className="text-green-600 text-sm font-medium">
-                        Profit Within
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.profit_within_days} Days
-                      </p>
-                    </div>
-                  )}
-                </div>
+                
 
                 {(project.facebook_profile ||
                   project.instagram_profile ||
                   project.linkedin_profile) && (
                   <div className="mt-4">
-                    <h3 className="text-lg font-semibold mb-2 text-gray-800">
-                      Social Media
-                    </h3>
+                   
                     <div className="flex flex-wrap gap-2">
                       {project.facebook_profile && (
                         <a
@@ -1206,8 +1184,8 @@ function ProjectDetails() {
               </h2>
               <form onSubmit={handleInvestmentSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-gray-700 mb-2 font-medium text-sm">
-                    Investment Amount (AED)
+                  <label className="block text-gray-700 mb-2 font-medium text-sm flex items-center gap-1">
+                    Investment Amount <AEDCurrency className="w-4 h-4" />
                   </label>
                   <input
                     type="text"
@@ -1261,8 +1239,8 @@ function ProjectDetails() {
                         <span className="text-gray-700 font-medium text-sm">
                           Monthly Profit:
                         </span>
-                        <span className="font-bold text-green-600 text-sm">
-                          {monthlyProfit.toFixed(1)} AED
+                        <span className="font-bold text-green-600 text-sm flex items-center gap-1">
+                          <AEDCurrency className="w-4 h-4" /> {monthlyProfit.toFixed(1)} 
                         </span>
                       </div>
                     )}
@@ -1297,22 +1275,29 @@ function ProjectDetails() {
                           <span className="text-gray-600">
                             Investment Amount:
                           </span>
-                          <span className="font-semibold text-gray-800">
-                            {parseFloat(project.stage_data.investment_amount).toLocaleString()} AED
+                          <span className="font-semibold text-gray-800 flex items-center gap-1">
+                            <AEDCurrency className="w-4 h-4" />
+                            {parseFloat(
+                              project.stage_data.investment_amount
+                            ).toLocaleString()}{" "}
                           </span>
                         </div>
                       )}
                       {project.stage_data.total_investment && (
                         <div className="flex justify-between bg-gray-50 p-2 rounded text-sm">
-                          <span className="text-gray-600">Total Investment:</span>
+                          <span className="text-gray-600">
+                            Total Investment:
+                          </span>
                           <span className="font-semibold text-gray-800">
-                            {project.stage_data.total_investment}
+                             <AEDCurrency className="w-2 h-2 inline-block" /> {project.stage_data.total_investment}
                           </span>
                         </div>
                       )}
                       {project.stage_data.total_shareholders && (
                         <div className="flex justify-between bg-gray-50 p-2 rounded text-sm">
-                          <span className="text-gray-600">Total Shareholders:</span>
+                          <span className="text-gray-600">
+                            Total Shareholders:
+                          </span>
                           <span className="font-semibold text-gray-800">
                             {project.stage_data.total_shareholders}
                           </span>
@@ -1349,43 +1334,53 @@ function ProjectDetails() {
                     </div>
                   </div>
 
-                  {project.stage_data.revenues && project.stage_data.revenues.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-semibold mb-3 text-gray-800">
-                        Revenues
-                      </h3>
-                      <div className="space-y-2">
-                        {project.stage_data.revenues.map((revenue, index) => (
-                          <div
-                            key={index}
-                            className="bg-green-50 p-2 rounded border border-green-200 text-sm flex justify-between py-3"
-                          >
-                          <span className="font-semibold">Year {index+1}</span>
-                            <span className="text-gray-700 font-semibold">{revenue}</span>
-                          </div>
-                        ))}
+                  {project.stage_data.revenues &&
+                    project.stage_data.revenues.length > 0 && (
+                      <div>
+                        <h3 className="text-base font-semibold mb-3 text-gray-800">
+                          Revenues
+                        </h3>
+                        <div className="space-y-2">
+                          {project.stage_data.revenues.map((revenue, index) => (
+                            <div
+                              key={index}
+                              className="bg-green-50 p-2 rounded border border-green-200 text-sm flex justify-between py-3"
+                            >
+                              <span className="font-semibold">
+                                Year {index + 1}
+                              </span>
+                              <span className="text-gray-700 font-semibold">
+                                {revenue}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {project.stage_data.profits && project.stage_data.profits.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-semibold mb-3 text-gray-800">
-                        Profits
-                      </h3>
-                      <div className="space-y-2">
-                        {project.stage_data.profits.map((profit, index) => (
-                          <div
-                            key={index}
-                            className="bg-blue-50 p-2 py-3 rounded border border-blue-200 text-sm flex justify-between"
-                          >
-                           <span className="font-semibold">Year {index+1}</span>
-                            <span className="text-gray-700 font-semibold">{profit} AED</span>
-                          </div>
-                        ))}
+                  {project.stage_data.profits &&
+                    project.stage_data.profits.length > 0 && (
+                      <div>
+                        <h3 className="text-base font-semibold mb-3 text-gray-800">
+                          Profits
+                        </h3>
+                        <div className="space-y-2">
+                          {project.stage_data.profits.map((profit, index) => (
+                            <div
+                              key={index}
+                              className="bg-blue-50 p-2 py-3 rounded border border-blue-200 text-sm flex justify-between"
+                            >
+                              <span className="font-semibold">
+                                Year {index + 1}
+                              </span>
+                              <span className="text-gray-700 font-semibold flex items-center gap-1">
+                                <AEDCurrency className="w-4 h-4 " /> {profit} 
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   {project.stage_data.next_5_year_projection &&
                     project.stage_data.next_5_year_projection.length > 0 && (
@@ -1399,13 +1394,11 @@ function ProjectDetails() {
                               <div
                                 key={index}
                                 className="bg-green-50 p-2 px-3 rounded border border-green-200 text-sm flex  items-center justify-between"
-                              > <span className="font-semibold">Amount :</span>
-                                <span className="text-gray-700 font-semibold">
-                                  {item ? (
-                                    <span className="inline-flex items-center"><AedIcon /> {item}</span>
-                                  ) : (
-                                    "Projection not specified"
-                                  )}
+                              >
+                                {" "}
+                                <span className="font-semibold">Amount :</span>
+                                <span className="text-gray-700 font-semibold flex items-center gap-1">
+                                 <AEDCurrency className="w-4 h-4" /> {item || "Projection not specified"} 
                                 </span>
                               </div>
                             )
@@ -1421,8 +1414,8 @@ function ProjectDetails() {
                       </h3>
                       <div className="flex justify-between">
                         <span className="text-gray-600 text-sm">Value:</span>
-                        <span className="font-bold text-yellow-700">
-                          <span className="inline-flex items-center"><AedIcon /> {parseFloat(project.share_value).toLocaleString()}</span>
+                        <span className="font-bold text-yellow-700 flex items-center gap-1">
+                          <AEDCurrency className="w-4 h-4" /> {parseFloat(project.share_value).toLocaleString()} 
                         </span>
                       </div>
                     </div>
@@ -1455,23 +1448,29 @@ function ProjectDetails() {
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                          {shareholder.photo_path || shareholder.photo ? (
-  <img
-    src={`${process.env.REACT_APP_BACKEND_URL}/${
-      (shareholder.photo_path || shareholder.photo).replace(/^\/+/, "")
-    }`}
-    alt={shareholder.name}
-    className="w-8 h-8 rounded-full object-cover border-2 border-indigo-300"
-    onError={(e) => {
-      e.target.style.display = 'none';
-      e.target.nextSibling.style.display = 'flex';
-    }}
-  />
-) : null}
-                            <div className={`w-8 h-8 rounded-full bg-indigo-300 items-center justify-center text-white font-bold text-xs ${shareholder.photo_path || shareholder.photo ? 'hidden' : 'flex'}`}>
+                            {shareholder.photo_path || shareholder.photo ? (
+                              <img
+                                src={`${process.env.REACT_APP_BACKEND_URL}/${(
+                                  shareholder.photo_path || shareholder.photo
+                                ).replace(/^\/+/, "")}`}
+                                alt={shareholder.name}
+                                className="w-10 h-10 md:w-14 md:h-14  rounded-full object-cover border-2 border-indigo-300"
+                                onError={(e) => {
+                                  e.target.style.display = "none";
+                                  e.target.nextSibling.style.display = "flex";
+                                }}
+                              />
+                            ) : null}
+                            <div
+                              className={`w-8 h-8 rounded-full bg-indigo-300 items-center justify-center text-white font-bold text-xs ${
+                                shareholder.photo_path || shareholder.photo
+                                  ? "hidden"
+                                  : "flex"
+                              }`}
+                            >
                               {shareholder.name?.charAt(0) || "?"}
                             </div>
-                            <span className="font-semibold text-gray-800 text-sm">
+                            <span className="font-semibold text-gray-800 text-md md:text-lg">
                               {shareholder.name || "Anonymous"}
                             </span>
                           </div>
@@ -1486,152 +1485,107 @@ function ProjectDetails() {
                           <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
                             <div
                               className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-500"
-                              style={{ width: `${Math.min(sharePercentage, 100)}%` }}
+                              style={{
+                                width: `${Math.min(sharePercentage, 100)}%`,
+                              }}
                             ></div>
                           </div>
                         )}
 
-                        {investmentAmount > 0 && (
-                          <div className="flex justify-between text-xs">
-                            <span className="text-gray-600">Investment:</span>
-                            <span className="font-semibold text-gray-800">
-                              <span className="inline-flex items-center"><AedIcon /> {investmentAmount.toLocaleString()}</span>
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
 
-                  <div className="bg-gradient-to-r from-yellow-50 to-amber-50 p-3 rounded-lg border-2 border-yellow-300 mt-4">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-gray-800 text-sm">
-                        Total Shareholders:
-                      </span>
-                      <span className="font-bold text-yellow-700">
-                        {shareholders.length}
-                      </span>
-                    </div>
-                    {shareholders.some((sh) => sh.shares_percentage) && (
-                      <div className="flex justify-between items-center mt-2 pt-2 border-t border-yellow-300">
+                      {investmentAmount > 0 && (
+  <div className="flex justify-between text-xs">
+    <span className="text-gray-600">Investment:</span>
+
+    <span className="font-semibold text-gray-800 flex items-center gap-1 whitespace-nowrap">
+      <AEDCurrency className="w-3 h-3 inline-block" />
+       {investmentAmount.toLocaleString()} 
+    </span>
+  </div>
+)}
+
+                        </div>
+                      );
+                    })}
+
+                    <div className="bg-gradient-to-r from-yellow-50 to-amber-50 p-3 rounded-lg border-2 border-yellow-300 mt-4">
+                      <div className="flex justify-between items-center">
                         <span className="font-bold text-gray-800 text-sm">
-                          Total Share Allocated:
+                          Total Shareholders:
                         </span>
                         <span className="font-bold text-yellow-700">
-                          {shareholders
-                            .reduce(
-                              (sum, sh) =>
-                                sum + (parseFloat(sh.shares_percentage) || 0),
-                              0
-                            )
-                            .toFixed(2)}
-                          %
+                          {project.investors.length}
                         </span>
                       </div>
-                    )}
+                      {project.investors.some(
+                        (inv) => inv.share_percentage
+                      ) && (
+                        <div className="flex justify-between items-center mt-2 pt-2 border-t border-yellow-300">
+                          <span className="font-bold text-gray-800 text-sm">
+                            Total Share Allocated:
+                          </span>
+                          <span className="font-bold text-yellow-700">
+                            {project.investors
+                              .reduce(
+                                (sum, inv) =>
+                                  sum + (parseFloat(inv.share_percentage) || 0),
+                                0
+                              )
+                              .toFixed(2)}
+                            %
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Alternative Shareholders Display - If no stage_data shareholders but have investors */}
-            {!hasValidShareholders && project.investors && project.investors.length > 0 && (
+               {(project.crowdfunding_share ||
+              project.crowdfunding_share_amount ||
+              project.profit_within_days ) && (
               <div className="bg-white rounded-xl p-4 md:p-5 shadow-lg border border-gray-200">
-                <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-                  <PieChart className="text-indigo-600" />
-                  Shareholders
+                <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-gray-800">
+                  <Building2 className="text-indigo-600" />
+                  Additional Information
                 </h2>
 
-                <div className="space-y-3">
-                  {project.investors.map((investor, index) => {
-                    const sharePercentage = investor.share_percentage
-                      ? parseFloat(investor.share_percentage)
-                      : 0;
-                    const investmentAmount = investor.amount_invested
-                      ? parseFloat(investor.amount_invested)
-                      : 0;
-
-                    return (
-                      <div
-                        key={index}
-                        className="bg-gradient-to-r from-indigo-50 to-purple-50 p-3 rounded-lg border border-indigo-200 hover:shadow-md transition-all"
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            {investor.photo ? (
-                              <img
-                                src={`/api/${investor.photo}`}
-                                alt={investor.full_name}
-                                className="w-8 h-8 rounded-full object-cover border-2 border-indigo-300"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                  e.target.nextSibling.style.display = 'flex';
-                                }}
-                              />
-                            ) : null}
-                            <div className={`w-8 h-8 rounded-full bg-indigo-300 items-center justify-center text-white font-bold text-xs ${investor.photo ? 'hidden' : 'flex'}`}>
-                              {investor.full_name?.charAt(0) || "?"}
-                            </div>
-                            <span className="font-semibold text-gray-800 text-sm">
-                              {investor.full_name || "Anonymous"}
-                            </span>
-                          </div>
-                          {sharePercentage > 0 && (
-                            <span className="text-indigo-600 font-bold text-sm">
-                              {sharePercentage.toFixed(2)}%
-                            </span>
-                          )}
-                        </div>
-
-                        {sharePercentage > 0 && (
-                          <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                            <div
-                              className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-500"
-                              style={{ width: `${Math.min(sharePercentage, 100)}%` }}
-                            ></div>
-                          </div>
-                        )}
-
-                        {investmentAmount > 0 && (
-                          <div className="flex justify-between text-xs">
-                            <span className="text-gray-600">Investment:</span>
-                            <span className="font-semibold text-gray-800">
-                              {investmentAmount.toLocaleString()} AED
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  <div className="bg-gradient-to-r from-yellow-50 to-amber-50 p-3 rounded-lg border-2 border-yellow-300 mt-4">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-gray-800 text-sm">
-                        Total Shareholders:
-                      </span>
-                      <span className="font-bold text-yellow-700">
-                        {project.investors.length}
-                      </span>
+                <div className="grid grid-cols-1 gap-4">
+                  {project.crowdfunding_share && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Share
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.crowdfunding_share} %
+                      </p>
                     </div>
-                    {project.investors.some((inv) => inv.share_percentage) && (
-                      <div className="flex justify-between items-center mt-2 pt-2 border-t border-yellow-300">
-                        <span className="font-bold text-gray-800 text-sm">
-                          Total Share Allocated:
-                        </span>
-                        <span className="font-bold text-yellow-700">
-                          {project.investors
-                            .reduce(
-                              (sum, inv) =>
-                                sum + (parseFloat(inv.share_percentage) || 0),
-                              0
-                            )
-                            .toFixed(2)}
-                          %
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  )}
+
+                  {project.crowdfunding_share_amount && (
+                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
+                      <p className="text-indigo-600 text-sm font-medium">
+                        Crowdfunding Amount
+                      </p>
+                      <p className="font-semibold text-gray-800 flex items-center gap-1">
+                        <AEDCurrency className="w-4 h-4" />{project.crowdfunding_share_amount} 
+                      </p>
+                    </div>
+                  )}
+
+                  {project.profit_within_days && (
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                      <p className="text-green-600 text-sm font-medium">
+                        Profit Within
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {project.profit_within_days} Days
+                      </p>
+                    </div>
+                  )}
                 </div>
+
+            
               </div>
             )}
           </div>
