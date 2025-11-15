@@ -1,20 +1,42 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Shield } from "lucide-react";
+import AuthApiService from "../api/AuthApiService";
 
 function AdminLogin() {
-  const [formData, setFormData] = useState({ username: "", password: "" });
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Admin login submitted:", formData);
-    // TODO: Add your admin login API here
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const response = await AuthApiService.adminLogin({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      console.log("✅ Admin login response:", response);
+
+      navigate("/admin-panel", { replace: true });
+    } catch (err) {
+      console.error("❌ Admin login error:", err);
+      setError(
+        err.message || "Admin login failed. Please check your credentials."
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -29,19 +51,25 @@ function AdminLogin() {
           Secure access to the admin panel 🔐
         </p>
 
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm text-center">
+            {error}
+          </div>
+        )}
+
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Username */}
+          {/* Email */}
           <div>
-            <label className="block text-gray-700 text-sm mb-1">Username</label>
+            <label className="block text-gray-700 text-sm mb-1">Admin Email</label>
             <input
-              type="text"
-              name="username"
-              value={formData.username}
+              type="email"
+              name="email"
+              value={formData.email}
               onChange={handleChange}
               required
               className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-              placeholder="Admin username"
+              placeholder="admin@example.com"
             />
           </div>
 
@@ -71,10 +99,10 @@ function AdminLogin() {
           {/* Submit */}
           <button
             type="submit"
-            onClick={() => navigate("/admin-panel")}
-            className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white py-2 rounded-lg shadow-lg hover:opacity-90 hover:scale-105 transition transform"
+            disabled={isLoading}
+            className="w-full bg-gradient-to-r from-gray-800 to-yellow-600 text-white py-2 rounded-lg shadow-lg hover:opacity-90 hover:scale-105 transition transform disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            Login as Admin
+            {isLoading ? "Signing in..." : "Login as Admin"}
           </button>
         </form>
 

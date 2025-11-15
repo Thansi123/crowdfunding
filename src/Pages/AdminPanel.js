@@ -1,5 +1,7 @@
 // src/Pages/AdminPanel.js
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
 import { 
   FiHome, FiUsers, FiFolder, FiCheckSquare, FiFileText, 
   FiTrendingUp, FiMessageSquare, FiImage, 
@@ -8,27 +10,42 @@ import {
   FiFilter, FiPlus, FiActivity, FiLogOut
 } from "react-icons/fi";
 import AedIcon from "../components/AedIcon";
+import AuthApiService from "../api/AuthApiService";
 
 const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("dashboard");
   const [loading, setLoading] = useState(true);
   const [showLogoutDropdown, setShowLogoutDropdown] = useState(false);
+  const navigate = useNavigate();
 
-  // Simulate loading
+  // Admin auth guard + simulated loading
   useEffect(() => {
+    const isAdminLoggedIn = sessionStorage.getItem("isAdminLoggedIn") === "true";
+    const adminUser = sessionStorage.getItem("adminUser");
+
+    if (!isAdminLoggedIn || !adminUser) {
+      console.warn("⚠️ Unauthorized access to AdminPanel - redirecting to /admin-login");
+      navigate("/admin-login", { replace: true });
+      return;
+    }
+
     const timer = setTimeout(() => setLoading(false), 1000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [navigate]);
 
   // Logout function
-  const handleLogout = () => {
-    // Add your logout logic here
-    console.log("Logging out...");
-    // Example: clear localStorage, redirect to login, etc.
-    // localStorage.removeItem('authToken');
-    // window.location.href = '/login';
-    alert("Logout functionality would be implemented here");
+  const handleLogout = async () => {
+    try {
+      console.log("Logging out admin...");
+      await AuthApiService.adminLogout();
+    } catch (error) {
+      console.error("Admin logout error:", error);
+    } finally {
+      // Clear local admin state
+      localStorage.removeItem('adminToken');
+      navigate("/admin-login", { replace: true });
+    }
   };
 
   // Mock data - Clean stats like your dashboard

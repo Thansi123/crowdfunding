@@ -200,7 +200,7 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center space-x-2">
           <TrendingUp size={20} className="text-yellow-600" />
-          <h3 className="font-semibold text-gray-800 text-lg">Portfolio Summary</h3>
+          <h3 className="font-semibold text-gray-800 text-lg">Quick Stats</h3>
         </div>
         
         <div className="flex items-center space-x-2">

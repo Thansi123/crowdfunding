@@ -1383,6 +1383,40 @@ async getProjectDetails(projectId) {
       throw error;
     }
   }
+  
+  async adminLogin(credentials) {
+    try {
+      console.log("🔐 Attempting admin login...");
+
+      const payload = {
+        email: credentials.email,
+        password: credentials.password,
+      };
+
+      const response = await this.makeRequest("/chats/admin/login", payload, {
+        "X-API-KEY": API_KEY,
+      });
+
+      console.log("✅ Admin login successful - FULL RESPONSE:", response);
+
+      const adminData = {
+        email: payload.email,
+        name: response.name || payload.email.split("@")[0] || "Admin",
+        role: "admin",
+      };
+
+      sessionStorage.setItem("adminUser", JSON.stringify(adminData));
+      sessionStorage.setItem("isAdminLoggedIn", "true");
+      sessionStorage.setItem("adminLoginResponse", JSON.stringify(response));
+
+      console.log("💾 Admin data stored in sessionStorage", adminData);
+
+      return response;
+    } catch (error) {
+      console.error("❌ Admin login failed:", error);
+      throw error;
+    }
+  }
   // ============================
   // ✅ FORGOT PASSWORD endpoints
   // ============================
@@ -1652,6 +1686,41 @@ async getProjectDetails(projectId) {
       localStorage.clear();
       sessionStorage.clear();
       return { message: "Logged out locally", status: true };
+    }
+  }
+
+  async adminLogout() {
+    try {
+      console.log("🚪 Admin logging out...");
+
+      const normalizedEndpoint = "/chats/admin/logout";
+      const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+      const headers = {
+        "X-API-KEY": API_KEY,
+        "Content-Type": "application/json",
+      };
+
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers,
+        credentials: "include",
+      });
+
+      console.log("📡 Admin logout response status:", response.status);
+
+      sessionStorage.removeItem("isAdminLoggedIn");
+      sessionStorage.removeItem("adminUser");
+      sessionStorage.removeItem("adminLoginResponse");
+
+      console.log("✅ Admin logout successful - admin session cleared");
+      return { message: "Admin logged out successfully", status: true };
+    } catch (error) {
+      console.error("❌ Admin logout failed:", error);
+      sessionStorage.removeItem("isAdminLoggedIn");
+      sessionStorage.removeItem("adminUser");
+      sessionStorage.removeItem("adminLoginResponse");
+      return { message: "Admin logged out locally", status: true };
     }
   }
 

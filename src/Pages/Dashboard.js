@@ -23,7 +23,7 @@ import {
   BarChart3,
   Key,
 } from "lucide-react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
@@ -31,9 +31,9 @@ import QuickStats from "./QuickStats";
 import Withdrawal from "./Withdrawal";
 import AedIcon from "../components/AedIcon";
 import logo from "../assets/logo.png";
+import Projects from "./Projects";
 
 const InvestorDashboard = () => {
-  const navigate = useNavigate();
   // Helper function to construct full file URLs
   const getFileUrl = (filePath) => {
     if (!filePath) return null;
@@ -2416,7 +2416,7 @@ const InvestorDashboard = () => {
     { id: "profile", label: "Profile", icon: User },
     { id: "overview", label: "Overview", icon: PieChart },
     { id: "portfolio", label: "Portfolio", icon: BarChart3 },
-    { id: "projects_link", label: "Projects", icon: Building, route: "/projects" },
+    { id: "projects", label: "Projects", icon: Building },
     { id: "investments", label: "Make Investment", icon: AedIcon },
     { id: "profits", label: "Transaction History", icon: TrendingUp },
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
@@ -2512,11 +2512,6 @@ const InvestorDashboard = () => {
                   <button
                     key={item.id}
                     onClick={() => {
-                      if (item.route) {
-                        navigate(item.route);
-                        setMobileMenuOpen(false);
-                        return;
-                      }
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
@@ -2803,6 +2798,14 @@ const InvestorDashboard = () => {
               </div>
             )}
 
+            {activeTab === "projects" && (
+              <div className="space-y-6 animate-fade-in">
+                {/* Reuse the public Projects page content inside the dashboard layout */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+                  <Projects />
+                </div>
+              </div>
+            )}
             {activeTab === "overview" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
