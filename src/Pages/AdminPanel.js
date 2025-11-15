@@ -12,7 +12,6 @@ import {
 import AedIcon from "../components/AedIcon";
 import AuthApiService from "../api/AuthApiService";
 
-import AuthApiService from "../api/AuthApiService";
 const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("dashboard");

@@ -365,7 +365,7 @@ const InvestorDashboard = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
 
-  const [profilePhoto, setProfilePhoto] = useState(null);
+  // const [profilePhoto, setProfilePhoto] = useState(null);
   
   // Bank statement modal state - UPDATED FOR PDF VIEWING
   const [bankStatementModal, setBankStatementModal] = useState({
@@ -1530,7 +1530,19 @@ const InvestorDashboard = () => {
 
       console.log("✅ Profile photo uploaded successfully:", response);
 
-      // Update state with the correct URL
+      // Determine final profile picture URL from response
+      const finalProfilePictureUrl =
+        (response &&
+          (response.profile_picture_url ||
+            response.imageUrl ||
+            response.url ||
+            (response.data &&
+              (response.data.profile_picture_url ||
+                response.data.imageUrl ||
+                response.data.url)))) ||
+        previewUrl;
+
+      // Update state with the correct URL from server (or keep preview as fallback)
       setInvestor((prev) => ({
         ...prev,
         profilePicture: finalProfilePictureUrl,
