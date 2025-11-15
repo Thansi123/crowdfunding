@@ -258,7 +258,6 @@ function ProjectDetails() {
     const fetchProjectDetails = async () => {
       try {
         const response = await axios.get(`/projects/${id}`);
-        console.log("Current project details savad:", response);
         setProject(response.data.project);
         setLoading(false);
       } catch (error) {
@@ -1470,7 +1469,7 @@ function ProjectDetails() {
                             >
                               {shareholder.name?.charAt(0) || "?"}
                             </div>
-                            <span className="font-semibold text-gray-800 text-md md:text-lg">
+                            <span className="font-semibold text-gray-800 text-md ">
                               {shareholder.name || "Anonymous"}
                             </span>
                           </div>
@@ -1517,25 +1516,7 @@ function ProjectDetails() {
                           {project.investors.length}
                         </span>
                       </div>
-                      {project.investors.some(
-                        (inv) => inv.share_percentage
-                      ) && (
-                        <div className="flex justify-between items-center mt-2 pt-2 border-t border-yellow-300">
-                          <span className="font-bold text-gray-800 text-sm">
-                            Total Share Allocated:
-                          </span>
-                          <span className="font-bold text-yellow-700">
-                            {project.investors
-                              .reduce(
-                                (sum, inv) =>
-                                  sum + (parseFloat(inv.share_percentage) || 0),
-                                0
-                              )
-                              .toFixed(2)}
-                            %
-                          </span>
-                        </div>
-                      )}
+                     
                     </div>
                   </div>
                 </div>
