@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
-
 import {
   User,
+  DollarSign,
   PieChart,
   Video,
   TrendingUp,
@@ -23,15 +23,11 @@ import {
   BarChart3,
   Key,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
 // Add this with your other imports
 import StripePaymentWrapper from "../components/StripePayment";
 import QuickStats from "./QuickStats";
 import Withdrawal from "./Withdrawal";
-import AedIcon from "../components/AedIcon";
-import logo from "../assets/logo.png";
-import Projects from "./Projects";
 
 const InvestorDashboard = () => {
   // Helper function to construct full file URLs
@@ -42,44 +38,20 @@ const InvestorDashboard = () => {
     if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
       return filePath;
     }
-    
-    // Normalize the incoming path
-    let path = filePath.startsWith('/') ? filePath : `/${filePath}`;
 
-    // Heuristics: many file paths need the /api prefix to be reachable
-    const looksLikeStaticFile = /\.(pdf|jpe?g|png|webp|gif|svg|docx?|xlsx?|csv)$/i.test(path);
-    const startsInCommonDirs = /^(\/uploads|\/storage|\/documents|\/files|\/media|\/kyc|\/aml)\b/i.test(path);
-    const missingApiPrefix = !path.startsWith('/api/');
+    // Get API base URL
+    const apiBaseUrl = process.env.REACT_APP_API_URL || '';
 
-    if ((looksLikeStaticFile || startsInCommonDirs) && missingApiPrefix) {
-      path = `/api${path}`;
-    }
-    // In development, return relative path so CRA proxy handles CORS
-    const isDev = process.env.NODE_ENV !== 'production';
-    if (isDev) {
-      console.log('🔗 Constructed file URL (dev relative):', { filePath, path });
-      return path; // goes through CRA proxy defined in package.json
-    }
+    // Remove trailing slash from base URL if present
+    const baseUrl = apiBaseUrl.endsWith('/') ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
 
-    // In production, include backend base URL
-    const backendBase = process.env.REACT_APP_BACKEND_URL || '';
-    const baseUrl = backendBase.endsWith('/') ? backendBase.slice(0, -1) : backendBase;
+    // Ensure path starts with /
+    const path = filePath.startsWith('/') ? filePath : `/${filePath}`;
+
     const fullUrl = `${baseUrl}${path}`;
-    console.log('🔗 Constructed file URL (prod absolute):', { filePath, backendBase, fullUrl });
-    return fullUrl;
-  };
+    console.log('🔗 Constructed file URL:', { filePath, apiBaseUrl, fullUrl });
 
-  // Normalize absolute backend URLs to relative in development (so CRA proxy handles CORS)
-  const normalizeForDevUrl = (url) => {
-    if (!url) return url;
-    const isDev = process.env.NODE_ENV !== 'production';
-    if (!isDev) return url;
-    const backendBase = process.env.REACT_APP_BACKEND_URL || '';
-    if (backendBase && url.startsWith(backendBase)) {
-      const rest = url.slice(backendBase.length);
-      return rest.startsWith('/') ? rest : `/${rest}`;
-    }
-    return url;
+    return fullUrl;
   };
 
   // OTP-gated edit: helpers
@@ -207,10 +179,6 @@ const InvestorDashboard = () => {
       form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
       form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
       if (nomineeForm.nomineeIdDocFile) {
-        const maxDocSize = 15 * 1024 * 1024;
-        if (nomineeForm.nomineeIdDocFile.size > maxDocSize) {
-          throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
-        }
         form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
       }
       await AuthApiService.changeNomineeDetails(form);
@@ -248,10 +216,6 @@ const InvestorDashboard = () => {
       form.append('nominee_id_card_number', nomineeForm.nomineeIdNumber || '');
       form.append('nominee_id_number', nomineeForm.nomineeIdNumber || '');
       if (nomineeForm.nomineeIdDocFile) {
-        const maxDocSize = 15 * 1024 * 1024;
-        if (nomineeForm.nomineeIdDocFile.size > maxDocSize) {
-          throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
-        }
         form.append('nominee_id_card_file', nomineeForm.nomineeIdDocFile);
       }
       await AuthApiService.changeNomineeDetails(form);
@@ -288,20 +252,11 @@ const InvestorDashboard = () => {
       }
     });
 
-
-  const [profilePhoto, setProfilePhoto] = useState(null);
-  const [photoPosition, setPhotoPosition] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const [photoScale, setPhotoScale] = useState(1);
-  const [photoRotation, setPhotoRotation] = useState(0);
-
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [historyModal, setHistoryModal] = useState({ show: false, data: [] });
-
   // Add this with your other state variables (around line 100)
   const [feedbackModal, setFeedbackModal] = useState({
     show: false,
@@ -365,95 +320,20 @@ const InvestorDashboard = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
 
-  // const [profilePhoto, setProfilePhoto] = useState(null);
-  
-  // Bank statement modal state - UPDATED FOR PDF VIEWING
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [photoPosition, setPhotoPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [photoScale, setPhotoScale] = useState(1);
+  const [photoRotation, setPhotoRotation] = useState(0);
+
+  // Bank statement modal state
   const [bankStatementModal, setBankStatementModal] = useState({
     show: false,
     fileUrl: "",
-    fileType: "", // 'pdf' or 'image'
+    fileType: "",
   });
-  // Blob-based PDF preview (prevents auto download and supports inline view)
-  const [pdfPreview, setPdfPreview] = useState({ url: "", loading: false, error: "" });
-  // Build blob URL for PDFs to avoid forced downloads and blank iframes
-  useEffect(() => {
-    let active = true;
-    let objectUrl = "";
-    const loadPdf = async () => {
-      if (!bankStatementModal.show || bankStatementModal.fileType !== 'pdf' || !bankStatementModal.fileUrl) {
-        // Reset when not needed
-        if (pdfPreview.url) {
-          URL.revokeObjectURL(pdfPreview.url);
-        }
-        setPdfPreview({ url: "", loading: false, error: "" });
-        return;
-      }
-      try {
-        setPdfPreview((p) => ({ ...p, loading: true, error: "" }));
-        // Build auth headers similar to AuthApiService
-        const headers = {};
-        try {
-          const apiKey = process.env.REACT_APP_X_API_KEY;
-          if (apiKey) headers['X-API-KEY'] = apiKey;
-          const userData = sessionStorage.getItem('user');
-          if (userData) {
-            const user = JSON.parse(userData);
-            if (user?.email) headers['X-User-Email'] = user.email;
-            if (user?.token) headers['Authorization'] = `Bearer ${user.token}`;
-          }
-          const debug = sessionStorage.getItem('login_response_debug');
-          if (!headers['Authorization'] && debug) {
-            try {
-              const dbg = JSON.parse(debug);
-              const token = dbg.token || dbg.access_token || dbg.auth_token;
-              if (token) headers['Authorization'] = `Bearer ${token}`;
-            } catch {}
-          }
-        } catch {}
-        const tryFetch = async (url) => fetch(url, { method: 'GET', headers, credentials: 'include', mode: 'cors' });
-        let fileUrl = bankStatementModal.fileUrl;
-        let res = await tryFetch(fileUrl);
-        if (!res.ok) {
-          // Retry by toggling /api prefix once if 404 or similar
-          const hasApi = fileUrl.includes('/api/');
-          const alt = hasApi ? fileUrl.replace('/api/', '/') : fileUrl.replace('://', '://')
-            .replace(/^(https?:\/\/[^/]+)(\/)?/, (m, origin) => `${origin}/api/`);
-          try {
-            const res2 = await tryFetch(alt);
-            if (res2.ok) {
-              res = res2;
-              fileUrl = alt;
-            }
-          } catch {}
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        // Ensure it's a PDF
-        const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-        objectUrl = URL.createObjectURL(pdfBlob);
-        if (!active) return;
-        setPdfPreview({ url: objectUrl, loading: false, error: "" });
-      } catch (err) {
-        if (!active) return;
-        setPdfPreview({ url: "", loading: false, error: err.message || 'Failed to load PDF' });
-      }
-    };
-    loadPdf();
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bankStatementModal.show, bankStatementModal.fileType, bankStatementModal.fileUrl]);
 
-  const handleCloseViewer = () => {
-    if (pdfPreview.url) {
-      try { URL.revokeObjectURL(pdfPreview.url); } catch {}
-    }
-    setPdfPreview({ url: "", loading: false, error: "" });
-    setBankStatementModal({ show: false, fileUrl: "", fileType: "" });
-  };
-  
   // Add this with your other state variables
   const [projectManagement, setProjectManagement] = useState({
     projectId: "",
@@ -935,7 +815,7 @@ const InvestorDashboard = () => {
                   };
                 })
                 .filter(Boolean);
-              console.log("🔍 DEBUG - Final derivedFromProjects:", derivedFromProjects);
+              console.log("🔍 DEBUG - Derived from project details:", derivedFromProjects);
               meetingsEffective = derivedFromProjects;
             } catch (projErr) {
               console.warn("⚠️ Failed to derive meetings from project details:", projErr?.message || projErr);
@@ -1039,8 +919,6 @@ const InvestorDashboard = () => {
   }, [activeTab, investments]);
 
   // Fetch AML data when switching to AML tab
-  // 404 from /aml/view is treated in AuthApiService as "no AML record yet" (data: null),
-  // so we can safely fetch here without showing user-facing errors.
   useEffect(() => {
     if (activeTab !== "aml") return;
 
@@ -1216,6 +1094,7 @@ const InvestorDashboard = () => {
       setProfileLoading(false);
     }
   };
+
   // Add these functions with your other handler methods
 
   /**
@@ -1499,50 +1378,35 @@ const InvestorDashboard = () => {
     setProfileStatus("uploading");
 
     try {
-      // Validate file type
-      const allowedTypes = [
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp",
-        "application/pdf",
-      ];
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error(
-          "Invalid file type. Allowed: JPEG, JPG, PNG, WEBP, PDF"
-        );
-      }
-
-      // Validate file size (15MB limit)
-      const maxSize = 15 * 1024 * 1024; // 15MB in bytes
-      if (file.size > maxSize) {
-        throw new Error("File size too large. Maximum size is 15MB.");
-      }
-
-      console.log("🖼️ Uploading profile photo...", file);
-
-      // Create a preview URL for immediate display
+      // Create temporary preview
       const previewUrl = URL.createObjectURL(file);
-      setInvestor((prev) => ({ ...prev, profilePicture: previewUrl }));
+      setInvestor((prev) => ({
+        ...prev,
+        profilePicture: previewUrl
+      }));
 
-      // Call the API to upload the photo
+      // Upload to server
+      console.log("📤 Calling uploadProfilePhoto API...");
       const response = await AuthApiService.uploadProfilePhoto(file);
+      console.log("✅ API RESPONSE:", response);
 
-      console.log("✅ Profile photo uploaded successfully:", response);
+      // 🎯 FIXED: Better URL handling
+      let finalProfilePictureUrl = response.profile_picture_url || response.imageUrl;
 
-      // Determine final profile picture URL from response
-      const finalProfilePictureUrl =
-        (response &&
-          (response.profile_picture_url ||
-            response.imageUrl ||
-            response.url ||
-            (response.data &&
-              (response.data.profile_picture_url ||
-                response.data.imageUrl ||
-                response.data.url)))) ||
-        previewUrl;
+      if (finalProfilePictureUrl) {
+        // Remove leading slash if present
+        if (finalProfilePictureUrl.startsWith('/')) {
+          finalProfilePictureUrl = finalProfilePictureUrl.substring(1);
+        }
 
-      // Update state with the correct URL from server (or keep preview as fallback)
+        // Construct the correct full URL with cache busting
+        const baseUrl = process.env.REACT_APP_BACKEND_URL?.replace(/\/$/, '');
+        finalProfilePictureUrl = `${baseUrl}/${finalProfilePictureUrl}?t=${new Date().getTime()}`;
+      }
+
+      console.log("🎯 CORRECT FINAL URL:", finalProfilePictureUrl);
+
+      // Update state with the correct URL
       setInvestor((prev) => ({
         ...prev,
         profilePicture: finalProfilePictureUrl,
@@ -1662,10 +1526,10 @@ const InvestorDashboard = () => {
     }
 
     const amount = parseFloat(paymentData.amount);
-    if (isNaN(amount) || amount < 100) {
+    if (isNaN(amount) || amount <= 0) {
       setPaymentData((prev) => ({
         ...prev,
-        message: "Minimum investment amount is 100 AED. Please enter at least 100.",
+        message: "Please enter a valid amount",
         success: false,
       }));
       return;
@@ -2170,14 +2034,6 @@ const InvestorDashboard = () => {
         }
       }
 
-      const maxDocSize = 15 * 1024 * 1024;
-      if (kycData.passportDoc && kycData.passportDoc.size > maxDocSize) {
-        throw new Error("Passport document is too large. Maximum size is 15MB.");
-      }
-      if (kycData.nomineeIdDoc && kycData.nomineeIdDoc.size > maxDocSize) {
-        throw new Error("Nominee ID document is too large. Maximum size is 15MB.");
-      }
-
       // Format dates to match API requirements
       const formattedKycData = {
         ...kycData,
@@ -2281,10 +2137,7 @@ const InvestorDashboard = () => {
       }
 
       // If "Other" is selected, validate other source details
-      if (
-        amlData.sourceOfFunds === "Other (Specify)" &&
-        !amlData.otherSourceDetails
-      ) {
+      if (amlData.sourceOfFunds === "Other (Specify)" && !amlData.otherSourceDetails) {
         throw new Error("Please specify the source of funds.");
       }
 
@@ -2310,7 +2163,9 @@ const InvestorDashboard = () => {
       console.log("🔄 Submitting AML verification...", formattedAmlData);
 
       // Call the API
-      await AuthApiService.submitAMLVerification(formattedAmlData);
+      const response = await AuthApiService.submitAMLVerification(
+        formattedAmlData
+      );
 
       setAmlStatus({
         loading: false,
@@ -2318,45 +2173,39 @@ const InvestorDashboard = () => {
         success: true,
       });
 
-      // Refresh AML data for viewer
-      console.log("🔄 Fetching AML verification data...");
-      const amlResponse = await AuthApiService.getAMLVerification(
-        investor.email
-      );
-      console.log("✅ AML Data Response:", amlResponse);
-      setAmlViewData({
-        loading: false,
-        data: amlResponse.data || null,
-        error: "",
-      });
+      alert("AML verification submitted successfully.");
+
+      // Fetch the updated AML data
+      fetchAmlData();
     } catch (error) {
       console.error("❌ AML submission error:", error);
-      const raw = error?.message || "Failed to submit AML. Please try again.";
-      const lower = raw.toLowerCase();
-      let friendly = raw;
-      if (lower.includes("request entity too large") || lower.includes("413")) {
-        friendly = "Bank statement is too large. Maximum size is 15MB.";
-      } else if (/[<][a-z!/]/i.test(raw)) {
-        friendly = "Failed to submit AML. Please try again.";
-      }
       setAmlStatus({
         loading: false,
-        message: friendly,
+        message: error.message || "Failed to submit AML. Please try again.",
         success: false,
       });
+      alert(error.message || "Failed to submit AML. Please try again.");
     }
   };
 
   const fetchAmlData = async () => {
     setAmlViewData({ loading: true, data: null, error: "" });
+
     try {
+      console.log("🔄 Fetching AML verification data...");
+
       const response = await AuthApiService.getAMLVerification(investor.email);
+
+      console.log("✅ AML Data Response:", response);
+      console.log("📄 Bank Statement Path:", response.data?.bank_statement_path);
+
       setAmlViewData({
         loading: false,
         data: response.data || null,
         error: "",
       });
     } catch (error) {
+      console.error("❌ Failed to fetch AML data:", error);
       setAmlViewData({
         loading: false,
         data: null,
@@ -2421,8 +2270,7 @@ const InvestorDashboard = () => {
     { id: "profile", label: "Profile", icon: User },
     { id: "overview", label: "Overview", icon: PieChart },
     { id: "portfolio", label: "Portfolio", icon: BarChart3 },
-    { id: "projects", label: "Projects", icon: Building },
-    { id: "investments", label: "Make Investment", icon: AedIcon },
+    { id: "investments", label: "Make Investment", icon: DollarSign },
     { id: "profits", label: "Transaction History", icon: TrendingUp },
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
     { id: "meetings", label: "Meetings", icon: Video },
@@ -2451,16 +2299,11 @@ const InvestorDashboard = () => {
       <header className="lg:hidden bg-white shadow-sm border-b border-gray-200 fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
           <div className="flex items-center space-x-3">
-            <Link to="/" aria-label="Go to Home" className="flex items-center">
-              <img
-                src={logo}
-                alt="EternalShares logo"
-                className="w-12 h-12 sm:w-14 sm:h-16 object-contain"
-              />
-            </Link>
-            <h1 className="text-xl sm:text-2xl font-semibold">Investor Dashboard</h1>
+            <div className="bg-yellow-500 p-2 rounded-lg">
+              <Target className="text-white" size={20} />
+            </div>
+            <h1 className="text-lg font-semibold">Investor Dashboard</h1>
           </div>
-
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
@@ -2601,7 +2444,7 @@ const InvestorDashboard = () => {
                     <div className="space-y-6">
                       {/* Profile Picture */}
                       <div className="flex justify-center mb-6">
-                        <div className="w-32 h-32 bg-yellow-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
+                        <div className="w-20 h-20 bg-yellow-500 rounded-full mx-auto mb-4 flex items-center justify-center shadow-lg overflow-hidden">
                           {investor.profilePicture ? (
                             <img
                               src={investor.profilePicture}
@@ -2620,12 +2463,13 @@ const InvestorDashboard = () => {
                               key={investor.profilePicture + Date.now()} // Force re-render when URL changes
                             />
                           ) : (
-                            <span className="text-white text-3xl font-bold">
+                            <span className="text-white text-xl font-bold">
                               {investor.name.split(" ").map((n) => n[0]).join("")}
                             </span>
                           )}
                         </div>
                       </div>
+
                       {/* Profile Details Grid */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
@@ -2907,11 +2751,7 @@ const InvestorDashboard = () => {
                                 {project.project_name || "Unnamed Project"}
                               </h3>
                               <p className="text-sm text-center text-gray-600">
-                                Target:{" "}
-                                <span className="inline-flex items-center">
-                                  <AedIcon />
-                                  {totalRaising.toLocaleString()}
-                                </span>
+                                Target: AED {totalRaising.toLocaleString()}
                               </p>
                             </div>
 
@@ -2923,10 +2763,7 @@ const InvestorDashboard = () => {
                                     Raised
                                   </div>
                                   <div className="text-sm font-bold text-green-600">
-                                    <span className="inline-flex items-center">
-                                      <AedIcon />
-                                      {totalRaised.toLocaleString()}
-                                    </span>
+                                    AED {totalRaised.toLocaleString()}
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
@@ -3067,7 +2904,10 @@ const InvestorDashboard = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
                                 <div className="flex items-center gap-2 mb-3">
-                                  <AedIcon className="text-yellow-600 w-5 h-5" />
+                                  <DollarSign
+                                    className="text-yellow-600"
+                                    size={20}
+                                  />
                                   <h4 className="font-semibold text-yellow-800">
                                     Financial Details
                                   </h4>
@@ -3077,8 +2917,9 @@ const InvestorDashboard = () => {
                                     <span className="text-gray-600">
                                       Fundraising Goal:
                                     </span>
-                                    <span className="font-semibold text-gray-800 inline-flex items-center">
-                                      <AedIcon /> {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
+                                    <span className="font-semibold text-gray-800">
+                                      AED{" "}
+                                      {projectDetails.data.project.fund_raising_amount?.toLocaleString() ||
                                         "0"}
                                     </span>
                                   </div>
@@ -3086,8 +2927,9 @@ const InvestorDashboard = () => {
                                     <span className="text-gray-600">
                                       Share Value:
                                     </span>
-                                    <span className="font-semibold text-gray-800 inline-flex items-center">
-                                      <AedIcon /> {projectDetails.data.project.share_value?.toLocaleString() ||
+                                    <span className="font-semibold text-gray-800">
+                                      AED{" "}
+                                      {projectDetails.data.project.share_value?.toLocaleString() ||
                                         "0"}
                                     </span>
                                   </div>
@@ -3166,8 +3008,8 @@ const InvestorDashboard = () => {
                               </div>
                             </div>
 
-                            {/* Lists Section */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {/* Lists Section - Scrollable if needed */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                               {/* Advantages */}
                               {projectDetails.data.project.advantages &&
                                 projectDetails.data.project.advantages.length >
@@ -3182,10 +3024,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <ul className="space-y-2">
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
                                       {projectDetails.data.project.advantages.map(
                                         (advantage, index) => (
-                                          <li
+                                          <div
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3193,10 +3035,10 @@ const InvestorDashboard = () => {
                                             <span className="text-green-700 leading-relaxed">
                                               {advantage}
                                             </span>
-                                          </li>
+                                          </div>
                                         )
                                       )}
-                                    </ul>
+                                    </div>
                                   </div>
                                 )}
 
@@ -3214,10 +3056,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <ul className="space-y-2">
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
                                       {projectDetails.data.project.challenges.map(
                                         (challenge, index) => (
-                                          <li
+                                          <div
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3225,10 +3067,10 @@ const InvestorDashboard = () => {
                                             <span className="text-orange-700 leading-relaxed">
                                               {challenge}
                                             </span>
-                                          </li>
+                                          </div>
                                         )
                                       )}
-                                    </ul>
+                                    </div>
                                   </div>
                                 )}
 
@@ -3246,10 +3088,10 @@ const InvestorDashboard = () => {
                                       }
                                       )
                                     </h5>
-                                    <ul className="space-y-2">
+                                    <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
                                       {projectDetails.data.project.disadvantages.map(
                                         (disadvantage, index) => (
-                                          <li
+                                          <div
                                             key={index}
                                             className="flex items-start text-sm"
                                           >
@@ -3257,10 +3099,10 @@ const InvestorDashboard = () => {
                                             <span className="text-red-700 leading-relaxed">
                                               {disadvantage}
                                             </span>
-                                          </li>
+                                          </div>
                                         )
                                       )}
-                                    </ul>
+                                    </div>
                                   </div>
                                 )}
                             </div>
@@ -3288,14 +3130,10 @@ const InvestorDashboard = () => {
                                             <span className="font-medium text-gray-700 text-sm">
                                               {stage.stage}
                                             </span>
-                                            <span className="font-bold text-yellow-600 inline-flex items-center gap-1">
-                                              {stage.amount ? (
-                                                <>
-                                                  <AedIcon /> {stage.amount}
-                                                </>
-                                              ) : (
-                                                "TBD"
-                                              )}
+                                            <span className="font-bold text-yellow-600">
+                                              {stage.amount
+                                                ? `AED ${stage.amount}`
+                                                : "TBD"}
                                             </span>
                                           </div>
                                           {stage.time_interval && (
@@ -3605,12 +3443,11 @@ const InvestorDashboard = () => {
                                   <td className="p-4">
                                     <div className="flex space-x-2">
                                       <button
-                                        onClick={() => {
+                                        onClick={() =>
                                           handleGetProjectDetails(
                                             investment.project_id
-                                          );
-                                          setShowProjectModal(true);
-                                        }}
+                                          )
+                                        }
                                         className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors"
                                       >
                                         Details
@@ -3721,7 +3558,7 @@ const InvestorDashboard = () => {
                             {/* Financial Information */}
                             <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
                               <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <AedIcon className="w-4 h-4 mr-2" />
+                                <DollarSign className="w-4 h-4 mr-2" />
                                 Financial Details
                               </h5>
                               <div className="space-y-2 text-sm">
@@ -3729,8 +3566,9 @@ const InvestorDashboard = () => {
                                   <span className="text-yellow-700">
                                     Fundraising Goal:
                                   </span>
-                                  <span className="font-medium text-gray-800 inline-flex items-center">
-                                    <AedIcon /> {projectDetails.data.project?.fund_raising_amount?.toLocaleString() ||
+                                  <span className="font-medium text-gray-800">
+                                    AED{" "}
+                                    {projectDetails.data.project?.fund_raising_amount?.toLocaleString() ||
                                       "0"}
                                   </span>
                                 </div>
@@ -3738,8 +3576,9 @@ const InvestorDashboard = () => {
                                   <span className="text-yellow-700">
                                     Share Value:
                                   </span>
-                                  <span className="font-medium text-gray-800 inline-flex items-center">
-                                    <AedIcon /> {projectDetails.data.project?.share_value?.toLocaleString() ||
+                                  <span className="font-medium text-gray-800">
+                                    AED{" "}
+                                    {projectDetails.data.project?.share_value?.toLocaleString() ||
                                       "0"}
                                   </span>
                                 </div>
@@ -3944,37 +3783,37 @@ const InvestorDashboard = () => {
                         {/* Fund Breakdown */}
                         {projectDetails.data.project?.fund_breakdown?.length >
                           0 && (
-                          <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                            <h5 className="font-semibold text-yellow-800 mb-4 flex items-center">
-                              <PieChart className="w-4 h-4 mr-2" />
-                              Fund Breakdown
-                            </h5>
-                            <div className="space-y-3">
-                              {projectDetails.data.project.fund_breakdown.map(
-                                (stage, index) => (
-                                  <div
-                                    key={index}
-                                    className="bg-white rounded-lg p-3 border border-yellow-100"
-                                  >
-                                    <div className="flex justify-between items-center mb-2">
-                                      <span className="font-medium text-yellow-700">
-                                        {stage.stage}
-                                      </span>
-                                      <span className="font-bold text-yellow-800 inline-flex items-center">
-                                        <AedIcon /> {stage.amount}
-                                      </span>
+                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                              <h5 className="font-semibold text-yellow-800 mb-4 flex items-center">
+                                <PieChart className="w-4 h-4 mr-2" />
+                                Fund Breakdown
+                              </h5>
+                              <div className="space-y-3">
+                                {projectDetails.data.project.fund_breakdown.map(
+                                  (stage, index) => (
+                                    <div
+                                      key={index}
+                                      className="bg-white rounded-lg p-3 border border-yellow-100"
+                                    >
+                                      <div className="flex justify-between items-center mb-2">
+                                        <span className="font-medium text-yellow-700">
+                                          {stage.stage}
+                                        </span>
+                                        <span className="font-bold text-yellow-800">
+                                          AED {stage.amount}
+                                        </span>
+                                      </div>
+                                      <div className="text-xs text-gray-500">
+                                        Timeline:{" "}
+                                        {stage.time_interval ||
+                                          "To be determined"}
+                                      </div>
                                     </div>
-                                    <div className="text-xs text-gray-500">
-                                      Timeline:{" "}
-                                      {stage.time_interval ||
-                                        "To be determined"}
-                                    </div>
-                                  </div>
-                                )
-                              )}
+                                  )
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
                       </div>
                     </div>
                   )}
@@ -4270,8 +4109,9 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Invested
                                     </div>
-                                    <div className="text-lg font-bold text-red-600 inline-flex items-center">
-                                      <AedIcon /> {Math.abs(
+                                    <div className="text-lg font-bold text-red-600">
+                                      AED{" "}
+                                      {Math.abs(
                                         allTransactions
                                           .filter((t) => t.amount < 0)
                                           .reduce((sum, t) => sum + t.amount, 0)
@@ -4282,8 +4122,9 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Withdrawn
                                     </div>
-                                    <div className="text-lg font-bold text-green-600 inline-flex items-center">
-                                      <AedIcon /> {allTransactions
+                                    <div className="text-lg font-bold text-green-600">
+                                      AED{" "}
+                                      {allTransactions
                                         .filter((t) => t.amount >= 0)
                                         .reduce((sum, t) => sum + t.amount, 0)
                                         .toLocaleString()}
@@ -4600,8 +4441,9 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Invested
                                     </div>
-                                    <div className="text-lg font-bold text-red-600 inline-flex items-center">
-                                      <AedIcon /> {Math.abs(
+                                    <div className="text-lg font-bold text-red-600">
+                                      AED{" "}
+                                      {Math.abs(
                                         projectTransactions
                                           .filter((t) => t.amount < 0)
                                           .reduce((sum, t) => sum + t.amount, 0)
@@ -4612,8 +4454,9 @@ const InvestorDashboard = () => {
                                     <div className="text-sm text-gray-600">
                                       Total Withdrawn
                                     </div>
-                                    <div className="text-lg font-bold text-green-600 inline-flex items-center">
-                                      <AedIcon /> {projectTransactions
+                                    <div className="text-lg font-bold text-green-600">
+                                      AED{" "}
+                                      {projectTransactions
                                         .filter((t) => t.amount >= 0)
                                         .reduce((sum, t) => sum + t.amount, 0)
                                         .toLocaleString()}
@@ -4653,7 +4496,7 @@ const InvestorDashboard = () => {
                       <li>
                         • Withdrawals are processed within 3-5 business days
                       </li>
-                      <li>• Minimum withdrawal amount: <span className="inline-flex items-center"><AedIcon /> 100</span></li>
+                      <li>• Minimum withdrawal amount: AED 100</li>
                       <li>• Bank transfer fees may apply</li>
                       <li>
                         • Ensure your KYC is verified for faster processing
@@ -4668,9 +4511,10 @@ const InvestorDashboard = () => {
                         Available Balance
                       </div>
                       <div className="text-2xl font-bold text-green-600">
-                        <span className="inline-flex items-center"><AedIcon /> {investments
+                        AED{" "}
+                        {investments
                           .reduce((sum, inv) => sum + (inv.netProfit || 0), 0)
-                          .toLocaleString()}</span>
+                          .toLocaleString()}
                       </div>
                     </div>
 
@@ -4679,7 +4523,7 @@ const InvestorDashboard = () => {
                         Pending Withdrawals
                       </div>
                       <div className="text-2xl font-bold text-blue-600">
-                        <span className="inline-flex items-center"><AedIcon /> 0</span>
+                        AED 0
                       </div>
                     </div>
 
@@ -4822,7 +4666,7 @@ const InvestorDashboard = () => {
                               className="bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-300 hover:shadow-xl transition-all duration-300 transform hover:scale-102 animate-scale-in"
                               style={{ animationDelay: `${idx * 100}ms` }}
                             >
-                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-4 gap-3">
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 mb-2">
                                     <h3 className="font-bold text-xl text-gray-900">{title}</h3>
@@ -4835,7 +4679,14 @@ const InvestorDashboard = () => {
                                   </div>
 
                                   <div className="space-y-2 mt-3">
-                                    
+                                    {pid && (
+                                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                                        <Target size={14} className="text-gray-400" />
+                                        <span className="font-medium">Project:</span>
+                                        <span className="text-gray-700">{pid.substring(0, 12)}...</span>
+                                      </div>
+                                    )}
+
                                     {when && (
                                       <div className="flex items-center gap-2 text-sm text-gray-600">
                                         <Globe size={14} className="text-gray-400" />
@@ -5018,11 +4869,7 @@ const InvestorDashboard = () => {
                           const joinedAt = _jn
                             ? new Date(typeof _jn === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(_jn) ? _jn + 'Z' : _jn)
                             : null;
-                          const _pid = h?.project_id || h?.projectId || h?.id;
-                          const projectsList = (dashboardData && dashboardData.data && Array.isArray(dashboardData.data.projects)) ? dashboardData.data.projects : [];
-                          const projName = projectsList.find((p) => String(p?.project_id) === String(_pid))?.project_name;
-                          const title = h?.title || h?.topic || h?.project_name || projName || 'Meeting';
-                          
+
                           return (
                             <div
                               key={idx}
@@ -5031,8 +4878,10 @@ const InvestorDashboard = () => {
                             >
                               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div className="flex-1 min-w-0 space-y-2">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <h3 className="font-bold text-lg text-gray-900 truncate">{title}</h3>
+                                  <div className="flex items-center gap-2">
+                                    <Target size={16} className="text-gray-400 flex-shrink-0" />
+                                    <span className="text-sm font-semibold text-gray-600">Project:</span>
+                                    <span className="text-sm text-gray-900 font-medium truncate">{h.project_id || h.projectId || '-'}</span>
                                   </div>
 
                                   {joinedAt && (
@@ -5187,31 +5036,18 @@ const InvestorDashboard = () => {
                                 {(submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl) && (
                                   <div className="mt-2">
                                     {submittedKyc.passportDocName && submittedKyc.passportDocName.toLowerCase().endsWith('.pdf') ? (
-                                      <div 
-                                        className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
-                                        onClick={() => setBankStatementModal({ 
-                                          show: true, 
-                                          fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, 
-                                          fileType: 'pdf' 
-                                        })}
+                                      <a
+                                        href={submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline text-sm"
                                       >
-                                        <div className="flex items-center gap-3">
-                                          <FileText size={24} className="text-red-500" />
-                                          <div className="flex-1">
-                                            <p className="text-sm font-medium text-gray-800">{submittedKyc.passportDocName}</p>
-                                            <p className="text-xs text-gray-500">Click to view PDF</p>
-                                          </div>
-                                          <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
-                                        </div>
-                                      </div>
+                                        Open Passport Document
+                                      </a>
                                     ) : (
                                       <div
                                         className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                        onClick={() => setBankStatementModal({ 
-                                          show: true, 
-                                          fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, 
-                                          fileType: 'image' 
-                                        })}
+                                        onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.passportDataUrl || submittedKyc.passportPreviewUrl, fileType: 'image' })}
                                       >
                                         <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
@@ -5391,31 +5227,18 @@ const InvestorDashboard = () => {
                                   {(submittedKyc.nomineeDataUrl || submittedKyc.nomineePreviewUrl) && (
                                     <div className="mt-2">
                                       {submittedKyc.nomineeIdDocName && submittedKyc.nomineeIdDocName.toLowerCase().endsWith('.pdf') ? (
-                                        <div 
-                                          className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
-                                          onClick={() => setBankStatementModal({ 
-                                            show: true, 
-                                            fileUrl: submittedKyc.nomineeDataUrl, 
-                                            fileType: 'pdf' 
-                                          })}
+                                        <a
+                                          href={submittedKyc.nomineeDataUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-blue-600 hover:underline text-sm"
                                         >
-                                          <div className="flex items-center gap-3">
-                                            <FileText size={24} className="text-red-500" />
-                                            <div className="flex-1">
-                                              <p className="text-sm font-medium text-gray-800">{submittedKyc.nomineeIdDocName}</p>
-                                              <p className="text-xs text-gray-500">Click to view PDF</p>
-                                            </div>
-                                            <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
-                                          </div>
-                                        </div>
+                                          Open Nominee ID Document
+                                        </a>
                                       ) : (
                                         <div
                                           className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                          onClick={() => setBankStatementModal({ 
-                                            show: true, 
-                                            fileUrl: submittedKyc.nomineeDataUrl, 
-                                            fileType: 'image' 
-                                          })}
+                                          onClick={() => setBankStatementModal({ show: true, fileUrl: submittedKyc.nomineeDataUrl, fileType: 'image' })}
                                         >
                                           <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
                                             <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
@@ -5489,40 +5312,18 @@ const InvestorDashboard = () => {
                               <input
                                 type="file"
                                 accept=".pdf,.jpg,.jpeg,.webp"
-                                className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
+                                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 required
-                                onChange={(e) => {
-                                  const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-                                  if (!f) {
-                                    setKycData((prev) => ({ ...prev, passportDoc: null }));
-                                    return;
-                                  }
-                                  const max = 15 * 1024 * 1024;
-                                  const allowedExt = ["pdf", "jpg", "jpeg", "webp"];
-                                  const ext = (f.name.split(".").pop() || "").toLowerCase();
-                                  if (f.size > max) {
-                                    const msg = "Passport document is too large. Maximum size is 15MB.";
-                                    setKycStatus({ success: false, message: msg, loading: false });
-                                    alert(msg);
-                                    e.target.value = "";
-                                    return;
-                                  }
-                                  if (!allowedExt.includes(ext)) {
-                                    const msg = "Passport document must be PDF, JPG, JPEG, or WEBP format.";
-                                    setKycStatus({ success: false, message: msg, loading: false });
-                                    alert(msg);
-                                    e.target.value = "";
-                                    return;
-                                  }
-                                  setKycData((prev) => ({ ...prev, passportDoc: f }));
-                                }}
+                                onChange={(e) =>
+                                  setKycData((prev) => ({
+                                    ...prev,
+                                    passportDoc: e.target.files[0],
+                                  }))
+                                }
                               />
-                              <div className="flex items-center gap-2 mt-3">
-                                <FileText size={14} className="text-gray-400" />
-                                <p className="text-xs text-gray-500">
-                                  Allowed formats: PDF, JPG, JPEG, WEBP (Max 15MB)
-                                </p>
-                              </div>
+                              <p className="text-xs text-gray-500 mt-1">
+                                Allowed formats: PDF, JPG, JPEG, WEBP
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -5765,40 +5566,18 @@ const InvestorDashboard = () => {
                                 <input
                                   type="file"
                                   accept=".pdf,.jpg,.jpeg,.webp"
-                                  className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
+                                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                   required
-                                  onChange={(e) => {
-                                    const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-                                    if (!f) {
-                                      setKycData((prev) => ({ ...prev, nomineeIdDoc: null }));
-                                      return;
-                                    }
-                                    const max = 15 * 1024 * 1024;
-                                    const allowedExt = ["pdf", "jpg", "jpeg", "webp"];
-                                    const ext = (f.name.split(".").pop() || "").toLowerCase();
-                                    if (f.size > max) {
-                                      const msg = "Nominee ID document is too large. Maximum size is 15MB.";
-                                      setKycStatus({ success: false, message: msg, loading: false });
-                                      alert(msg);
-                                      e.target.value = "";
-                                      return;
-                                    }
-                                    if (!allowedExt.includes(ext)) {
-                                      const msg = "Nominee ID document must be PDF, JPG, JPEG, or WEBP format.";
-                                      setKycStatus({ success: false, message: msg, loading: false });
-                                      alert(msg);
-                                      e.target.value = "";
-                                      return;
-                                    }
-                                    setKycData((prev) => ({ ...prev, nomineeIdDoc: f }));
-                                  }}
+                                  onChange={(e) =>
+                                    setKycData((prev) => ({
+                                      ...prev,
+                                      nomineeIdDoc: e.target.files[0],
+                                    }))
+                                  }
                                 />
-                                <div className="flex items-center gap-2 mt-3">
-                                  <FileText size={14} className="text-gray-400" />
-                                  <p className="text-xs text-gray-500">
-                                    Allowed formats: PDF, JPG, JPEG, WEBP (Max 15MB)
-                                  </p>
-                                </div>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Allowed formats: PDF, JPG, JPEG, WEBP
+                                </p>
                               </div>
                             </div>
                           </div>
@@ -5929,142 +5708,106 @@ const InvestorDashboard = () => {
                               )}
                             </div>
 
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
-                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                              Annual Income
-                            </label>
-                            <p className="text-gray-900 font-medium">
-                              {amlViewData.data.annual_income
-                                ? (/\bAED\b/.test(amlViewData.data.annual_income)
-                                    ? (() => {
-                                        const parts = amlViewData.data.annual_income.split(/AED\s*/g);
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
-                                              )
-                                            )}
-                                          </span>
-                                        );
-                                      })()
-                                    : amlViewData.data.annual_income)
-                                : "N/A"}
-                            </p>
-                          </div>
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Annual Income
+                              </label>
+                              <p className="text-gray-900 font-medium">{amlViewData.data.annual_income || "N/A"}</p>
+                            </div>
 
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
-                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                              Net Worth
-                            </label>
-                            <p className="text-gray-900 font-medium">
-                              {amlViewData.data.net_worth
-                                ? (/\bAED\b/.test(amlViewData.data.net_worth)
-                                    ? (() => {
-                                        const parts = amlViewData.data.net_worth.split(/AED\s*/g);
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
-                                              )
-                                            )}
-                                          </span>
-                                        );
-                                      })()
-                                    : amlViewData.data.net_worth)
-                                : "N/A"}
-                            </p>
-                          </div>
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Net Worth
+                              </label>
+                              <p className="text-gray-900 font-medium">{amlViewData.data.net_worth || "N/A"}</p>
+                            </div>
 
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md md:col-span-2">
-                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                              Bank Statement
-                            </label>
-                            {amlViewData.data.bank_statement_path ? (
-                              <div 
-                                className="cursor-pointer group"
-                                onClick={() => {
-                                  const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
-                                  const fileName = amlViewData.data.bank_statement_path.toLowerCase();
-                                  let fileType = 'unknown';
-                                  
-                                  if (fileName.endsWith('.pdf')) {
-                                    fileType = 'pdf';
-                                  } else if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
-                                    fileType = 'image';
-                                  }
-                                  
-                                  console.log('📄 Opening Bank Statement:', fileUrl);
-                                  setBankStatementModal({
-                                    show: true,
-                                    fileUrl: fileUrl,
-                                    fileType: fileType,
-                                  });
-                                }}
-                              >
-                                {(() => {
-                                  const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
-                                  const fileName = amlViewData.data.bank_statement_path.toLowerCase();
-                                  
-                                  // Check if it's a PDF
-                                  if (fileName.endsWith('.pdf')) {
-                                    return (
-                                      <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all">
-                                        <div className="flex items-center gap-3">
-                                          <FileText size={24} className="text-red-500" />
-                                          <div className="flex-1">
-                                            <p className="text-sm font-medium text-gray-800">Bank Statement PDF</p>
-                                            <p className="text-xs text-gray-500">Click to view document</p>
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 hover:border-yellow-300 transition-all duration-300 transform hover:scale-105 hover:shadow-md md:col-span-2">
+                              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                                Bank Statement
+                              </label>
+                              {amlViewData.data.bank_statement_path ? (
+                                <div
+                                  className="cursor-pointer group"
+                                  onClick={() => {
+                                    const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
+                                    const fileName = amlViewData.data.bank_statement_path.toLowerCase();
+                                    let fileType = 'unknown';
+
+                                    if (fileName.endsWith('.pdf')) {
+                                      fileType = 'pdf';
+                                    } else if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
+                                      fileType = 'image';
+                                    }
+
+                                    console.log('📄 Opening Bank Statement:', fileUrl);
+                                    setBankStatementModal({
+                                      show: true,
+                                      fileUrl: fileUrl,
+                                      fileType: fileType,
+                                    });
+                                  }}
+                                >
+                                  {(() => {
+                                    const fileUrl = getFileUrl(amlViewData.data.bank_statement_path);
+                                    const fileName = amlViewData.data.bank_statement_path.toLowerCase();
+
+                                    // Check if it's a PDF
+                                    if (fileName.endsWith('.pdf')) {
+                                      return (
+                                        <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
+                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg">
+                                              Click to View Full Size
+                                            </div>
                                           </div>
-                                          <Eye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                          <iframe
+                                            src={fileUrl}
+                                            className="w-full h-[300px] pointer-events-none"
+                                            title="Bank Statement PDF Preview"
+                                          />
                                         </div>
+                                      );
+                                    }
+
+                                    // Check if it's an image
+                                    if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
+                                      return (
+                                        <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
+                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2">
+                                              <Eye size={20} />
+                                              Click to View Full Size
+                                            </div>
+                                          </div>
+                                          <img
+                                            src={fileUrl}
+                                            alt="Bank Statement Preview"
+                                            className="w-full h-auto max-h-[300px] object-contain"
+                                            onError={(e) => {
+                                              console.error('❌ Image Load Error:', e);
+                                            }}
+                                          />
+                                        </div>
+                                      );
+                                    }
+
+                                    // Unknown file type
+                                    return (
+                                      <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl group-hover:border-yellow-400 transition-all duration-300">
+                                        <FileText size={48} className="text-gray-400 mb-4 mx-auto group-hover:text-yellow-500 transition-colors" />
+                                        <p className="text-gray-600 font-medium">Click to view file</p>
                                       </div>
                                     );
-                                  }
-                                  
-                                  // Check if it's an image
-                                  if (fileName.match(/\.(jpg|jpeg|png|webp)$/)) {
-                                    return (
-                                      <div className="relative overflow-hidden group cursor-pointer transition-all duration-300">
-                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
-                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2">
-                                            <Eye size={20} />
-                                            Click to View Full Size
-                                          </div>
-                                        </div>
-                                        <img
-                                          src={fileUrl}
-                                          alt="Bank Statement Preview"
-                                          className="w-full h-auto max-h-[300px] object-contain"
-                                          onError={(e) => {
-                                            console.error('❌ Image Load Error:', e);
-                                          }}
-                                        />
-                                      </div>
-                                    );
-                                  }
-                                  
-                                  // Unknown file type
-                                  return (
-                                    <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl group-hover:border-yellow-400 transition-all duration-300">
-                                      <FileText size={48} className="text-gray-400 mb-4 mx-auto group-hover:text-yellow-500 transition-colors" />
-                                      <p className="text-gray-600 font-medium">Click to view file</p>
-                                    </div>
-                                  );
-                                })()}
-                              </div>
-                            ) : (
-                              <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl">
-                                <FileText size={48} className="text-gray-300 mb-3 mx-auto" />
-                                <p className="text-gray-500 italic">No bank statement uploaded</p>
-                              </div>
-                            )}
-                          </div>
+                                  })()}
+                                </div>
+                              ) : (
+                                <div className="p-8 text-center border-2 border-dashed border-gray-300 rounded-xl">
+                                  <FileText size={48} className="text-gray-300 mb-3 mx-auto" />
+                                  <p className="text-gray-500 italic">No bank statement uploaded</p>
+                                </div>
+                              )}
+                            </div>
 
                             {amlViewData.data.created_at && (
                               <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-100 md:col-span-2">
@@ -6198,46 +5941,28 @@ const InvestorDashboard = () => {
                                   className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.annualIncome === option
                                     ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
                                     : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                }`}
-                                style={{ animationDelay: `${index * 30}ms` }}
-                              >
-                                <input
-                                  type="radio"
-                                  name="annualIncome"
-                                  value={option}
-                                  checked={amlData.annualIncome === option}
-                                  onChange={(e) =>
-                                    setAmlData((prev) => ({
-                                      ...prev,
-                                      annualIncome: e.target.value,
-                                    }))
-                                  }
-                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
-                                />
-                                <span className={`font-medium ${
-                                  amlData.annualIncome === option ? "text-gray-900" : "text-gray-700"
-                                }`}>
-                                  {/\bAED\b/.test(option)
-                                    ? (() => {
-                                        const parts = option.split(/AED\s*/g);
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
-                                              )
-                                            )}
-                                          </span>
-                                        );
-                                      })()
-                                    : option}
-                                </span>
-                              </label>
-                            ))}
+                                    }`}
+                                  style={{ animationDelay: `${index * 30}ms` }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="annualIncome"
+                                    value={option}
+                                    checked={amlData.annualIncome === option}
+                                    onChange={(e) =>
+                                      setAmlData((prev) => ({
+                                        ...prev,
+                                        annualIncome: e.target.value,
+                                      }))
+                                    }
+                                    className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                  />
+                                  <span className={`font-medium ${amlData.annualIncome === option ? "text-gray-900" : "text-gray-700"
+                                    }`}>{option}</span>
+                                </label>
+                              ))}
+                            </div>
                           </div>
-                        </div>
 
                           {/* Net Worth */}
                           <div className="transform transition-all duration-300">
@@ -6264,107 +5989,61 @@ const InvestorDashboard = () => {
                                   className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.netWorth === option
                                     ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
                                     : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                }`}
-                                style={{ animationDelay: `${index * 30}ms` }}
-                              >
-                                <input
-                                  type="radio"
-                                  name="netWorth"
-                                  value={option}
-                                  checked={amlData.netWorth === option}
-                                  onChange={(e) =>
-                                    setAmlData((prev) => ({
-                                      ...prev,
-                                      netWorth: e.target.value,
-                                    }))
-                                  }
-                                  className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
-                                />
-                                <span className={`font-medium ${
-                                  amlData.netWorth === option ? "text-gray-900" : "text-gray-700"
-                                }`}>
-                                  {/\bAED\b/.test(option)
-                                    ? (() => {
-                                        const parts = option.split(/AED\s*/g);
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span key={i} className="inline-flex items-center"><AedIcon /> {p}</span>
-                                              )
-                                            )}
-                                          </span>
-                                        );
-                                      })()
-                                    : option}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Bank Statement Upload */}
-                        <div className="transform transition-all duration-300">
-                          <div className="flex items-center gap-2 mb-5">
-                            <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
-                            <h4 className="text-xl font-bold text-gray-800">
-                              Bank Statement
-                            </h4>
-                          </div>
-                          <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-200">
-                            <label className="block text-sm font-semibold text-gray-700 mb-3">
-                              Last 6 Months Bank Statement *
-                            </label>
-                            <input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png,.webp"
-                              className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
-                              required
-                              onChange={(e) => {
-                                const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-                                if (!f) {
-                                  setAmlData((prev) => ({ ...prev, bankStatement: null }));
-                                  return;
-                                }
-                                const max = 15 * 1024 * 1024;
-                                const allowed = [
-                                  "application/pdf",
-                                  "image/jpeg",
-                                  "image/jpg",
-                                  "image/png",
-                                  "image/webp",
-                                ];
-                                if (f.size > max) {
-                                  setAmlStatus({ success: false, message: "Bank statement is too large. Maximum size is 15MB.", loading: false });
-                                  e.target.value = "";
-                                  return;
-                                }
-                                if (!allowed.includes(f.type)) {
-                                  setAmlStatus({ success: false, message: "Bank statement must be PDF, JPG, JPEG, PNG, or WEBP format.", loading: false });
-                                  e.target.value = "";
-                                  return;
-                                }
-                                setAmlData((prev) => ({
-                                  ...prev,
-                                  bankStatement: f,
-                                }));
-                              }}
-                            />
-                            <div className="flex items-center gap-2 mt-3">
-                              <FileText size={14} className="text-gray-400" />
-                              <p className="text-xs text-gray-500">
-                                Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 15MB)
-                              </p>
+                                    }`}
+                                  style={{ animationDelay: `${index * 30}ms` }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="netWorth"
+                                    value={option}
+                                    checked={amlData.netWorth === option}
+                                    onChange={(e) =>
+                                      setAmlData((prev) => ({
+                                        ...prev,
+                                        netWorth: e.target.value,
+                                      }))
+                                    }
+                                    className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
+                                  />
+                                  <span className={`font-medium ${amlData.netWorth === option ? "text-gray-900" : "text-gray-700"
+                                    }`}>{option}</span>
+                                </label>
+                              ))}
                             </div>
-                            {!amlStatus.success && amlStatus.message && (
-                              <p className="mt-2 text-xs text-red-600 font-medium">
-                                {amlStatus.message}
-                              </p>
-                            )}
                           </div>
-                        </div>
+
+                          {/* Bank Statement Upload */}
+                          <div className="transform transition-all duration-300">
+                            <div className="flex items-center gap-2 mb-5">
+                              <div className="w-1 h-8 bg-yellow-500 rounded-full"></div>
+                              <h4 className="text-xl font-bold text-gray-800">
+                                Bank Statement
+                              </h4>
+                            </div>
+                            <div className="bg-gradient-to-br from-gray-50 to-white p-5 rounded-xl border-2 border-gray-200">
+                              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                                Last 6 Months Bank Statement *
+                              </label>
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 transition-all duration-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
+                                required
+                                onChange={(e) =>
+                                  setAmlData((prev) => ({
+                                    ...prev,
+                                    bankStatement: e.target.files[0],
+                                  }))
+                                }
+                              />
+                              <div className="flex items-center gap-2 mt-3">
+                                <FileText size={14} className="text-gray-400" />
+                                <p className="text-xs text-gray-500">
+                                  Allowed formats: PDF, JPG, JPEG, PNG, WEBP (Max 10MB)
+                                </p>
+                              </div>
+                            </div>
+                          </div>
 
                           <button
                             onClick={handleAmlSubmit}
@@ -6502,7 +6181,7 @@ const InvestorDashboard = () => {
                                   )}`}
                               </h3>
                               <p className="text-sm text-center text-blue-600">
-                                Target: <span className="inline-flex items-center"><AedIcon /> {totalRaising.toLocaleString()}</span>
+                                Target: AED {totalRaising.toLocaleString()}
                               </p>
                             </div>
 
@@ -6514,7 +6193,7 @@ const InvestorDashboard = () => {
                                     Raised
                                   </div>
                                   <div className="text-sm font-bold text-green-600">
-                                    <span className="inline-flex items-center"><AedIcon /> {totalRaised.toLocaleString()}</span>
+                                    AED {totalRaised.toLocaleString()}
                                   </div>
                                 </div>
                                 <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
@@ -6553,16 +6232,16 @@ const InvestorDashboard = () => {
                                     <div className="text-xs text-blue-600">
                                       Total
                                     </div>
-                                    <div className="text-sm font-bold text-blue-900 inline-flex items-center gap-1">
-                                  <AedIcon />
-                                  {(
-                                    existingInvestment.initial_amount +
-                                    existingInvestment.additional_investments.reduce(
-                                      (sum, add) => sum + add.amount,
-                                      0
-                                    )
-                                  ).toLocaleString()}
-                                </div>
+                                    <div className="text-sm font-bold text-blue-900">
+                                      AED{" "}
+                                      {(
+                                        existingInvestment.initial_amount +
+                                        existingInvestment.additional_investments.reduce(
+                                          (sum, add) => sum + add.amount,
+                                          0
+                                        )
+                                      ).toLocaleString()}
+                                    </div>
                                   </div>
                                   <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
                                     <div className="text-xs text-blue-600">
@@ -6638,16 +6317,11 @@ const InvestorDashboard = () => {
                                       setActiveTab("kyc");
                                       return;
                                     }
-                                    const numericAmount = parseFloat(amount);
-                                    if (
-                                      amount &&
-                                      !isNaN(numericAmount) &&
-                                      numericAmount >= 100
-                                    ) {
+                                    if (amount && parseFloat(amount) > 0) {
                                       setPaymentModal({
                                         show: true,
                                         projectId: project.project_id,
-                                        amount: numericAmount,
+                                        amount: amount,
                                         projectName:
                                           project.project_name ||
                                           project.project_id,
@@ -6656,13 +6330,7 @@ const InvestorDashboard = () => {
                                           : "initial",
                                       });
                                     } else {
-                                      alert(
-                                        <span>
-                                          Minimum investment amount is {" "}
-                                          <span className="inline-flex items-center"><AedIcon /> 100</span>
-                                          . Please enter at least 100 to proceed.
-                                        </span>
-                                      );
+                                      alert("Please enter a valid amount");
                                     }
                                   }}
                                   className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
@@ -6788,8 +6456,8 @@ const InvestorDashboard = () => {
                               })}
                             </p>
                           </div>
-                          <div className="font-semibold text-blue-700 inline-flex items-center gap-1">
-                            <AedIcon /> {item.amount.toLocaleString()}
+                          <div className="font-semibold text-blue-700">
+                            AED {item.amount.toLocaleString()}
                           </div>
                         </li>
                       ))}
@@ -6829,18 +6497,16 @@ const InvestorDashboard = () => {
                                 alt="Profile"
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  console.error("❌ Profile image failed to load:", investor.profilePicture);
-                                  // Fallback to initials
+                                  // Fallback to initials if image fails to load
                                   e.target.style.display = "none";
                                 }}
-                                onLoad={() => {
-                                  console.log("✅ Profile image loaded:", investor.profilePicture);
-                                }}
-                                key={investor.profilePicture} // This forces re-render when URL changes
                               />
                             ) : (
                               <span className="text-white text-xl font-bold">
-                                {investor.name.split(" ").map((n) => n[0]).join("")}
+                                {investor.name
+                                  .split(" ")
+                                  .map((n) => n[0])
+                                  .join("")}
                               </span>
                             )}
                           </div>
@@ -6869,7 +6535,7 @@ const InvestorDashboard = () => {
                           </div>
                         </div>
 
-                        {/* Profile Photo Upload - Enhanced with Drag & Drop */}
+                        {/* Profile Photo Upload */}
                         {/* Profile Photo Upload - Enhanced with Drag & Drop and Adjustment */}
                         <div>
                           <label className="block text-sm text-gray-600 mb-2">
@@ -7079,7 +6745,8 @@ const InvestorDashboard = () => {
                           </div>
                         )}
 
-                        {/* Action Buttons */}
+
+
                         <div className="flex space-x-3">
                           <button
                             onClick={handleUpdateProfile}
@@ -7101,6 +6768,7 @@ const InvestorDashboard = () => {
 
                           <button
                             onClick={() => {
+                              // Reset profile data to original
                               setInvestor({
                                 name: "John Doe",
                                 email: "john.doe@example.com",
@@ -7505,7 +7173,7 @@ const InvestorDashboard = () => {
         </div>
       )}
 
-      {/* Bank Statement Modal - UPDATED FOR PDF VIEWING */}
+      {/* Bank Statement Modal */}
       {bankStatementModal.show && (
         <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden shadow-2xl animate-scale-in">
@@ -7516,14 +7184,12 @@ const InvestorDashboard = () => {
                   <FileText className="text-white" size={24} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-gray-800">
-                    {bankStatementModal.fileType === 'pdf' ? 'PDF Document' : 'Document Viewer'}
-                  </h3>
+                  <h3 className="text-2xl font-bold text-gray-800">Bank Statement</h3>
                   <p className="text-sm text-gray-600">Full Size View</p>
                 </div>
               </div>
               <button
-                onClick={handleCloseViewer}
+                onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
                 className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
               >
                 <X size={28} className="text-gray-600" />
@@ -7534,41 +7200,23 @@ const InvestorDashboard = () => {
             <div className="p-6 overflow-auto max-h-[calc(95vh-120px)] bg-gray-50">
               {bankStatementModal.fileType === 'pdf' ? (
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                  <div className="flex items-center justify-between p-4 bg-gray-100 border-b">
-                    <div className="flex items-center gap-2">
-                      <FileText className="text-red-500" size={20} />
-                      <span className="font-semibold text-gray-700">PDF Document</span>
-                    </div>
-                  
-                  </div>
-                  <div className="w-full h-[70vh]">
-                    {pdfPreview.loading ? (
-                      <div className="w-full h-full flex items-center justify-center text-gray-600">
-                        Loading document...
-                      </div>
-                    ) : pdfPreview.error ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-6">
-                        <p className="text-gray-600 mb-3">{`Unable to load PDF: ${pdfPreview.error}`}</p>
-                        <a href={bankStatementModal.fileUrl} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">Open in New Tab</a>
-                      </div>
-                    ) : (
-                      <iframe
-                        src={pdfPreview.url || undefined}
-                        className="w-full h-full border-0"
-                        title="PDF Document Viewer"
-                        onError={() => setPdfPreview((p) => ({ ...p, error: 'Render error' }))}
-                      />
-                    )}
-                  </div>
+                  <iframe
+                    src={bankStatementModal.fileUrl}
+                    className="w-full h-[75vh]"
+                    title="Bank Statement PDF Full View"
+                    onError={(e) => {
+                      console.error('❌ PDF Load Error in Modal:', e);
+                    }}
+                  />
                 </div>
               ) : bankStatementModal.fileType === 'image' ? (
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden flex items-center justify-center p-4">
                   <img
                     src={bankStatementModal.fileUrl}
-                    alt="Document Full View"
+                    alt="Bank Statement Full View"
                     className="max-w-full h-auto max-h-[75vh] object-contain rounded-lg"
                     onError={(e) => {
-                      console.error('❌ Image Load Error:', e);
+                      console.error('❌ Image Load Error in Modal:', e);
                     }}
                   />
                 </div>
@@ -7583,7 +7231,7 @@ const InvestorDashboard = () => {
                     className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all duration-300 font-semibold"
                   >
                     <FileText size={20} />
-                    Download
+                    Open in New Tab
                   </a>
                 </div>
               )}
@@ -7591,15 +7239,23 @@ const InvestorDashboard = () => {
 
             {/* Modal Footer */}
             <div className="flex items-center justify-between p-6 border-t-2 border-gray-200 bg-gray-50">
-              <div className="text-sm text-gray-600 truncate max-w-md">
-                <span className="font-semibold">File:</span> {bankStatementModal.fileUrl.split('/').pop()}
+              <div className="text-sm text-gray-600">
+                <span className="font-semibold">File URL:</span> {bankStatementModal.fileUrl}
               </div>
               <div className="flex gap-3">
+                <a
+                  href={bankStatementModal.fileUrl}
+                  download
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-all duration-300 font-semibold"
+                >
+                  <FileText size={18} />
+                  Download
+                </a>
                 <button
                   onClick={() => setBankStatementModal({ show: false, fileUrl: "", fileType: "" })}
                   className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-all duration-300 font-semibold"
                 >
-                  Close Viewer
+                  Close
                 </button>
               </div>
             </div>
