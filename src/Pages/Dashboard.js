@@ -5460,12 +5460,16 @@ const InvestorDashboard = () => {
                                 placeholder="DD/MM/YYYY"
                                 required
                                 value={kycData.passportExpiry}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  const v = e.target.value || "";
+                                  const [y = "", m = "", d = ""] = v.split("-");
+                                  const sy = y.replace(/\D/g, "").slice(0, 4);
+                                  const newVal = [sy, m, d].filter((part, idx) => part && (idx === 0 || [m, d][idx - 1] !== "")).join("-");
                                   setKycData((prev) => ({
                                     ...prev,
-                                    passportExpiry: e.target.value,
-                                  }))
-                                }
+                                    passportExpiry: newVal,
+                                  }));
+                                }}
                               />
                             </div>
                             <div>
@@ -5663,12 +5667,16 @@ const InvestorDashboard = () => {
                                   placeholder="DD/MM/YYYY"
                                   required
                                   value={kycData.nomineeDob}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
+                                    const v = e.target.value || "";
+                                    const [y = "", m = "", d = ""] = v.split("-");
+                                    const sy = y.replace(/\D/g, "").slice(0, 4);
+                                    const newVal = [sy, m, d].filter(Boolean).join("-");
                                     setKycData((prev) => ({
                                       ...prev,
-                                      nomineeDob: e.target.value,
-                                    }))
-                                  }
+                                      nomineeDob: newVal,
+                                    }));
+                                  }}
                                 />
                               </div>
                             </div>
