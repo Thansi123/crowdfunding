@@ -116,25 +116,10 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
         setDataSource('calculated');
         setError(null);
       } else {
-        // Final fallback: try localStorage or mock data
-        console.log("🔄 QuickStats: Using fallback data");
-        try {
-          const investmentsData = sessionStorage.getItem('investments');
-          if (investmentsData) {
-            const investmentsFromStorage = JSON.parse(investmentsData);
-            const calculatedStats = calculateStatsFromInvestments(investmentsFromStorage);
-            setStats(calculatedStats);
-            setDataSource('fallback');
-          } else {
-            // Mock data as final fallback
-            setStats({ totalInvested: 150000, totalProjects: 3, totalReturn: 22, avgReturn: 7.3 });
-            setDataSource('fallback');
-          }
-        } catch (fallbackError) {
-          console.error("❌ QuickStats: Fallback data failed:", fallbackError);
-          setStats({ totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 });
-          setDataSource('fallback');
-        }
+        // Final fallback: no investments yet, show zeros only
+        console.log("🔄 QuickStats: Using fallback data (no investments, no mock)");
+        setStats({ totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 });
+        setDataSource('fallback');
       }
       
       setLastUpdated(new Date());
