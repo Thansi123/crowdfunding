@@ -534,6 +534,10 @@ const InvestorDashboard = () => {
   //   timer: "N/A",
   // });
 
+  const [projectLimits, setProjectLimits] = useState({});
+const [loadingLimits, setLoadingLimits] = useState({});
+const [investmentErrors, setInvestmentErrors] = useState({});
+
   // KYC State - Updated to match API requirements
   const [kycData, setKycData] = useState({
     // User email (should be pre-filled with registered email)
@@ -818,6 +822,53 @@ const InvestorDashboard = () => {
 
     return () => clearInterval(interval);
   }, [currentUser]);
+  
+
+useEffect(() => {
+  const fetchInvestmentLimits = async () => {
+    if (!dashboardData.data?.projects || dashboardData.data.projects.length === 0) return;
+
+    const limits = {};
+    const loading = {};
+
+    for (const project of dashboardData.data.projects) {
+      try {
+        loading[project.project_id] = true;
+        setLoadingLimits({ ...loading });
+
+        const limitData = await AuthApiService.getInvestmentLimit(project.project_id);
+        
+        if (limitData && limitData.status) {
+          limits[project.project_id] = {
+            min_amount: parseFloat(limitData.min_amount) || 100,
+            max_amount: parseFloat(limitData.max_amount) || 1000000,
+          };
+        } else {
+          // Default limits if not set
+          limits[project.project_id] = {
+            min_amount: 100,
+            max_amount: 1000000,
+          };
+        }
+      } catch (error) {
+        console.error(`Failed to fetch limit for project ${project.project_id}:`, error);
+        // Default limits on error
+        limits[project.project_id] = {
+          min_amount: 100,
+          max_amount: 1000000,
+        };
+      } finally {
+        loading[project.project_id] = false;
+      }
+    }
+
+    setProjectLimits(limits);
+    setLoadingLimits(loading);
+  };
+
+  fetchInvestmentLimits();
+}, [dashboardData.data?.projects]);
+
 
   // Add this with your other useEffect hooks - around line 200-250
   useEffect(() => {
@@ -2457,12 +2508,13 @@ const InvestorDashboard = () => {
       </header>
 
       <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar */}
-          <div
-            className={`lg:w-64 space-y-6 transition-all duration-300 ${mobileMenuOpen ? "block" : "hidden lg:block"
-              }`}
-          >
+  <div className="flex flex-col lg:flex-row gap-6">
+    {/* Sidebar */}
+    <div
+      className={`lg:w-64 space-y-6 transition-all duration-300 ${
+        mobileMenuOpen ? "block" : "hidden lg:block"
+      }`}
+    >
             {/* Profile Card */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 animate-fade-in">
               <div className="text-center mb-6">
@@ -2549,7 +2601,8 @@ const InvestorDashboard = () => {
             </div>
           </div>
           {/* Main Content */}
-          <div className="flex-1 min-w-0">
+          {/* Main Content */}
+<div className={`flex-1 min-w-0 ${mobileMenuOpen ? "hidden lg:block" : "block"}`}>
             {/* Page Header */}
 
             <div className="flex justify-between items-center mb-6">
@@ -6397,270 +6450,307 @@ const InvestorDashboard = () => {
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
                 {/* Make Investment Section */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
-                    Make New Investment
-                  </h2>
-                  {dashboardData.loading ? (
-                    <div className="text-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
-                      <p className="text-gray-600">
-                        Loading available projects...
-                      </p>
-                    </div>
-                  ) : !dashboardData.data?.projects ||
-                    dashboardData.data.projects.length === 0 ? (
-                    <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
-                      <PieChart
-                        size={40}
-                        className="mx-auto mb-3 text-gray-300"
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
+        Make New Investment
+      </h2>
+      {dashboardData.loading ? (
+        <div className="text-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading available projects...</p>
+        </div>
+      ) : !dashboardData.data?.projects || dashboardData.data.projects.length === 0 ? (
+        <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
+          <PieChart size={40} className="mx-auto mb-3 text-gray-300" />
+          <p className="text-gray-600">No projects available for investment</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {dashboardData.data.projects.map((project, index) => {
+            const existingInvestment = investmentsData.data?.investments?.find(
+              (inv) => inv.project_id === project.project_id
+            );
+
+            const projectStatus = projectStatusMap[project.project_id];
+            const totalRaised = projectStatus?.status === true
+              ? parseFloat(projectStatus.total_amount_raised) || 0
+              : parseFloat(project.total_amount_raised) || 0;
+
+            const totalRaising = projectStatus?.status === true
+              ? parseFloat(projectStatus.total_amount_raising) || 0
+              : parseFloat(project.total_amount_raising) || 0;
+
+            const progress = totalRaising > 0
+              ? Math.min(Math.round((totalRaised / totalRaising) * 100), 100)
+              : 0;
+
+            // Get investment limits for this project
+            const limits = projectLimits[project.project_id] || { min_amount: 100, max_amount: 1000000 };
+            const isLoadingLimit = loadingLimits[project.project_id];
+
+            return (
+              <div
+                key={project.project_id || index}
+                className="bg-white rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-lg"
+              >
+                {/* Project Header */}
+                <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 border-b border-blue-200">
+                  <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-blue-300 mx-auto mb-3">
+                    {project.project_logo ? (
+                      <img
+                        src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
+                        alt="Project"
+                        className="w-full h-full object-cover"
                       />
-                      <p className="text-gray-600">
-                        No projects available for investment
-                      </p>
+                    ) : (
+                      <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center">
+                        <span className="text-white text-lg font-bold">
+                          {(project.project_name || project.project_id).substring(0, 2).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <h3 className="text-lg font-bold text-center text-gray-800 mb-1">
+                    {project.project_name || `Project ${project.project_id.substring(0, 8)}`}
+                  </h3>
+                  <p className="text-sm text-center text-blue-600">
+                    Target: <span className="inline-flex items-center"><AedIcon /> {totalRaising.toLocaleString()}</span>
+                  </p>
+                </div>
+
+                {/* Project Stats */}
+                <div className="p-4 bg-gray-50 border-b border-gray-200">
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                      <div className="text-xs text-gray-600">Raised</div>
+                      <div className="text-sm font-bold text-green-600">
+                        <span className="inline-flex items-center"><AedIcon /> {totalRaised.toLocaleString()}</span>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {dashboardData.data.projects.map((project, index) => {
-                        const existingInvestment =
-                          investmentsData.data?.investments?.find(
-                            (inv) => inv.project_id === project.project_id
-                          );
+                    <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
+                      <div className="text-xs text-gray-600">Progress</div>
+                      <div className="text-sm font-bold text-blue-600">{progress}%</div>
+                    </div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-blue-500 h-2 rounded-full transition-all"
+                      style={{ width: `${progress}%` }}
+                    ></div>
+                  </div>
 
-                        // **NEW: Get status from API**
-                        const projectStatus =
-                          projectStatusMap[project.project_id];
-
-                        // ✅ Use API data FIRST
-                        const totalRaised =
-                          projectStatus?.status === true
-                            ? parseFloat(projectStatus.total_amount_raised) || 0
-                            : parseFloat(project.total_amount_raised) || 0;
-
-                        const totalRaising =
-                          projectStatus?.status === true
-                            ? parseFloat(projectStatus.total_amount_raising) ||
-                            0
-                            : parseFloat(project.total_amount_raising) || 0;
-
-                        const progress =
-                          totalRaising > 0
-                            ? Math.min(
-                              Math.round((totalRaised / totalRaising) * 100),
-                              100
-                            ) // ✅ Cap at 100%
-                            : 0;
-
-                        return (
-                          <div
-                            key={project.project_id || index}
-                            className="bg-white rounded-xl border-2 border-gray-200 hover:border-blue-400 transition-all duration-300 overflow-hidden shadow-sm hover:shadow-lg"
-                          >
-                            {/* Project Header */}
-                            <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 border-b border-blue-200">
-                              <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center overflow-hidden border-2 border-blue-300 mx-auto mb-3">
-                                {project.project_logo ? (
-                                  <img
-                                    src={`${process.env.REACT_APP_BACKEND_URL}/api/${project.project_logo}`}
-                                    alt="Project"
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center">
-                                    <span className="text-white text-lg font-bold">
-                                      {(
-                                        project.project_name ||
-                                        project.project_id
-                                      )
-                                        .substring(0, 2)
-                                        .toUpperCase()}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                              <h3 className="text-lg font-bold text-center text-gray-800 mb-1">
-                                {project.project_name ||
-                                  `Project ${project.project_id.substring(
-                                    0,
-                                    8
-                                  )}`}
-                              </h3>
-                              <p className="text-sm text-center text-blue-600">
-                                Target: <span className="inline-flex items-center"><AedIcon /> {totalRaising.toLocaleString()}</span>
-                              </p>
-                            </div>
-
-                            {/* Project Stats */}
-                            <div className="p-4 bg-gray-50 border-b border-gray-200">
-                              <div className="grid grid-cols-2 gap-3 mb-3">
-                                <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">
-                                    Raised
-                                  </div>
-                                  <div className="text-sm font-bold text-green-600">
-                                    <span className="inline-flex items-center"><AedIcon /> {totalRaised.toLocaleString()}</span>
-                                  </div>
-                                </div>
-                                <div className="bg-white rounded-lg p-2 text-center border border-gray-200">
-                                  <div className="text-xs text-gray-600">
-                                    Progress
-                                  </div>
-                                  <div className="text-sm font-bold text-blue-600">
-                                    {progress}%
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div
-                                  className="bg-blue-500 h-2 rounded-full transition-all"
-                                  style={{ width: `${progress}%` }}
-                                ></div>
-                              </div>
-
-                              {/* **NEW: Show API status indicator** */}
-                              {projectStatus?.status === true && (
-                                <div className="mt-2 text-xs text-green-600 flex items-center gap-1">
-                                  <CheckCircle size={12} />
-                                  <span>Live data</span>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Existing Investment (if any) */}
-                            {existingInvestment && (
-                              <div className="p-4 bg-blue-50 border-b border-blue-200">
-                                <div className="text-sm font-semibold text-blue-800 mb-3">
-                                  Your Current Investment
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                    <div className="text-xs text-blue-600">
-                                      Total
-                                    </div>
-                                    <div className="text-sm font-bold text-blue-900 inline-flex items-center gap-1">
-                                      <AedIcon />
-                                      {(
-                                        existingInvestment.initial_amount +
-                                        existingInvestment.additional_investments.reduce(
-                                          (sum, add) => sum + add.amount,
-                                          0
-                                        )
-                                      ).toLocaleString()}
-                                    </div>
-                                  </div>
-                                  <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
-                                    <div className="text-xs text-blue-600">
-                                      Share
-                                    </div>
-                                    <div className="text-sm font-bold text-blue-900">
-                                      {existingInvestment.total_share.toFixed(
-                                        2
-                                      )}
-                                      %
-                                    </div>
-                                  </div>
-                                </div>
-                                <button
-                                  onClick={() =>
-                                    setHistoryModal({
-                                      show: true,
-                                      data: [
-                                        {
-                                          amount:
-                                            existingInvestment.initial_amount,
-                                          date: existingInvestment.initial_date,
-                                          type: "Initial",
-                                        },
-                                        ...existingInvestment.additional_investments.map(
-                                          (add) => ({
-                                            amount: add.amount,
-                                            date: add.date,
-                                            type: "Additional",
-                                          })
-                                        ),
-                                      ],
-                                      projectName:
-                                        project.project_name ||
-                                        "Investment History",
-                                    })
-                                  }
-                                  className="text-sm text-blue-700 font-medium hover:underline mt-2"
-                                >
-                                  View Investment History
-                                </button>
-                              </div>
-                            )}
-
-                            {/* Make/Add Investment */}
-                            <div className="p-4 bg-gray-50">
-                              <div className="text-sm font-semibold text-gray-700 mb-2">
-                                {existingInvestment
-                                  ? "Add More to Investment"
-                                  : "Make Initial Investment"}
-                              </div>
-                              <div className="flex gap-2">
-                                <input
-                                  type="number"
-                                  placeholder="Amount (AED)"
-                                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                  min="1"
-                                  id={`investment-${project.project_id}`}
-                                />
-                                <button
-                                  onClick={() => {
-                                    const amount = document.getElementById(
-                                      `investment-${project.project_id}`
-                                    ).value;
-                                    // KYC gating: allow investment only after KYC is submitted
-                                    if (
-                                      investor.kycStatus !== "Verified" &&
-                                      investor.kycStatus !== "Under Review"
-                                    ) {
-                                      alert(
-                                        "Please submit your KYC before making an investment. Redirecting to KYC Update."
-                                      );
-                                      setActiveTab("kyc");
-                                      return;
-                                    }
-                                    const numericAmount = parseFloat(amount);
-                                    if (
-                                      amount &&
-                                      !isNaN(numericAmount) &&
-                                      numericAmount >= 100
-                                    ) {
-                                      setPaymentModal({
-                                        show: true,
-                                        projectId: project.project_id,
-                                        amount: numericAmount,
-                                        projectName:
-                                          project.project_name ||
-                                          project.project_id,
-                                        type: existingInvestment
-                                          ? "additional"
-                                          : "initial",
-                                      });
-                                    } else {
-                                      alert(
-                                        <span>
-                                          Minimum investment amount is {" "}
-                                          <span className="inline-flex items-center"><AedIcon /> 100</span>
-                                          . Please enter at least 100 to proceed.
-                                        </span>
-                                      );
-                                    }
-                                  }}
-                                  className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                                >
-                                  {existingInvestment ? "Add" : "Invest"}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                  {projectStatus?.status === true && (
+                    <div className="mt-2 text-xs text-green-600 flex items-center gap-1">
+                      <CheckCircle size={12} />
+                      <span>Live data</span>
                     </div>
                   )}
                 </div>
+
+                {/* Investment Limits Display */}
+                {isLoadingLimit ? (
+                  <div className="p-4 bg-yellow-50 border-b border-yellow-200">
+                    <div className="text-center text-sm text-gray-600">
+                      Loading investment limits...
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-yellow-50 border-b border-yellow-200">
+                    <div className="text-sm font-semibold text-yellow-800 mb-2 flex items-center gap-2">
+                      <Key size={16} />
+                      Investment Limits
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-white rounded-lg p-2 text-center border border-yellow-200">
+                        <div className="text-xs text-yellow-600">Minimum</div>
+                        <div className="text-sm font-bold text-green-700 inline-flex items-center gap-1">
+                          <AedIcon className="w-3 h-3" />
+                          {limits.min_amount.toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-2 text-center border border-yellow-200">
+                        <div className="text-xs text-yellow-600">Maximum</div>
+                        <div className="text-sm font-bold text-red-700 inline-flex items-center gap-1">
+                          <AedIcon className="w-3 h-3" />
+                          {limits.max_amount.toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Existing Investment (if any) */}
+                {existingInvestment && (
+                  <div className="p-4 bg-blue-50 border-b border-blue-200">
+                    <div className="text-sm font-semibold text-blue-800 mb-3">
+                      Your Current Investment
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                        <div className="text-xs text-blue-600">Total</div>
+                        <div className="text-sm font-bold text-blue-900 inline-flex items-center gap-1">
+                          <AedIcon />
+                          {(
+                            existingInvestment.initial_amount +
+                            existingInvestment.additional_investments.reduce(
+                              (sum, add) => sum + add.amount,
+                              0
+                            )
+                          ).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-2 text-center border border-blue-200">
+                        <div className="text-xs text-blue-600">Share</div>
+                        <div className="text-sm font-bold text-blue-900">
+                          {existingInvestment.total_share.toFixed(2)}%
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setHistoryModal({
+                          show: true,
+                          data: [
+                            {
+                              amount: existingInvestment.initial_amount,
+                              date: existingInvestment.initial_date,
+                              type: "Initial",
+                            },
+                            ...existingInvestment.additional_investments.map((add) => ({
+                              amount: add.amount,
+                              date: add.date,
+                              type: "Additional",
+                            })),
+                          ],
+                          projectName: project.project_name || "Investment History",
+                        })
+                      }
+                      className="text-sm text-blue-700 font-medium hover:underline mt-2"
+                    >
+                      View Investment History
+                    </button>
+                  </div>
+                )}
+
+                {/* Make/Add Investment */}
+                <div className="p-4 bg-gray-50">
+                  <div className="text-sm font-semibold text-gray-700 mb-2">
+                    {existingInvestment ? "Add More to Investment" : "Make Initial Investment"}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      placeholder={`Amount (${limits.min_amount} - ${limits.max_amount} AED)`}
+                      className={`flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${
+                        investmentErrors[project.project_id]
+                          ? 'border-red-500 focus:ring-red-500'
+                          : 'border-gray-300 focus:ring-blue-500'
+                      }`}
+                      min={limits.min_amount}
+                      max={limits.max_amount}
+                      id={`investment-${project.project_id}`}
+                      onChange={() => {
+                        // Clear error when user starts typing
+                        if (investmentErrors[project.project_id]) {
+                          setInvestmentErrors(prev => ({
+                            ...prev,
+                            [project.project_id]: null
+                          }));
+                        }
+                      }}
+                    />
+                    <button
+                      onClick={() => {
+                        const inputElement = document.getElementById(`investment-${project.project_id}`);
+                        const amount = inputElement.value;
+
+                        // Clear any existing errors first
+                        setInvestmentErrors(prev => ({
+                          ...prev,
+                          [project.project_id]: null
+                        }));
+
+                        // KYC gating
+                        if (
+                          investor.kycStatus !== "Verified" &&
+                          investor.kycStatus !== "Under Review"
+                        ) {
+                          setInvestmentErrors(prev => ({
+                            ...prev,
+                            [project.project_id]: "Please submit your KYC before making an investment."
+                          }));
+                          setTimeout(() => setActiveTab("kyc"), 2000);
+                          return;
+                        }
+
+                        const numericAmount = parseFloat(amount);
+
+                        // Validate amount is a number
+                        if (!amount || isNaN(numericAmount)) {
+                          setInvestmentErrors(prev => ({
+                            ...prev,
+                            [project.project_id]: "Please enter a valid amount."
+                          }));
+                          inputElement.focus();
+                          return;
+                        }
+
+                        // Validate against investment limits
+                        if (numericAmount < limits.min_amount) {
+                          setInvestmentErrors(prev => ({
+                            ...prev,
+                            [project.project_id]: `Minimum investment amount is AED ${limits.min_amount.toLocaleString()}. Please enter at least AED ${limits.min_amount.toLocaleString()}.`
+                          }));
+                          inputElement.focus();
+                          return;
+                        }
+
+                        if (numericAmount > limits.max_amount) {
+                          setInvestmentErrors(prev => ({
+                            ...prev,
+                            [project.project_id]: `Maximum investment amount is AED ${limits.max_amount.toLocaleString()}. Please enter no more than AED ${limits.max_amount.toLocaleString()}.`
+                          }));
+                          inputElement.focus();
+                          return;
+                        }
+
+                        // If all validations pass, open payment modal
+                        setPaymentModal({
+                          show: true,
+                          projectId: project.project_id,
+                          amount: numericAmount,
+                          projectName: project.project_name || project.project_id,
+                          type: existingInvestment ? "additional" : "initial",
+                        });
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    >
+                      {existingInvestment ? "Add" : "Invest"}
+                    </button>
+                  </div>
+                  
+                  {/* Error Message - Red Alert Box */}
+                  {investmentErrors[project.project_id] ? (
+                    <div className="mt-3 p-3 bg-red-50 border-2 border-red-500 rounded-lg animate-shake">
+                      <div className="flex items-start gap-2">
+                        <X size={16} className="text-red-600 flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-red-700 font-medium">
+                          {investmentErrors[project.project_id]}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-500 mt-2">
+                      Valid range: AED {limits.min_amount.toLocaleString()} - {limits.max_amount.toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
 
                 {/* Payment Modal */}
                 {paymentModal.show && (
@@ -7421,6 +7511,16 @@ const InvestorDashboard = () => {
                 </div>
               </div>
             )}
+            <style>{`
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+  }
+  .animate-shake {
+    animation: shake 0.5s ease-in-out;
+  }
+`}</style>
           </div>
         </div>
       </div>

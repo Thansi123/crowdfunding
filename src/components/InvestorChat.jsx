@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle, X, ChevronDown, Menu } from 'lucide-react';
 import AuthApiService from '../api/AuthApiService';
 
 const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
@@ -12,39 +12,92 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
   const [error, setError] = useState(null);
   const [founderProfile, setFounderProfile] = useState(null);
   const [founderEmail, setFounderEmail] = useState(null);
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const pollingIntervalRef = useRef(null);
+  const lastMessageIdRef = useRef(null);
+  const isInitialLoadRef = useRef(true);
+  const userScrolledRef = useRef(false);
+  const scrollTimeoutRef = useRef(null);
 
+  const scrollToBottom = (behavior = 'smooth') => {
+    if (messagesContainerRef.current) {
+      const container = messagesContainerRef.current;
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: behavior
+      });
+      setUnreadCount(0);
+    }
+  };
 
- 
-  // Fetch investor's dashboard projects on mount
+  const isNearBottom = () => {
+    if (!messagesContainerRef.current) return true;
+    const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+    return scrollHeight - scrollTop - clientHeight < 150;
+  };
+
+  const handleScroll = () => {
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+
+    scrollTimeoutRef.current = setTimeout(() => {
+      const nearBottom = isNearBottom();
+      userScrolledRef.current = !nearBottom;
+      
+      if (nearBottom) {
+        setUnreadCount(0);
+      }
+    }, 100);
+  };
+
   useEffect(() => {
     if (currentUserEmail) {
       fetchInvestorProjects();
     }
   }, [currentUserEmail]);
 
-  // Poll for messages when project is selected
   useEffect(() => {
-    if (!selectedProject || !founderEmail) return;
+    if (!selectedProject || !founderEmail) {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+      return;
+    }
 
-    fetchMessages();
-    pollingIntervalRef.current = setInterval(fetchMessages, 3000);
+    fetchMessages(true);
+    
+    pollingIntervalRef.current = setInterval(() => {
+      fetchMessages(false);
+    }, 4000);
 
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
       }
+      isInitialLoadRef.current = true;
+      lastMessageIdRef.current = null;
+      userScrolledRef.current = false;
     };
   }, [selectedProject, founderEmail]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const fetchInvestorProjects = async () => {
     setLoading(true);
     setError(null);
     
     try {
-      
       const data = await AuthApiService.getInvestorDashboard();
 
       if (data.projects && Array.isArray(data.projects)) {
@@ -64,7 +117,6 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
 
   const fetchPublicProjectDetails = async (projectId) => {
     try {
-      
       const response = await AuthApiService.getPublicProjectDetails(projectId);
       
       if (response.status !== false && response.project) {
@@ -79,7 +131,6 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
 
   const fetchFounderProfile = async (founderEmailAddress) => {
     try {
-      
       const data = await AuthApiService.getProfileByEmail(founderEmailAddress);
       
       if (data.status && data.data) {
@@ -91,7 +142,6 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
           email: founderEmailAddress
         });
       } else {
-        // Set default profile if no data found
         setFounderProfile({
           name: founderEmailAddress?.split('@')[0] || 'Founder',
           photo: null,
@@ -100,7 +150,6 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
       }
     } catch (error) {
       console.error('❌ Error fetching founder profile:', error);
-      // Set default profile on error
       setFounderProfile({
         name: founderEmailAddress?.split('@')[0] || 'Founder',
         photo: null,
@@ -109,23 +158,19 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
     }
   };
 
-  const fetchMessages = async () => {
+  const fetchMessages = async (isInitialLoad = false) => {
     if (!selectedProject || !founderEmail) return;
     
     try {
-      
-      
-      // Use the correct chat history endpoint with counterpart email
       const data = await AuthApiService.getChatHistory(
         selectedProject.project_id, 
         founderEmail
       );
       
-      
       if (data.messages && Array.isArray(data.messages)) {
-        // Process messages to determine sender/receiver
         const processedMessages = data.messages.map(msg => ({
           ...msg,
+          id: msg.id || `${msg.sender}-${msg.sent_at}`,
           isFromInvestor: msg.sender === currentUserEmail,
           senderEmail: msg.sender,
           receiver: msg.receiver,
@@ -133,13 +178,37 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
           sent_at: msg.sent_at
         })).sort((a, b) => new Date(a.sent_at) - new Date(b.sent_at));
 
+        const latestMessageId = processedMessages.length > 0 
+          ? processedMessages[processedMessages.length - 1].id 
+          : null;
+
+        const hasNewMessages = lastMessageIdRef.current && 
+                               latestMessageId && 
+                               latestMessageId !== lastMessageIdRef.current;
+
+        lastMessageIdRef.current = latestMessageId;
         setMessages(processedMessages);
+
+        if (isInitialLoad || isInitialLoadRef.current) {
+          setTimeout(() => {
+            scrollToBottom('auto');
+            isInitialLoadRef.current = false;
+          }, 100);
+        } else if (hasNewMessages) {
+          if (!userScrolledRef.current || isNearBottom()) {
+            setTimeout(() => scrollToBottom('smooth'), 100);
+          } else {
+            const newMessagesCount = processedMessages.filter(
+              msg => !messages.find(m => m.id === msg.id)
+            ).length;
+            setUnreadCount(prev => prev + newMessagesCount);
+          }
+        }
       } else {
         setMessages([]);
       }
     } catch (error) {
       console.error('❌ Error fetching messages:', error);
-      setMessages([]);
     }
   };
 
@@ -147,8 +216,24 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
     if (!newMessage.trim() || !selectedProject || !founderEmail) return;
 
     const messageText = newMessage.trim();
+    const tempId = `temp-${Date.now()}`;
+    
+    const optimisticMessage = {
+      id: tempId,
+      message: messageText,
+      sender: currentUserEmail,
+      receiver: founderEmail,
+      sent_at: new Date().toISOString(),
+      isFromInvestor: true,
+      isOptimistic: true
+    };
+
+    setMessages(prev => [...prev, optimisticMessage]);
+    setNewMessage('');
     setSending(true);
     setError(null);
+
+    setTimeout(() => scrollToBottom('smooth'), 50);
     
     try {
       const messageData = {
@@ -157,18 +242,15 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
         project_id: selectedProject.project_id
       };
 
-
       await AuthApiService.sendMessageToFounder(messageData);
       
-      setNewMessage('');
-      
-      // Immediately fetch messages to show the sent message
       setTimeout(() => {
-        fetchMessages();
+        fetchMessages(false);
       }, 500);
     } catch (error) {
       console.error('❌ Error sending message:', error);
       setError(error.message || 'Failed to send message');
+      setMessages(prev => prev.filter(msg => msg.id !== tempId));
     } finally {
       setSending(false);
     }
@@ -177,24 +259,26 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
   const handleProjectSelect = async (project) => {
     setLoading(true);
     setError(null);
+    setShowSidebar(false);
+    isInitialLoadRef.current = true;
+    lastMessageIdRef.current = null;
+    userScrolledRef.current = false;
+    setUnreadCount(0);
     
     try {
-      // Fetch public project details to get founder email
       const publicProject = await fetchPublicProjectDetails(project.project_id);
       
-      
-      // Extract founder email from the public project data
       let foundersEmail = null;
       
       if (publicProject.founder && publicProject.founder.email) {
         foundersEmail = publicProject.founder.email;
       } else {
-        throw new Error('Could not find founder email for this project. The project may not have a founder assigned.');
+        throw new Error('Could not find founder email for this project.');
       }
       
       setSelectedProject({
         ...publicProject,
-        project_id: project.project_id, // Ensure project_id is preserved
+        project_id: project.project_id,
         project_name: publicProject.project_name || project.project_name || 'Project',
         title: publicProject.title || project.title || 'Project'
       });
@@ -202,9 +286,7 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
       setFounderProfile(null);
       setMessages([]);
       
-      // Fetch founder profile
       await fetchFounderProfile(foundersEmail);
-      
       
     } catch (error) {
       console.error('❌ Error selecting project:', error);
@@ -249,235 +331,360 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
     fetchInvestorProjects();
   };
 
-  return (
-    <div className="flex h-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-      {/* Sidebar */}
-      <div className="w-80 border-r border-gray-200 flex flex-col bg-gray-50">
-        <div className="p-4 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white">
-          <h2 className="text-xl font-bold flex items-center">
-            <MessageSquare className="mr-2" size={24} />
-            Founder Messages
-          </h2>
-          <p className="text-sm text-yellow-100 mt-1">Select a project to chat</p>
-        </div>
+  const handleManualRefresh = () => {
+    fetchMessages(false);
+    if (isNearBottom()) {
+      scrollToBottom('smooth');
+    }
+  };
 
-        <div className="flex-1 overflow-y-auto">
-          {loading && !selectedProject ? (
-            <div className="flex flex-col items-center justify-center p-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mb-2"></div>
-              <p className="text-sm text-gray-500">Loading projects...</p>
+  const handleScrollToBottom = () => {
+    userScrolledRef.current = false;
+    scrollToBottom('smooth');
+    setUnreadCount(0);
+  };
+
+  return (
+    <div className="w-full h-full relative">
+      {/* Container */}
+      <div className="flex flex-col md:flex-row h-[calc(100vh-120px)] sm:h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] lg:h-[calc(100vh-180px)] min-h-[400px] sm:min-h-[500px] md:min-h-[600px] max-h-[900px] bg-white rounded-lg md:rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        
+        {/* Mobile Sidebar Overlay */}
+        {showSidebar && (
+          <div 
+            className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
+
+        {/* Sidebar */}
+        <div className={`
+          ${showSidebar ? 'translate-x-0' : '-translate-x-full'}
+          md:translate-x-0
+          fixed md:relative
+          left-0 top-0 bottom-0
+          w-[85%] sm:w-[75%] md:w-72 lg:w-80 xl:w-96
+          max-w-sm
+          bg-white md:bg-gray-50
+          border-r border-gray-200
+          z-50 md:z-0
+          flex flex-col
+          transition-transform duration-300 ease-in-out
+          shadow-2xl md:shadow-none
+        `}>
+          {/* Sidebar Header */}
+          <div className="p-3 sm:p-4 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white flex-shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg lg:text-xl font-bold truncate">Founder Messages</h2>
+                  <p className="text-xs sm:text-sm text-yellow-100 mt-0.5 truncate">Select a project</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowSidebar(false)}
+                className="md:hidden p-1.5 hover:bg-yellow-600 rounded-lg transition-colors flex-shrink-0 ml-2"
+              >
+                <X size={20} />
+              </button>
             </div>
-          ) : error && projects.length === 0 ? (
-            <div className="p-4">
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <div className="flex items-start space-x-2">
-                  <AlertCircle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-red-800 text-sm">Error Loading Projects</h4>
-                    <p className="text-xs text-red-600 mt-1">{error}</p>
-                    <button
-                      onClick={handleRefreshProjects}
-                      className="mt-2 px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 flex items-center gap-1"
-                    >
-                      <RefreshCw size={14} />
-                      Retry
-                    </button>
+          </div>
+
+          {/* Projects List - Scrollable */}
+          <div className="flex-1 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+            {loading && !selectedProject ? (
+              <div className="flex flex-col items-center justify-center p-6 sm:p-8 min-h-[200px]">
+                <div className="animate-spin rounded-full h-8 w-8 sm:h-10 sm:w-10 border-b-2 border-yellow-500 mb-3"></div>
+                <p className="text-xs sm:text-sm text-gray-500">Loading projects...</p>
+              </div>
+            ) : error && projects.length === 0 ? (
+              <div className="p-3 sm:p-4">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-semibold text-red-800 text-xs sm:text-sm">Error Loading</h4>
+                      <p className="text-xs text-red-600 mt-1 break-words">{error}</p>
+                      <button
+                        onClick={handleRefreshProjects}
+                        className="mt-2 px-3 py-1.5 bg-red-500 text-white text-xs rounded-lg hover:bg-red-600 flex items-center gap-1.5"
+                      >
+                        <RefreshCw size={14} />
+                        Retry
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ) : projects.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">
-              <Building size={40} className="mx-auto mb-2 text-gray-300" />
-              <p className="font-semibold">No projects found</p>
-              <p className="text-xs mt-2">Add projects to your dashboard to start chatting</p>
-              <button
-                onClick={handleRefreshProjects}
-                className="mt-4 px-4 py-2 bg-yellow-500 text-white text-sm rounded hover:bg-yellow-600 flex items-center justify-center gap-2 mx-auto"
-              >
-                <RefreshCw size={16} />
-                Refresh
-              </button>
-            </div>
-          ) : (
-            projects.map((project) => (
-              <button
-                key={project.project_id}
-                onClick={() => handleProjectSelect(project)}
-                disabled={loading}
-                className={`w-full p-4 border-b border-gray-200 hover:bg-white transition-colors text-left ${
-                  selectedProject?.project_id === project.project_id
-                    ? 'bg-white border-l-4 border-l-yellow-500'
-                    : ''
-                } ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Building className="text-white" size={20} />
+            ) : projects.length === 0 ? (
+              <div className="p-6 sm:p-8 text-center text-gray-500 min-h-[200px] flex flex-col items-center justify-center">
+                <Building size={36} className="mx-auto mb-2 sm:mb-3 text-gray-300" />
+                <p className="font-semibold text-sm sm:text-base">No projects found</p>
+                <p className="text-xs sm:text-sm mt-2">Add projects to start chatting</p>
+                <button
+                  onClick={handleRefreshProjects}
+                  className="mt-4 px-4 py-2 bg-yellow-500 text-white text-sm rounded-lg hover:bg-yellow-600 flex items-center justify-center gap-2"
+                >
+                  <RefreshCw size={16} />
+                  Refresh
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-200">
+                {projects.map((project) => (
+                  <button
+                    key={project.project_id}
+                    onClick={() => handleProjectSelect(project)}
+                    disabled={loading}
+                    className={`
+                      w-full p-3 sm:p-4
+                      hover:bg-gray-50 md:hover:bg-white transition-all text-left
+                      ${selectedProject?.project_id === project.project_id
+                        ? 'bg-yellow-50 md:bg-white border-l-4 border-l-yellow-500'
+                        : ''
+                      }
+                      ${loading ? 'opacity-50 cursor-not-allowed' : ''}
+                    `}
+                  >
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-yellow-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Building className="text-white" size={18} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-gray-800 truncate text-sm sm:text-base">
+                          {project.project_name || project.title || 'Untitled Project'}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-gray-500 truncate">
+                          Chat with Founder
+                        </p>
+                      </div>
+                      {loading && selectedProject?.project_id === project.project_id && (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-yellow-500 flex-shrink-0"></div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Chat Area */}
+        <div className="flex-1 flex flex-col bg-gray-50 w-full relative min-w-0">
+          {selectedProject && founderEmail ? (
+            <>
+              {/* Chat Header */}
+              <div className="p-2 sm:p-3 md:p-4 bg-white border-b border-gray-200 flex items-center justify-between flex-shrink-0">
+                <button
+                  onClick={() => setShowSidebar(true)}
+                  className="md:hidden mr-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <Menu size={20} className="text-gray-600" />
+                </button>
+                
+                <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-yellow-500 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                    {founderProfile?.photo ? (
+                      <img 
+                        src={founderProfile.photo}
+                        alt={founderProfile.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <Building className="text-white" size={16} />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-gray-800 truncate">
-                      {project.project_name || project.title || 'Untitled Project'}
+                    <h3 className="font-semibold text-gray-800 truncate text-xs sm:text-sm md:text-base">
+                      {selectedProject.project_name || selectedProject.title || 'Project'}
                     </h3>
-                    <p className="text-sm text-gray-500 truncate">
-                      Chat with Founder
+                    <p className="text-xs sm:text-sm text-gray-500 truncate">
+                      {founderProfile?.name || 'Founder'}
                     </p>
                   </div>
-                  {loading && selectedProject?.project_id === project.project_id && (
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-yellow-500"></div>
-                  )}
                 </div>
-              </button>
-            ))
+                
+                <button
+                  onClick={handleManualRefresh}
+                  className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                  title="Refresh messages"
+                  disabled={loading}
+                >
+                  <RefreshCw size={16} className="sm:w-5 sm:h-5 text-gray-600" />
+                </button>
+              </div>
+
+              {/* Error Banner */}
+              {error && (
+                <div className="px-3 sm:px-4 py-2 sm:py-3 bg-red-50 border-b border-red-200 flex items-center justify-between flex-shrink-0">
+                  <div className="flex items-center gap-2 text-red-700 flex-1 min-w-0">
+                    <AlertCircle size={16} className="flex-shrink-0" />
+                    <span className="text-xs sm:text-sm truncate">{error}</span>
+                  </div>
+                  <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700 flex-shrink-0">
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
+
+              {/* Messages Container */}
+              <div 
+                ref={messagesContainerRef}
+                onScroll={handleScroll}
+                className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-2 sm:space-y-3 bg-gray-50 scroll-smooth"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
+                {loading && messages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mb-3"></div>
+                    <p className="text-gray-500 text-xs sm:text-sm">Loading messages...</p>
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                    <MessageSquare size={40} className="sm:w-12 sm:h-12 text-gray-300 mb-2" />
+                    <p className="text-xs sm:text-sm md:text-base">No messages yet</p>
+                    <p className="text-xs sm:text-sm text-gray-400 mt-1">Start a conversation</p>
+                  </div>
+                ) : (
+                  messages.map((msg, idx) => {
+                    const isInvestor = msg.isFromInvestor;
+                    return (
+                      <div
+                        key={msg.id || idx}
+                        className={`flex ${isInvestor ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`
+                            max-w-[90%] sm:max-w-[85%] md:max-w-[75%] lg:max-w-[70%]
+                            rounded-lg p-2 sm:p-2.5 md:p-3 shadow-sm transition-opacity
+                            ${msg.isOptimistic ? 'opacity-70' : 'opacity-100'}
+                            ${isInvestor
+                              ? 'bg-yellow-500 text-white'
+                              : 'bg-white text-gray-800 border border-gray-200'
+                            }
+                          `}
+                        >
+                          <div className="flex items-center gap-1.5 sm:gap-2 mb-1">
+                            {isInvestor ? (
+                              <User size={10} className="sm:w-3 sm:h-3 text-yellow-100" />
+                            ) : (
+                              <Building size={10} className="sm:w-3 sm:h-3 text-gray-400" />
+                            )}
+                            <span className={`text-xs font-semibold ${
+                              isInvestor ? 'text-yellow-100' : 'text-gray-600'
+                            }`}>
+                              {isInvestor ? 'You' : founderProfile?.name || 'Founder'}
+                            </span>
+                          </div>
+                          <p className="break-words whitespace-pre-wrap text-xs sm:text-sm md:text-base leading-relaxed">
+                            {msg.message}
+                          </p>
+                          <div className={`flex items-center justify-end gap-1 mt-1.5 text-xs ${
+                            isInvestor ? 'text-yellow-100' : 'text-gray-500'
+                          }`}>
+                            <span className="text-[10px] sm:text-xs">{formatTime(msg.sent_at)}</span>
+                            {isInvestor && <CheckCheck size={12} className="sm:w-3.5 sm:h-3.5" />}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Scroll to Bottom Button */}
+              {unreadCount > 0 && (
+                <button
+                  onClick={handleScrollToBottom}
+                  className="
+                    absolute bottom-16 sm:bottom-20 right-2 sm:right-4
+                    p-2 sm:p-3 bg-yellow-500 text-white rounded-full 
+                    shadow-lg hover:bg-yellow-600 transition-all 
+                    flex items-center gap-2 z-10
+                  "
+                >
+                  <ChevronDown size={18} className="sm:w-5 sm:h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] sm:text-xs rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-bold">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {/* Message Input */}
+              <div className="p-2 sm:p-3 md:p-4 bg-white border-t border-gray-200 flex-shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder="Type a message..."
+                    className="
+                      flex-1 px-3 sm:px-4 py-1.5 sm:py-2 
+                      text-xs sm:text-sm md:text-base 
+                      border border-gray-300 rounded-full 
+                      focus:outline-none focus:ring-2 focus:ring-yellow-500
+                    "
+                    disabled={sending || loading}
+                  />
+                  <button
+                    onClick={sendMessage}
+                    disabled={sending || !newMessage.trim() || loading}
+                    className="
+                      p-1.5 sm:p-2 bg-yellow-500 text-white rounded-full 
+                      hover:bg-yellow-600 disabled:bg-gray-300 
+                      disabled:cursor-not-allowed transition-colors flex-shrink-0
+                    "
+                  >
+                    {sending ? (
+                      <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white"></div>
+                    ) : (
+                      <Send size={16} className="sm:w-5 sm:h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-gray-500 p-4">
+              <div className="text-center max-w-sm">
+                <MessageSquare size={40} className="sm:w-12 sm:h-12 mx-auto mb-3 sm:mb-4 text-gray-300" />
+                <p className="text-sm sm:text-base md:text-lg font-semibold">Select a project</p>
+                <p className="text-xs sm:text-sm text-gray-400 mt-1 sm:mt-2">Choose a project to start chatting</p>
+                {error && (
+                  <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <p className="text-xs sm:text-sm text-red-600">{error}</p>
+                  </div>
+                )}
+                <button
+                  onClick={() => setShowSidebar(true)}
+                  className="md:hidden mt-4 px-4 py-2 bg-yellow-500 text-white text-sm rounded-lg hover:bg-yellow-600 inline-flex items-center gap-2"
+                >
+                  <Menu size={16} />
+                  View Projects
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Chat Area */}
-      <div className="flex-1 flex flex-col bg-gray-50">
-        {selectedProject && founderEmail ? (
-          <>
-            <div className="p-4 bg-white border-b border-gray-200 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center overflow-hidden">
-                  {founderProfile?.photo ? (
-                    <img 
-                      src={founderProfile.photo}
-                      alt={founderProfile.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                        e.target.nextSibling.style.display = 'block';
-                      }}
-                    />
-                  ) : (
-                    <Building className="text-white" size={20} />
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-800">
-                    {selectedProject.project_name || selectedProject.title || 'Project'}
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    {founderProfile?.name || 'Founder'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={fetchMessages}
-                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                  title="Refresh messages"
-                  disabled={loading}
-                >
-                  <RefreshCw size={20} className="text-gray-600" />
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="px-4 py-3 bg-red-50 border-b border-red-200 flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-red-700">
-                  <AlertCircle size={20} />
-                  <span className="text-sm">{error}</span>
-                </div>
-                <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">✕</button>
-              </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {loading && messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mb-4"></div>
-                  <p className="text-gray-500">Loading messages...</p>
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-gray-500">
-                  <MessageSquare size={48} className="text-gray-300 mb-2" />
-                  <p>No messages yet</p>
-                  <p className="text-sm mt-1">Start a conversation with the founder</p>
-                </div>
-              ) : (
-                messages.map((msg, idx) => {
-                  const isInvestor = msg.isFromInvestor;
-                  return (
-                    <div
-                      key={idx}
-                      className={`flex ${isInvestor ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[70%] rounded-lg p-3 shadow-sm ${
-                          isInvestor
-                            ? 'bg-yellow-500 text-white'
-                            : 'bg-white text-gray-800 border border-gray-200'
-                        }`}
-                      >
-                        <div className="flex items-center space-x-2 mb-1">
-                          {isInvestor ? (
-                            <User size={14} className="text-yellow-100" />
-                          ) : (
-                            <Building size={14} className="text-gray-400" />
-                          )}
-                          <span className={`text-xs font-semibold ${
-                            isInvestor ? 'text-yellow-100' : 'text-gray-600'
-                          }`}>
-                            {isInvestor ? 'You' : founderProfile?.name || 'Founder'}
-                          </span>
-                        </div>
-                        <p className="break-words whitespace-pre-wrap">{msg.message}</p>
-                        <div className={`flex items-center justify-end space-x-1 mt-2 text-xs ${
-                          isInvestor ? 'text-yellow-100' : 'text-gray-500'
-                        }`}>
-                          {isInvestor && <CheckCheck size={14} />}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            <div className="p-4 bg-white border-t border-gray-200">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder="Type a message..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  disabled={sending || loading}
-                />
-                <button
-                  onClick={sendMessage}
-                  disabled={sending || !newMessage.trim() || loading}
-                  className="p-2 bg-yellow-500 text-white rounded-full hover:bg-yellow-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                >
-                  {sending ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                  ) : (
-                    <Send size={20} />
-                  )}
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-500">
-            <div className="text-center">
-              <MessageSquare size={64} className="mx-auto mb-4 text-gray-300" />
-              <p className="text-lg font-semibold">Select a project to start chatting</p>
-              <p className="text-sm mt-2">Choose a project from the left to view messages</p>
-              {error && (
-                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                  <p className="text-sm text-red-600">{error}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Mobile Floating Button (Only show when sidebar is closed and no project selected) */}
+      {!showSidebar && !selectedProject && (
+        <button
+          onClick={() => setShowSidebar(true)}
+          className="md:hidden fixed bottom-4 right-4 p-3 sm:p-4 bg-yellow-500 text-white rounded-full shadow-lg hover:bg-yellow-600 transition-all z-30"
+        >
+          <Menu size={20} className="sm:w-6 sm:h-6" />
+        </button>
+      )}
     </div>
   );
 };

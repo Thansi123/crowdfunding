@@ -60,6 +60,7 @@ import Withdrawal from "./Pages/Withdrawal.js";
 
 
 function App() {
+  const isLoggedIn = sessionStorage.getItem("isLoggedIn") === "true";
 
   return (
     <AlertProvider>
@@ -68,7 +69,7 @@ function App() {
         {/* <DisableShortcuts /> */}
 
         <div className="font-sans bg-white text-gray-800  ">
-        <InactivityHandler/>
+        {/* <InactivityHandler/> */}
           <Header />
 
           <Routes>
@@ -165,7 +166,8 @@ function App() {
             <Route path="/stage/:stageId" element={<StagePage />} />
           </Routes>
 
-          <Footer />
+          {!isLoggedIn && <Footer />}
+
         </div>
       </Router>
     </AlertProvider>
