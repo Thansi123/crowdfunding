@@ -14,7 +14,7 @@ function Terms() {
         <p className="text-center text-gray-600 max-w-3xl mx-auto mb-12">
           By using EternalShares, you agree to abide by our terms. These Terms
           of Service ensure fair use, protect users, and maintain compliance
-          with UAE law.
+          with the law.
         </p>
 
         {/* Icons Section */}
@@ -25,7 +25,7 @@ function Terms() {
               Eligibility
             </h3>
             <p className="text-gray-600 text-sm">
-              Users must be 18+ years old and comply with UAE laws to register
+              Users must be 18+ years old and comply with laws to register
               and invest.
             </p>
           </div>
@@ -43,8 +43,8 @@ function Terms() {
               Jurisdiction
             </h3>
             <p className="text-gray-600 text-sm">
-              UAE law applies. Disputes will be handled exclusively in Dubai
-              courts.
+              Disputes will be handled exclusively in any
+              courts world-wide.
             </p>
           </div>
         </div>

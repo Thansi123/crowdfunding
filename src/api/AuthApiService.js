@@ -8,6 +8,82 @@ class AuthApiService {
     this.baseURL = API_BASE_URL // ✅ ALWAYS USE BACKEND
   }
 
+  async adminGetAllAml() {
+    try {
+      const endpoint = '/admin/aml';
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin AML list failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminGetAllAml failed:', e);
+      throw e;
+    }
+  }
+
+  async adminUpdateAmlApproval({ email, status }) {
+    try {
+      if (!email || !status) throw new Error('Email and status are required');
+      const endpoint = '/admin/aml';
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const body = JSON.stringify({ email, status });
+      const res = await fetch(url, { method: 'POST', headers, body, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin AML update failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminUpdateAmlApproval failed:', e);
+      throw e;
+    }
+  }
+
+  async adminGetAmlStatus(email) {
+    try {
+      if (!email) throw new Error('Email is required');
+      const endpoint = '/admin/aml/status';
+      const url = `${this.baseURL}${endpoint}?email=${encodeURIComponent(email)}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin AML status failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminGetAmlStatus failed:', e);
+      throw e;
+    }
+  }
+
+  async adminGetAmlDetailsByEmail(email) {
+    try {
+      if (!email) throw new Error('Email is required');
+      const endpoint = '/aml/admin-view';
+      const url = `${this.baseURL}${endpoint}?email=${encodeURIComponent(email)}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin AML view failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminGetAmlDetailsByEmail failed:', e);
+      throw e;
+    }
+  }
+
   /**
    * Get scheduled Google Meet links (by email and optional project)
    * GET /api/chats/meet-history?email={email}&project_id={id}
@@ -654,6 +730,63 @@ async getUsersOverview() {
     } catch (error) {
       console.error('❌ getKycDetailsByEmail failed:', error);
       throw error;
+    }
+  }
+
+  async adminGetAllKyc() {
+    try {
+      const endpoint = '/admin/kyc';
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin KYC list failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminGetAllKyc failed:', e);
+      throw e;
+    }
+  }
+
+  async adminUpdateKycApproval({ email, status }) {
+    try {
+      if (!email || !status) throw new Error('Email and status are required');
+      const endpoint = '/admin/kyc';
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const body = JSON.stringify({ email, status });
+      const res = await fetch(url, { method: 'POST', headers, body, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin KYC update failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminUpdateKycApproval failed:', e);
+      throw e;
+    }
+  }
+
+  async adminGetKycStatus(email) {
+    try {
+      if (!email) throw new Error('Email is required');
+      const endpoint = '/admin/kyc/status';
+      const url = `${this.baseURL}${endpoint}?email=${encodeURIComponent(email)}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin KYC status failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminGetKycStatus failed:', e);
+      throw e;
     }
   }
 

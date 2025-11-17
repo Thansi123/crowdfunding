@@ -16,7 +16,7 @@ function Accessibility() {
           We are committed to making our platform inclusive and accessible for
           everyone, including individuals with disabilities. Our goal is to
           ensure equal access to investment opportunities by following
-          international accessibility standards and UAE digital inclusion
+          international accessibility standards and digital inclusion
           guidelines.
         </p>
 

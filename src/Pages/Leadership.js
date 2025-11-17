@@ -269,7 +269,7 @@ function Leadership() {
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Experienced professionals dedicated to driving innovation and creating
-              opportunities for founders and investors in the UAE market.
+              opportunities for founders and investors in the World-Wide market.
             </p>
           </div>
 
