@@ -19,7 +19,7 @@ function Footer() {
               </p>
               <div className="flex items-center gap-2 text-xs text-gray-500">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                Licensed and regulated by UAE authorities
+                Fully licensed and regulated
               </div>
             </div>
 
@@ -113,7 +113,7 @@ function Footer() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-500 bg-gray-800 px-3 py-2 rounded-lg">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <span>UAE Regulated</span>
+                  <span>Escrow-enabled</span>
                 </div>
               </div>
             </div>

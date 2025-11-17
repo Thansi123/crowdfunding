@@ -17,10 +17,7 @@ function About() {
         </h2>
         <p className="text-center text-gray-600 max-w-3xl mx-auto mb-12">
           EternalShares was founded in 2025 with a vision to redefine
-          crowdfunding in the UAE. We empower startups and investors by
-          providing a transparent, secure, and growth-oriented platform.
-          From ideation to IPO, we aim to build trust and create long-term
-          value for all stakeholders.
+          crowdfunding.
         </p>
 
         {/* Mission - Vision - Contact */}
@@ -38,7 +35,7 @@ function About() {
             <Eye className="mx-auto text-yellow-600 mb-3" size={40} />
             <h3 className="text-xl font-semibold text-gray-800 mb-2">Vision</h3>
             <p className="text-gray-600 text-sm">
-              Build a thriving UAE economy by enabling profitable investments
+              Build a thriving world economy by enabling profitable investments
               for investors and exponential growth for startups.
             </p>
           </div>
@@ -97,7 +94,7 @@ function About() {
             Our Journey Ahead
           </h3>
           <p className="text-gray-600 text-sm leading-relaxed">
-            We are committed to becoming the UAE’s most trusted crowdfunding
+            We are committed to becoming the most trusted crowdfunding
             ecosystem. Our focus is on empowering entrepreneurs with the tools
             they need, while giving investors the confidence of secure and
             transparent funding opportunities. Together, we aim to create a

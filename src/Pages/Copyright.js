@@ -8,7 +8,7 @@ function Copyright() {
     {
       title: "Copyright Protection",
       icon: "🛡️",
-      content: "All content on EternalShares is protected under UAE Federal Law No. 3 of 1987 and international copyright treaties.",
+      content: "All content on EternalShares is protected under international copyright treaties.",
       points: [
         "Text, graphics, logos, and digital content",
         "Software and platform code",
@@ -30,7 +30,7 @@ function Copyright() {
     {
       title: "Legal Enforcement",
       icon: "⚖️",
-      content: "Legal measures and penalties for copyright infringement under UAE law.",
+      content: "Legal measures and penalties for copyright infringement.",
       points: [
         "Fines up to AED 500,000",
         "Criminal prosecution possibilities",
@@ -141,7 +141,7 @@ function Copyright() {
               <p className="text-purple-700 mt-2">
                 Unauthorized use, reproduction, modification, distribution, transmission, 
                 or display of any content is strictly prohibited and may result in civil 
-                and criminal penalties under UAE and international law.
+                and criminal penalties under international law.
               </p>
             </div>
           </div>

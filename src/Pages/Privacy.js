@@ -14,7 +14,7 @@ function Privacy() {
         <p className="text-center text-gray-600 max-w-3xl mx-auto mb-12">
           At EternalShares, your privacy is our priority. This Privacy Policy
           outlines how we collect, use, and protect your personal information
-          in compliance with UAE data protection laws. By using our platform,
+          in compliance with world-wide data protection laws. By using our platform,
           you agree to these practices.
         </p>
 
@@ -59,7 +59,7 @@ function Privacy() {
           <ul className="list-disc list-inside">
             <li>We never sell your data to third parties.</li>
             <li>All sensitive information is encrypted and securely stored.</li>
-            <li>We comply fully with UAE’s Data Protection & Privacy regulations.</li>
+            <li>We comply fully with full Data Protection & Privacy regulations.</li>
           </ul>
         </div>
       </section>
