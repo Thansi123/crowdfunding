@@ -190,9 +190,7 @@ function Projects() {
                     <p>
                       <span className="text-gray-500">Raising for:</span> {p.money_raising_for || "N/A"}
                     </p>
-                    <p>
-                      <span className="text-gray-500">Bank Location:</span> {p.bank_location || "UAE"}
-                    </p>
+                    
                   </div>
 
                   {/* Button */}

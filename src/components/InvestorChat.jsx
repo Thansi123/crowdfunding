@@ -347,7 +347,7 @@ const InvestorMessagesChat = ({ currentUserEmail, currentUserName }) => {
   return (
     <div className="w-full h-full relative">
       {/* Container */}
-      <div className="flex flex-col md:flex-row h-[calc(100vh-120px)] sm:h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] lg:h-[calc(100vh-180px)] min-h-[400px] sm:min-h-[500px] md:min-h-[600px] max-h-[900px] bg-white rounded-lg md:rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+     <div className="flex flex-col md:flex-row h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] md:h-[calc(100vh-220px)] lg:h-[calc(100vh-240px)] min-h-[500px] sm:min-h-[550px] md:min-h-[600px] max-h-[850px] bg-white rounded-lg md:rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         
         {/* Mobile Sidebar Overlay */}
         {showSidebar && (

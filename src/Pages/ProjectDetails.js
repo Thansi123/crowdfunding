@@ -1533,15 +1533,52 @@ function ProjectDetails() {
 
                 <div className="grid grid-cols-1 gap-4">
                   {project.crowdfunding_share && (
-                    <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-                      <p className="text-indigo-600 text-sm font-medium">
-                        Crowdfunding Share
-                      </p>
-                      <p className="font-semibold text-gray-800">
-                        {project.crowdfunding_share} %
-                      </p>
-                    </div>
-                  )}
+  <div className="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-lg border border-indigo-200 hover:shadow-md transition-all">
+    {/* Logo and Company Name */}
+    <div className="flex items-center gap-3 mb-3">
+      <div className="bg-white rounded-lg shadow-md p-2 border-2 border-indigo-300">
+        <img
+          src={require('../assets/logo.png')}
+          alt="Eternalshares"
+          className="w-10 h-10 md:w-12 md:h-12 object-cover rounded"
+          onError={(e) => {
+            e.target.style.display = "none";
+          }}
+        />
+      </div>
+      <span className="font-bold text-gray-800 text-lg">
+        Eternalshares
+      </span>
+    </div>
+
+    {/* Equity Holding and Percentage */}
+    <div className="flex items-center justify-between mb-2">
+      <span className="text-gray-600 font-medium text-sm">
+        Equity Holding
+      </span>
+      <span className="text-indigo-600 font-bold text-sm">
+        {project.crowdfunding_share}%
+      </span>
+    </div>
+
+    {/* Progress Bar */}
+    <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
+      <div
+        className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-500"
+        style={{
+          width: `${Math.min(parseFloat(project.crowdfunding_share) || 0, 100)}%`,
+        }}
+      ></div>
+    </div>
+    
+    {/* Optional: Show percentage label below progress bar */}
+    <div className="flex justify-end">
+      <span className="text-xs text-gray-500">
+        out of 100%
+      </span>
+    </div>
+  </div>
+)}
 
                   {project.crowdfunding_share_amount && (
                     <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200">

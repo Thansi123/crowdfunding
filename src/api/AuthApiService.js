@@ -423,7 +423,91 @@ class AuthApiService {
       throw error;
     }
   }
+  
 
+  /**
+ * Get admin users overview with platform summary
+ */
+async getUsersOverview() {
+  try {
+    console.log('👥 Fetching admin users overview...');
+
+    const normalizedEndpoint = '/admin/users/overview';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Users Overview Request URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Users Overview Response Status:', response.status);
+
+    const responseText = await response.text();
+    console.log('📦 Raw Users Overview Response:', responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Users Overview response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Users Overview Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 401) {
+      throw new Error('Unauthorized. Please log in as admin.');
+    }
+
+    if (response.status === 403) {
+      throw new Error('Access forbidden. Admin privileges required.');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Users overview request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch users overview');
+    }
+
+    console.log(`✅ Found ${responseData.data?.length || 0} users`);
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch users overview:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Unauthorized') || error.message.includes('401')) {
+      throw new Error('Please log in as admin to access users overview.');
+    } else if (error.message.includes('forbidden') || error.message.includes('403')) {
+      throw new Error('You do not have permission to view users overview.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to load users overview. Please try again.'
+      );
+    }
+  }
+}
   /**
    * Make PUT request with multipart/form-data (browser sets boundary)
    */

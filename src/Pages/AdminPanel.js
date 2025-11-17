@@ -52,6 +52,16 @@ const AdminPanel = () => {
   const [selectedProjectDetails, setSelectedProjectDetails] = useState(null);
   const [loadingProjectDetails, setLoadingProjectDetails] = useState(false);
 
+  // Users Management State
+const [usersData, setUsersData] = useState([]);
+const [loadingUsers, setLoadingUsers] = useState(false);
+const [platformSummary, setPlatformSummary] = useState({
+  total_founders: 0,
+  total_investors: 0,
+  total_projects: 0,
+  total_raised_amount: 0,
+});
+
 
   useEffect(() => {
     const isAdminLoggedIn = sessionStorage.getItem("isAdminLoggedIn") === "true";
@@ -92,7 +102,34 @@ const AdminPanel = () => {
 
     fetchProjects();
   }, [activeSection]);
+  
 
+  // Fetch Users Overview from API
+useEffect(() => {
+  const fetchUsersOverview = async () => {
+    if (activeSection !== "users") return;
+
+    setLoadingUsers(true);
+    try {
+      const data = await AuthApiService.getUsersOverview();
+
+      if (data.status && data.data) {
+        setUsersData(data.data);
+        setPlatformSummary(data.platform_summary || {});
+      } else {
+        setUsersData([]);
+      }
+    } catch (error) {
+      console.error("Failed to fetch users:", error);
+      alert(error.message || "Failed to load users");
+      setUsersData([]);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  fetchUsersOverview();
+}, [activeSection]);
   // Logout function
 
   const handleLogout = async () => {
@@ -253,31 +290,7 @@ const handleMaxAmountChange = useCallback((e) => {
     { id: "settings", label: "Settings", icon: <FiSettings /> },
   ];
 
-  // Users Management Data
-  const usersData = [
-    {
-      email: "example@founder.com",
-      fullName: "John Doe",
-      userType: "Founder",
-      projects: "Project A",
-      status: "Active",
-      transactions: 5,
-      lastLogin: "2025-10-27 10:00",
-      emailVerified: "Yes",
-      mobileVerified: "Yes",
-    },
-    {
-      email: "investor@example.com",
-      fullName: "Jane Smith",
-      userType: "Investor",
-      projects: "Project B, Project C",
-      status: "Active",
-      transactions: 8,
-      lastLogin: "2025-10-28 09:30",
-      emailVerified: "Yes",
-      mobileVerified: "No",
-    },
-  ];
+ 
 
   // Dashboard Stats from original admin panel
   const dashboardStats = [
@@ -356,206 +369,341 @@ const handleMaxAmountChange = useCallback((e) => {
   }
 
   // Users Management Component
-  const UsersManagement = () => {
-    const [filters, setFilters] = useState({
-      userType: "",
-      status: "",
-    });
+const UsersManagement = () => {
+  const [filters, setFilters] = useState({
+    userType: "",
+    status: "",
+  });
 
-    return (
-      <div className="space-y-6">
+  // Filter users based on selected filters
+  const filteredUsers = usersData.filter((user) => {
+    const userTypeMatch =
+      !filters.userType || filters.userType === "All" || user.user_type === filters.userType;
+    
+    const statusMatch = !filters.status || filters.status === "All";
+    
+    return userTypeMatch && statusMatch;
+  });
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "Never";
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleString('en-US', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
+  const formatAmount = (amount) => {
+    if (!amount || amount === 0) return "0";
+    return amount.toLocaleString();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Platform Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+              <FiUsers size={24} />
+            </div>
+          </div>
+          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_founders || 0}</h3>
+          <p className="text-gray-600 text-sm font-medium">Total Founders</p>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-2">
+            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+              <FiUsers size={24} />
+            </div>
+          </div>
+          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_investors || 0}</h3>
+          <p className="text-gray-600 text-sm font-medium">Total Investors</p>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-2">
+            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+              <FiFolder size={24} />
+            </div>
+          </div>
+          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_projects || 0}</h3>
+          <p className="text-gray-600 text-sm font-medium">Total Projects</p>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-2">
+            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+              <AedIcon className="w-6 h-6" />
+            </div>
+          </div>
+          <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-1">
+            <AedIcon className="w-5 h-5" />
+            {formatAmount(platformSummary.total_raised_amount || 0)}
+          </h3>
+          <p className="text-gray-600 text-sm font-medium">Total Raised Amount</p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-200">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+          <div>
+            <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
+              <FiUsers className="mr-3 text-yellow-600" />
+              Users Management
+            </h2>
+            <p className="text-gray-600 mt-2 text-sm md:text-base">
+              View and manage all users, their projects, status, transactions, login dates, etc.
+            </p>
+          </div>
+        </div>
+
+        {/* Filter Section */}
+        <div className="bg-gray-50 rounded-lg p-4 md:p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+              <FiFilter className="mr-2" />
+              Filter Users
+            </h3>
+            <div className="flex gap-3">
+              <button className="border border-gray-300 hover:border-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center text-sm md:text-base">
+                <FiDownload className="mr-2" />
+                Export
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-                <FiUsers className="mr-3 text-yellow-600" />
-                Users Management
-              </h2>
-              <p className="text-gray-600 mt-2">
-                View and manage all users, their projects, status, transactions,
-                login dates, etc.
-              </p>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                User Type:
+              </label>
+              <select
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                value={filters.userType}
+                onChange={(e) =>
+                  setFilters({ ...filters, userType: e.target.value })
+                }
+              >
+                <option value="">All</option>
+                <option value="Founder">Founder</option>
+                <option value="Investor">Investor</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Status:
+              </label>
+              <select
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                value={filters.status}
+                onChange={(e) =>
+                  setFilters({ ...filters, status: e.target.value })
+                }
+              >
+                <option value="">All</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <button 
+                onClick={() => {/* Filter logic already applied via filteredUsers */}}
+                className="w-full bg-yellow-600 hover:bg-yellow-700 text-white p-3 rounded-lg font-medium transition-colors"
+              >
+                Apply Filters
+              </button>
             </div>
           </div>
+        </div>
 
-          {/* Filter Section */}
-          <div className="bg-gray-50 rounded-lg p-6 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 flex items-center">
-                <FiFilter className="mr-2" />
-                Filter Users
-              </h3>
-              <div className="flex gap-3">
-                <button className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center">
-                  <FiPlus className="mr-2" />
-                  Add User
-                </button>
-                <button className="border border-gray-300 hover:border-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center">
-                  <FiDownload className="mr-2" />
-                  Export
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  User Type:
-                </label>
-                <select
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                  value={filters.userType}
-                  onChange={(e) =>
-                    setFilters({ ...filters, userType: e.target.value })
-                  }
-                >
-                  <option value="">All</option>
-                  <option>Founder</option>
-                  <option>Investor</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Status:
-                </label>
-                <select
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                  value={filters.status}
-                  onChange={(e) =>
-                    setFilters({ ...filters, status: e.target.value })
-                  }
-                >
-                  <option value="">All</option>
-                  <option>Active</option>
-                  <option>Inactive</option>
-                </select>
-              </div>
-              <div className="flex items-end">
-                <button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white p-3 rounded-lg font-medium transition-colors">
-                  Apply Filters
-                </button>
-              </div>
-            </div>
+        {loadingUsers ? (
+          <div className="text-center py-12">
+            <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading users...</p>
           </div>
+        ) : filteredUsers.length === 0 ? (
+          <div className="text-center py-12">
+            <FiUsers className="mx-auto text-gray-400 text-5xl mb-4" />
+            <p className="text-gray-600">No users found</p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full table-auto">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Email
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      User Type
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      KYC Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Total Projects
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Total Investment
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Transactions
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Last Login
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {filteredUsers.map((user, index) => (
+                    <tr key={index} className="hover:bg-gray-50">
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {user.email}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                          {user.user_type}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            user.kyc_status === "approved"
+                              ? "bg-green-100 text-green-800"
+                              : user.kyc_status === "submitted"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
+                        >
+                          {user.kyc_status || "Not Submitted"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900 text-center">
+                        {user.total_projects || 0}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        <span className="inline-flex items-center gap-1">
+                          <AedIcon className="w-3 h-3" />
+                          {formatAmount(user.total_investment_amount || 0)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900 text-center">
+                        {user.transactions?.length || 0}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900 whitespace-nowrap">
+                        {formatDate(user.last_login)}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                          Active
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                        <div className="flex gap-2">
+                        
+                          <button className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Users Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full table-auto">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Full Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    User Type
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Projects
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Transactions
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Last Login
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Email Verified
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Mobile Verified
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {usersData.map((user, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.email}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.fullName}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          user.userType === "Founder"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {user.userType}
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-4">
+              {filteredUsers.map((user, index) => (
+                <div
+                  key={index}
+                  className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex-1">
+                      <p className="font-semibold text-gray-900 text-sm break-all">
+                        {user.email}
+                      </p>
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 mt-2">
+                        {user.user_type}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.projects}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    </div>
+                    <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 ml-2">
+                      Active
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 mb-3 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">KYC Status:</span>
                       <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          user.status === "Active"
+                        className={`font-medium px-2 py-0.5 rounded text-xs ${
+                          user.kyc_status === "approved"
                             ? "bg-green-100 text-green-800"
+                            : user.kyc_status === "submitted"
+                            ? "bg-blue-100 text-blue-800"
                             : "bg-gray-100 text-gray-800"
                         }`}
                       >
-                        {user.status}
+                        {user.kyc_status || "Not Submitted"}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.transactions}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.lastLogin}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          user.emailVerified === "Yes"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {user.emailVerified}
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Projects:</span>
+                      <span className="font-medium">{user.total_projects || 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Investment:</span>
+                      <span className="font-medium flex items-center gap-1">
+                        <AedIcon className="w-3 h-3" />
+                        {formatAmount(user.total_investment_amount || 0)}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          user.mobileVerified === "Yes"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {user.mobileVerified}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex gap-2">
-                        <button className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors">
-                          View
-                        </button>
-                        <button className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Transactions:</span>
+                      <span className="font-medium">{user.transactions?.length || 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Last Login:</span>
+                      <span className="font-medium text-xs">{formatDate(user.last_login)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-3 border-t border-gray-100">
+                    <button className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                      View
+                    </button>
+                    <button className="flex-1 text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   // Projects Management Component
 const ProjectsManagement = () => {
