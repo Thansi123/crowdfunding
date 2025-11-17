@@ -610,16 +610,16 @@ const [investmentErrors, setInvestmentErrors] = useState({});
   // Load submitted KYC via API instead of localStorage
   const loadKycFromApi = async () => {
     try {
-      // Prefer the logged-in user's email from sessionStorage to avoid race with default mock state
       const userData = sessionStorage.getItem("user");
       const email = userData ? JSON.parse(userData).email : investor.email;
       if (!email) return;
+
       const res = await AuthApiService.getKycDetailsByEmail(email);
       const d = res?.data || res || {};
-      const k = d.kyc || d; // some responses nest under kyc
+      const k = d.kyc || d;
       const b = k.bank_details || k.bankDetails || {};
       const n = k.nominee_details || k.nomineeDetails || {};
-      // Normalize URLs and names
+
       const rawPassportUrl = k.passport_document_url || k.passportDocUrl || k.passport_document_path || k.kyc_passport_doc_path || null;
       const rawNomineeUrl = n.nominee_document_url || n.nomineeDocUrl || n.nominee_document_path || n.nominee_id_card_path || null;
       const passportDataUrl = rawPassportUrl ? getFileUrl(rawPassportUrl) : null;
@@ -628,6 +628,7 @@ const [investmentErrors, setInvestmentErrors] = useState({});
         if (!url) return null;
         try { const u = url.split('?')[0]; return u.substring(u.lastIndexOf('/') + 1) || null; } catch { return null; }
       };
+
       const snapshot = {
         email: k.email || email || investor.email,
         passportNumber: k.passport_number || k.passport_no || k.passportNumber || "",
@@ -652,25 +653,38 @@ const [investmentErrors, setInvestmentErrors] = useState({});
         nomineeDataUrl,
         submittedAt: k.submitted_at || k.submittedAt || null,
       };
-      // Only show the read-only KYC section if the server indicates a real submission
-      const serverStatus = (k.kyc_status || "").toString().toLowerCase();
-      const hasServerSubmitted = ["submitted", "verified", "approved"].includes(serverStatus) || Boolean(snapshot.submittedAt);
+
       const hasEssentialFields = Boolean(
         (snapshot.passportNumber && (snapshot.passportDataUrl || snapshot.passportDocName)) ||
         (snapshot.bankAccountName && snapshot.bankAccountNumber && snapshot.nomineeIdNumber)
       );
 
+      // Confirm status from admin endpoint if available
+      let statusStr = (k.kyc_status || "").toString().toLowerCase();
+      try {
+        const st = await AuthApiService.adminGetKycStatus(email);
+        if (st && (st.kyc_status || st.status)) {
+          statusStr = (st.kyc_status || st.status || '').toString().toLowerCase();
+        }
+      } catch {}
+
+      const hasServerSubmitted = ["submitted", "verified", "approved"].includes(statusStr) || Boolean(snapshot.submittedAt);
       if (hasServerSubmitted || hasEssentialFields) {
         setSubmittedKyc(snapshot);
       } else {
         setSubmittedKyc(null);
       }
 
-      if (k.kyc_status) {
-        setInvestor((prev) => ({
-          ...prev,
-          kycStatus: serverStatus === 'verified' ? 'Verified' : serverStatus === 'submitted' ? 'Under Review' : 'Not Submitted'
-        }));
+      if (statusStr) {
+        const display =
+          statusStr === 'verified' || statusStr === 'approved'
+            ? 'Verified'
+            : statusStr === 'submitted' || statusStr === 'pending'
+              ? 'Under Review'
+              : statusStr === 'rejected'
+                ? 'Rejected'
+                : 'Not Submitted';
+        setInvestor((prev) => ({ ...prev, kycStatus: display }));
       }
     } catch (e) {
       console.warn("Failed to load KYC from API:", e.message);
@@ -679,11 +693,15 @@ const [investmentErrors, setInvestmentErrors] = useState({});
   };
 
   useEffect(() => {
-    // Clear any stale local snapshot and load fresh from API on email change
     setSubmittedKyc(null);
     loadKycFromApi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [investor.email]);
+
+  useEffect(() => {
+    loadKycFromApi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   // AML State - Anti-Money Laundering Verification
   const [amlData, setAmlData] = useState({
@@ -701,6 +719,9 @@ const [investmentErrors, setInvestmentErrors] = useState({});
     message: "",
     success: false,
   });
+
+  // AML Server Status (admin-approved/rejected/pending)
+  const [amlServerStatus, setAmlServerStatus] = useState("");
 
   // AML View Data (for displaying submitted AML info)
   const [amlViewData, setAmlViewData] = useState({
@@ -1100,6 +1121,16 @@ useEffect(() => {
     if (!userEmail) return;
 
     fetchAmlData();
+    // Also fetch latest AML status from admin endpoint
+    (async () => {
+      try {
+        const st = await AuthApiService.adminGetAmlStatus(userEmail);
+        const serverStatus = st?.aml_status || st?.status || "";
+        setAmlServerStatus(serverStatus);
+      } catch (_) {
+        setAmlServerStatus("");
+      }
+    })();
   }, [activeTab]);
 
   // Add this with your other useEffect hooks
@@ -5954,6 +5985,16 @@ useEffect(() => {
                               <CheckCircle className="text-green-500" size={24} />
                               Your AML Verification Details
                             </h3>
+                            {(() => {
+                              const raw = (amlServerStatus || "").toString().toLowerCase();
+                              const label = raw === 'approved' ? 'Approved' : raw === 'rejected' ? 'Rejected' : raw ? 'Under Review' : 'Not Submitted';
+                              const cls = raw === 'approved'
+                                ? 'bg-green-100 text-green-800'
+                                : raw === 'rejected'
+                                  ? 'bg-red-100 text-red-800'
+                                  : raw ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800';
+                              return <span className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full ${cls}`}>AML Status: {label}</span>;
+                            })()}
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
