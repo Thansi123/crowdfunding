@@ -500,7 +500,89 @@ class AuthApiService {
     }
   }
   
+ 
 
+  // Add this method to AuthApiService.js (around line 1500, near other investment-related methods)
+
+/**
+ * Get available investment limit for an investor on a specific project
+ * GET /api/investor/dashboard/available-limit?email={email}&project_id={project_id}
+ */
+async getAvailableInvestmentLimit(email, projectId) {
+  try {
+    console.log('💰 Fetching available investment limit...', { email, projectId });
+
+    if (!email || !projectId) {
+      throw new Error('Email and project ID are required');
+    }
+
+    const normalizedEndpoint = '/investor/dashboard/available-limit';
+    const params = new URLSearchParams();
+    params.append('email', email);
+    params.append('project_id', projectId);
+    
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?${params.toString()}`;
+
+    console.log('🔗 Available Limit Request URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Available Limit Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Available Limit response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Available Limit Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Available limit request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch available limit');
+    }
+
+    console.log('✅ Available investment limit fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch available investment limit:', error);
+
+    if (error.message.includes('Project not found') || error.message.includes('404')) {
+      throw new Error('Project not found or you have no investment in this project.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to load available limit. Please try again.'
+      );
+    }
+  }
+}
   /**
  * Get admin users overview with platform summary
  */
