@@ -679,10 +679,10 @@ const [investmentErrors, setInvestmentErrors] = useState({});
         const display =
           statusStr === 'verified' || statusStr === 'approved'
             ? 'Verified'
-            : statusStr === 'submitted' || statusStr === 'pending'
-              ? 'Under Review'
-              : statusStr === 'rejected'
-                ? 'Rejected'
+            : statusStr === 'rejected'
+              ? 'Rejected'
+              : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
+                ? 'Under Review'
                 : 'Not Submitted';
         setInvestor((prev) => ({ ...prev, kycStatus: display }));
       }
@@ -6166,12 +6166,18 @@ useEffect(() => {
                             )}
                           </div>
 
-                          <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
-                            <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
-                            <p className="text-green-800 font-medium">
-                              Your AML verification has been submitted successfully and is under review.
-                            </p>
-                          </div>
+                          {(() => { 
+                            const raw = (amlServerStatus || '').toString().toLowerCase();
+                            const isPending = raw === 'pending' || raw === 'submitted' || raw === 'under review';
+                            return isPending ? (
+                              <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
+                                <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
+                                <p className="text-green-800 font-medium">
+                                  Your AML verification has been submitted successfully and is under review.
+                                </p>
+                              </div>
+                            ) : null;
+                          })()}
                         </div>
                       ) : (
                         // AML Submission Form

@@ -51,6 +51,9 @@ const AdminPanel = () => {
   const [showProjectDetailsModal, setShowProjectDetailsModal] = useState(false);
   const [selectedProjectDetails, setSelectedProjectDetails] = useState(null);
   const [loadingProjectDetails, setLoadingProjectDetails] = useState(false);
+  // Pending counts for KYC/AML
+  const [pendingKyc, setPendingKyc] = useState(0);
+  const [pendingAml, setPendingAml] = useState(0);
 
   // Users Management State
 const [usersData, setUsersData] = useState([]);
@@ -102,6 +105,28 @@ const [platformSummary, setPlatformSummary] = useState({
 
     fetchProjects();
   }, [activeSection]);
+
+  // Initialize KYC/AML pending counts for menu badge on mount
+  useEffect(() => {
+    const mapPending = (s) => {
+      const v = (s || '').toString().toLowerCase();
+      return v === 'submitted' || v === 'pending' || v === 'under review';
+    };
+    (async () => {
+      try {
+        const dk = await AuthApiService.adminGetAllKyc();
+        const lk = Array.isArray(dk?.data) ? dk.data : (Array.isArray(dk) ? dk : []);
+        const c = lk.reduce((acc, row) => acc + (mapPending(row?.kyc_status || row?.status || row?.kyc?.status) ? 1 : 0), 0);
+        setPendingKyc(c || 0);
+      } catch { setPendingKyc(0); }
+      try {
+        const da = await AuthApiService.adminGetAllAml();
+        const la = Array.isArray(da?.data) ? da.data : (Array.isArray(da) ? da : []);
+        const c = la.reduce((acc, row) => acc + (mapPending(row?.aml_status || row?.status || row?.aml?.status) ? 1 : 0), 0);
+        setPendingAml(c || 0);
+      } catch { setPendingAml(0); }
+    })();
+  }, []);
   
 
 
@@ -139,11 +164,14 @@ useEffect(() => {
     const [showKycModal, setShowKycModal] = useState(false);
     const [kycDetails, setKycDetails] = useState(null);
     const [searchEmail, setSearchEmail] = useState("");
-    const [viewer, setViewer] = useState({ show: false, url: "", title: "" });
+    const [viewer, setViewer] = useState({ show: false, url: "", title: "", type: "auto" });
+    const [pdfPreview, setPdfPreview] = useState({ url: "", loading: false, error: "" });
     const [tab, setTab] = useState('kyc');
+    const [sortBy, setSortBy] = useState('latest'); // latest | oldest | status-pending | status-approved | status-rejected
     const [amlList, setAmlList] = useState([]);
     const [amlDetails, setAmlDetails] = useState(null);
     const [loadingAml, setLoadingAml] = useState(false);
+    const [confirmModal, setConfirmModal] = useState({ show: false, email: '', target: '', loading: false });
 
     const mapStatus = (s) => {
       const v = (s || '').toString().toLowerCase();
@@ -153,10 +181,29 @@ useEffect(() => {
       return 'pending';
     };
 
+    const isSubmitted = (s) => {
+      const v = (s || '').toString().toLowerCase().trim();
+      if (!v) return false;
+      if (v.includes('not') && v.includes('submitted')) return false;
+      return true; // submitted/pending/approved/rejected
+    };
+
+    const hasKycContent = (k) => {
+      if (!k || typeof k !== 'object') return false;
+      const b = k.bank_details || k.bankDetails || {};
+      const n = k.nominee_details || k.nomineeDetails || {};
+      const p = k.passport_details || k.passportDetails || {};
+      const anyBank = b.bank_account_name || b.bank_account_number || b.bank_name || b.iban_number || b.swift_code || b.ifsc_code || b.bank_statement_url || b.bank_statement_path;
+      const anyNom = n.nominee_name || n.nominee_email || n.nominee_mobile || n.nominee_address || n.nominee_dob || n.nominee_document_url || n.nominee_document_path || n.nominee_id_path || n.nominee_id_doc_path;
+      const anyPass = p.passport_number || p.passport_expiry || p.passport_path || p.passport_url || k.passport_document_url || k.passport_document_path || k.passport_path;
+      return Boolean(anyBank || anyNom || anyPass);
+    };
+
     const mapKycItem = (row) => {
       const email = row?.email || row?.user_email || row?.user?.email || row?.kyc?.email || '';
       const statusRaw = row?.kyc_status || row?.status || row?.kyc?.status || '';
-      return { ...row, _email: email, _status: mapStatus(statusRaw) };
+      const submitted = isSubmitted(statusRaw);
+      return { ...row, _email: email, _status: mapStatus(statusRaw), _submitted: submitted };
     };
 
     const loadKyc = useCallback(async () => {
@@ -164,23 +211,53 @@ useEffect(() => {
       try {
         const data = await AuthApiService.adminGetAllKyc();
         const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-        const list = listRaw.map(mapKycItem);
+        const list = listRaw.map((row, i) => ({ ...mapKycItem(row), _pos: i }));
         const enriched = [];
         for (const item of list) {
           try {
             if (item._email) {
               const st = await AuthApiService.adminGetKycStatus(item._email);
               const resolved = st?.kyc_status || st?.status;
-              if (resolved) enriched.push({ ...item, _status: mapStatus(resolved) }); else enriched.push(item);
+              if (resolved) {
+                let submitFlag = isSubmitted(resolved);
+                // For pending statuses, verify actual content exists; otherwise, treat as not submitted
+                if (submitFlag && mapStatus(resolved) === 'pending') {
+                  try {
+                    const detail = await AuthApiService.getKycDetailsByEmail(item._email);
+                    const k = detail?.kyc || detail || {};
+                    if (!hasKycContent(k)) submitFlag = false;
+                    // try derive submission timestamp
+                    const t = Date.parse(k.submitted_at || k.created_at || k.updated_at || k.submittedAt || k.createdAt || k.updatedAt || '');
+                    item._submittedTs = Number.isNaN(t) ? undefined : t;
+                  } catch {}
+                }
+                if (item._submittedTs === undefined) {
+                  try {
+                    const detail = await AuthApiService.getKycDetailsByEmail(item._email);
+                    const k = detail?.kyc || detail || {};
+                    const t = Date.parse(k.submitted_at || k.created_at || k.updated_at || k.submittedAt || k.createdAt || k.updatedAt || '');
+                    item._submittedTs = Number.isNaN(t) ? undefined : t;
+                  } catch {}
+                }
+                enriched.push({ ...item, _status: mapStatus(resolved), _submitted: submitFlag });
+              } else {
+                enriched.push(item);
+              }
             } else {
               enriched.push(item);
             }
           } catch { enriched.push(item); }
         }
         setKycList(enriched);
+        // Update pending KYC count (only submitted items that are pending)
+        try {
+          const count = enriched.filter((r) => r?._submitted && (r?._status === 'pending')).length;
+          setPendingKyc(count);
+        } catch {}
       } catch (e) {
         alert(e.message || "Failed to load KYC list");
         setKycList([]);
+        setPendingKyc(0);
       } finally {
         setLoadingKyc(false);
       }
@@ -197,21 +274,37 @@ useEffect(() => {
       try {
         const data = await AuthApiService.adminGetAllAml();
         const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-        const list = listRaw.map(mapAmlItem);
+        const list = listRaw.map((row, i) => ({ ...mapAmlItem(row), _pos: i }));
         const enriched = [];
         for (const item of list) {
           try {
             if (item._email) {
               const st = await AuthApiService.adminGetAmlStatus(item._email);
               const resolved = st?.aml_status || st?.status;
-              if (resolved) enriched.push({ ...item, _status: mapStatus(resolved) }); else enriched.push(item);
+              if (resolved) {
+                // derive submission timestamp from details if available
+                try {
+                  const detail = await AuthApiService.adminGetAmlDetailsByEmail(item._email);
+                  const raw = (detail && (detail.data || detail.result || detail.payload)) || detail || {};
+                  const a = raw.aml || raw.AML || raw;
+                  const t = Date.parse(a.submitted_at || a.created_at || a.updated_at || a.submittedAt || a.createdAt || a.updatedAt || '');
+                  item._submittedTs = Number.isNaN(t) ? undefined : t;
+                } catch {}
+                enriched.push({ ...item, _status: mapStatus(resolved) });
+              } else enriched.push(item);
             } else { enriched.push(item); }
           } catch { enriched.push(item); }
         }
         setAmlList(enriched);
+        // Update pending AML count
+        try {
+          const count = enriched.filter((r) => (r?._status === 'pending')).length;
+          setPendingAml(count);
+        } catch {}
       } catch (e) {
         alert(e.message || 'Failed to load AML list');
         setAmlList([]);
+        setPendingAml(0);
       } finally {
         setLoadingAml(false);
       }
@@ -221,12 +314,21 @@ useEffect(() => {
       if (tab === 'kyc') loadKyc(); else loadAml();
     }, [tab, loadKyc, loadAml]);
 
-    const resolveFileUrl = (p) => {
-      if (!p) return '';
-      if (p.startsWith('http://') || p.startsWith('https://')) return p;
-      const base = (process.env.REACT_APP_BACKEND_URL || '').replace(/\/$/, '');
-      const clean = p.startsWith('/') ? p.slice(1) : p;
-      return `${base}/api/${clean}`;
+    const resolveFileUrl = (filePath) => {
+      if (!filePath) return '';
+      if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
+      let path = filePath.startsWith('/') ? filePath : `/${filePath}`;
+      const looksLikeStaticFile = /\.(pdf|jpe?g|png|webp|gif|svg|docx?|xlsx?|csv)$/i.test(path);
+      const startsInCommonDirs = /^(\/uploads|\/storage|\/documents|\/files|\/media|\/kyc|\/aml)\b/i.test(path);
+      const missingApiPrefix = !path.startsWith('/api/');
+      if ((looksLikeStaticFile || startsInCommonDirs) && missingApiPrefix) {
+        path = `/api${path}`;
+      }
+      const isDev = process.env.NODE_ENV !== 'production';
+      if (isDev) return path;
+      const backendBase = process.env.REACT_APP_BACKEND_URL || '';
+      const baseUrl = backendBase.endsWith('/') ? backendBase.slice(0, -1) : backendBase;
+      return `${baseUrl}${path}`;
     };
 
     const handleView = async (email) => {
@@ -243,6 +345,11 @@ useEffect(() => {
           const k = d?.kyc || d || {};
           const b = k.bank_details || k.bankDetails || {};
           const n = k.nominee_details || k.nomineeDetails || {};
+          // If there is no actual content, block opening modal
+          if (!hasKycContent(k)) {
+            alert('KYC not submitted yet for this user.');
+            return;
+          }
           const details = {
             ...d,
             kyc: {
@@ -252,9 +359,29 @@ useEffect(() => {
               passport_details: k.passport_details || k.passportDetails || {},
             },
             _resolved: {
-              bank_statement_url: resolveFileUrl(b.bank_statement_path || k.bank_statement_path || k.bank_statement_url),
-              passport_url: resolveFileUrl((k.passport_details && (k.passport_details.passport_path || k.passport_details.passport_url)) || k.passport_path || k.passport_url),
-              nominee_id_url: resolveFileUrl(n.nominee_id_path || n.nominee_id_doc_path || n.nominee_document_path),
+              bank_statement_url: resolveFileUrl(
+                b.bank_statement_url ||
+                b.bank_statement_path ||
+                k.bank_statement_url ||
+                k.bank_statement_path
+              ),
+              passport_url: resolveFileUrl(
+                (k.passport_details && (k.passport_details.passport_path || k.passport_details.passport_url)) ||
+                k.passport_document_url ||
+                k.passportDocUrl ||
+                k.passport_document_path ||
+                k.kyc_passport_doc_path ||
+                k.passport_path ||
+                k.passport_url
+              ),
+              nominee_id_url: resolveFileUrl(
+                n.nominee_document_url ||
+                n.nomineeDocUrl ||
+                n.nominee_document_path ||
+                n.nominee_id_card_path ||
+                n.nominee_id_path ||
+                n.nominee_id_doc_path
+              ),
             },
           };
           setKycDetails(details);
@@ -263,7 +390,8 @@ useEffect(() => {
           try {
             const st = await AuthApiService.adminGetAmlStatus(email);
             if (st && (st.aml_status || st.status)) {
-              d.aml = { ...(d.aml || {}), status: st.aml_status || st.status };
+              const resolved = st.aml_status || st.status;
+              d.aml = { ...(d.aml || {}), status: resolved, aml_status: resolved };
             }
           } catch {}
           // Support multiple possible response shapes and key styles
@@ -271,7 +399,7 @@ useEffect(() => {
           const a = raw.aml || raw.AML || raw;
           const normalized = {
             email: a.email || raw.email || '',
-            status: a.status || raw.status,
+            status: a.status || a.aml_status || raw.status || raw.aml_status,
             source_of_funds: a.source_of_funds || a.sourceOfFunds || '',
             other_source_details: a.other_source_details || a.otherSourceDetails || '',
             annual_income: a.annual_income || a.annualIncome || '',
@@ -280,7 +408,7 @@ useEffect(() => {
           };
           const details = {
             ...d,
-            aml: normalized,
+            aml: { ...normalized, aml_status: normalized.status },
             _resolved: {
               bank_statement_url: resolveFileUrl(normalized.bank_statement_url),
             },
@@ -293,6 +421,69 @@ useEffect(() => {
       } finally {
         setActionLoading((p) => ({ ...p, view: false }));
       }
+    };
+
+    useEffect(() => {
+      let active = true;
+      const loadPdf = async () => {
+        const shouldTryPdf = viewer.type === 'pdf' || /\.pdf($|\?)/i.test(viewer.url);
+        if (!viewer.show || !viewer.url || !shouldTryPdf) {
+          if (pdfPreview.url) {
+            try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+          }
+          setPdfPreview({ url: "", loading: false, error: "" });
+          return;
+        }
+
+        try {
+          setPdfPreview({ url: "", loading: true, error: "" });
+          const headers = {
+            Accept: 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.8',
+            ...AuthApiService.getAuthHeaders?.(),
+          };
+          if (process.env.REACT_APP_X_API_KEY) {
+            headers['X-API-KEY'] = process.env.REACT_APP_X_API_KEY;
+          }
+          const res = await fetch(viewer.url, {
+            method: 'GET',
+            credentials: 'include',
+            mode: 'cors',
+            headers,
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          let blob = await res.blob();
+          if (!blob.type || blob.type === 'application/octet-stream') {
+            try {
+              blob = new Blob([blob], { type: 'application/pdf' });
+            } catch {}
+          }
+          const objectUrl = URL.createObjectURL(blob);
+          if (!active) return;
+          setPdfPreview({ url: objectUrl, loading: false, error: "" });
+        } catch (err) {
+          if (!active) return;
+          setPdfPreview({ url: "", loading: false, error: err?.message || 'Failed to load PDF' });
+        }
+      };
+
+      loadPdf();
+      return () => {
+        active = false;
+        if (pdfPreview.url) {
+          try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+        }
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewer.show, viewer.url]);
+
+    const handleCloseViewer = () => {
+      if (pdfPreview.url) {
+        try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+      }
+      setPdfPreview({ url: "", loading: false, error: "" });
+      setViewer({ show: false, url: "", title: "" });
     };
 
     const updateStatus = async (email, status) => {
@@ -326,12 +517,66 @@ useEffect(() => {
       }
     };
 
-    const filtered = kycList.filter((k) =>
-      !searchEmail ? true : String(k?._email || "").toLowerCase().includes(searchEmail.toLowerCase())
-    );
+    // Confirmation helpers
+    const openConfirm = (email, target) => {
+      setConfirmModal({ show: true, email, target, loading: false });
+    };
+    const confirmChange = async () => {
+      const { email, target } = confirmModal;
+      try {
+        setConfirmModal((p) => ({ ...p, loading: true }));
+        await updateStatus(email, target);
+      } finally {
+        setConfirmModal({ show: false, email: '', target: '', loading: false });
+      }
+    };
+    const closeConfirm = () => setConfirmModal({ show: false, email: '', target: '', loading: false });
+
+    const filtered = kycList
+      .filter((k) => (tab === 'kyc' ? k?._submitted : true))
+      .filter((k) => !searchEmail ? true : String(k?._email || "").toLowerCase().includes(searchEmail.toLowerCase()));
 
     const getEmail = (k) => k?._email || k?.email || k?.user_email || k?.user?.email || "";
     const getStatus = (k) => k?._status || mapStatus(k?.status || k?.kyc_status || k?.kyc?.status);
+
+    const amlFiltered = amlList.filter((k) => !searchEmail ? true : String(getEmail(k)).toLowerCase().includes(searchEmail.toLowerCase()));
+
+    const getTimestamp = (row) => {
+      if (typeof row?._submittedTs === 'number') return row._submittedTs;
+      const tryParse = (v) => v ? Date.parse(v) : NaN;
+      const candidates = [
+        row?.updated_at, row?.created_at, row?.submitted_at,
+        row?.updatedAt, row?.createdAt, row?.submittedAt,
+        row?.kyc?.updated_at, row?.kyc?.created_at, row?.kyc?.submitted_at,
+        row?.aml?.updated_at, row?.aml?.created_at, row?.aml?.submitted_at,
+      ];
+      for (const c of candidates) { const t = tryParse(c); if (!Number.isNaN(t)) return t; }
+      // Fallback: use positional order from API (assumed latest-first)
+      const pos = typeof row?._pos === 'number' ? row._pos : 0;
+      const base = 1_000_000_000_000; // arbitrary large
+      return base - pos;
+    };
+
+    const sortItems = (items) => {
+      const arr = [...items];
+      const byDate = (a, b, desc = true) => {
+        const ta = getTimestamp(a), tb = getTimestamp(b);
+        return desc ? (tb - ta) : (ta - tb);
+      };
+      if (sortBy === 'latest') return arr.sort((a, b) => byDate(a, b, true));
+      if (sortBy === 'oldest') return arr.sort((a, b) => byDate(a, b, false));
+      if (sortBy.startsWith('status-')) {
+        const want = sortBy.replace('status-', '');
+        return arr.sort((a, b) => {
+          const sa = getStatus(a), sb = getStatus(b);
+          const pa = sa === want ? 0 : 1; const pb = sb === want ? 0 : 1;
+          if (pa !== pb) return pa - pb; // desired status first
+          // tie-break by latest
+          return byDate(a, b, true);
+        });
+      }
+      return arr;
+    };
 
     return (
       <div className="space-y-6">
@@ -347,6 +592,18 @@ useEffect(() => {
                 placeholder="Search email"
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
               />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+                title="Sort"
+              >
+                <option value="latest">Latest</option>
+                <option value="oldest">Oldest</option>
+                <option value="status-pending">Pending first</option>
+                <option value="status-approved">Approved first</option>
+                <option value="status-rejected">Rejected first</option>
+              </select>
               <button onClick={tab === 'kyc' ? loadKyc : loadAml} className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm">
                 Refresh
               </button>
@@ -354,8 +611,18 @@ useEffect(() => {
           </div>
 
           <div className="mb-4 flex gap-2">
-            <button onClick={() => setTab('kyc')} className={`px-3 py-1 rounded-lg text-sm ${tab==='kyc'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>KYC</button>
-            <button onClick={() => setTab('aml')} className={`px-3 py-1 rounded-lg text-sm ${tab==='aml'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>AML</button>
+            <button onClick={() => setTab('kyc')} className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${tab==='kyc'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>
+              <span>KYC</span>
+              {pendingKyc > 0 && (
+                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingKyc}</span>
+              )}
+            </button>
+            <button onClick={() => setTab('aml')} className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${tab==='aml'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>
+              <span>AML</span>
+              {pendingAml > 0 && (
+                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingAml}</span>
+              )}
+            </button>
           </div>
 
           {(tab==='kyc' ? loadingKyc : loadingAml) ? (
@@ -363,7 +630,7 @@ useEffect(() => {
               <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
               <p className="text-gray-600">Loading {tab.toUpperCase()}...</p>
             </div>
-          ) : (tab==='kyc' ? filtered : amlList.filter((k)=>!searchEmail?true:String(k?._email||"").toLowerCase().includes(searchEmail.toLowerCase()))).length === 0 ? (
+          ) : (tab==='kyc' ? filtered : amlFiltered).length === 0 ? (
             <div className="text-center py-12">
               <FiSearch className="mx-auto text-gray-400 text-5xl mb-4" />
               <p className="text-gray-600">No {tab.toUpperCase()} records found</p>
@@ -379,7 +646,7 @@ useEffect(() => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {(tab==='kyc' ? filtered : amlList.filter((k)=>!searchEmail?true:String(k?._email||"").toLowerCase().includes(searchEmail.toLowerCase()))).map((row, idx) => {
+                  {sortItems(tab==='kyc' ? filtered : amlFiltered).map((row, idx) => {
                     const email = getEmail(row);
                     const status = getStatus(row);
                     return (
@@ -395,10 +662,18 @@ useEffect(() => {
                             <button onClick={() => handleView(email)} className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1" disabled={!!actionLoading.view}>
                               <FiEye /> View
                             </button>
-                            <button onClick={() => updateStatus(email, 'approved')} disabled={!!actionLoading[email]} className="text-green-700 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1 rounded-lg transition-colors">
+                            <button
+                              onClick={() => openConfirm(email, 'approved')}
+                              disabled={!!actionLoading[email] || status === 'approved'}
+                              className={`${status === 'approved' ? 'bg-green-600 text-white cursor-not-allowed' : 'bg-green-50 text-green-700 hover:bg-green-600 hover:text-white'} px-3 py-1 rounded-lg transition-colors`}
+                            >
                               Approve
                             </button>
-                            <button onClick={() => updateStatus(email, 'rejected')} disabled={!!actionLoading[email]} className="text-red-700 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
+                            <button
+                              onClick={() => openConfirm(email, 'rejected')}
+                              disabled={!!actionLoading[email] || status === 'rejected'}
+                              className={`${status === 'rejected' ? 'bg-red-600 text-white cursor-not-allowed' : 'bg-red-50 text-red-700 hover:bg-red-600 hover:text-white'} px-3 py-1 rounded-lg transition-colors`}
+                            >
                               Reject
                             </button>
                           </div>
@@ -411,16 +686,62 @@ useEffect(() => {
             </div>
           )}
 
+        {confirmModal.show && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[10000] p-4">
+            <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="font-semibold text-gray-800 text-base">Confirm Status Change</h4>
+                <button onClick={closeConfirm} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
+              </div>
+              <p className="text-sm text-gray-700 mb-4">
+                Are you sure you want to set {tab.toUpperCase()} status for <span className="font-medium">{confirmModal.email}</span> to
+                {" "}
+                <span className={confirmModal.target==='approved' ? 'text-green-700 font-semibold' : 'text-red-700 font-semibold'}>
+                  {confirmModal.target}
+                </span>?
+              </p>
+              <div className="flex justify-end gap-2">
+                <button onClick={closeConfirm} className="px-4 py-2 border border-gray-300 rounded-lg text-sm">Cancel</button>
+                <button
+                  onClick={confirmChange}
+                  disabled={confirmModal.loading}
+                  className={`px-4 py-2 rounded-lg text-sm text-white ${confirmModal.target==='approved' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} disabled:opacity-70`}
+                >
+                  {confirmModal.loading ? 'Updating...' : 'Confirm'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {viewer.show && (
-          <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-70 z-[9999] flex items-center justify-center p-4">
             <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
               <div className="flex items-center justify-between px-4 py-3 border-b">
                 <div className="font-semibold text-gray-800 text-sm">{viewer.title}</div>
-                <button onClick={() => setViewer({ show: false, url: "", title: "" })} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
+                <button onClick={handleCloseViewer} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
               </div>
-              <div className="flex-1 overflow-auto">
-                {/\.pdf($|\?)/i.test(viewer.url) ? (
-                  <iframe title="doc" src={viewer.url} className="w-full h-[80vh]" />
+              <div className="flex-1 overflow-auto bg-gray-50">
+                {(viewer.type === 'pdf' || /\.pdf($|\?)/i.test(viewer.url) || pdfPreview.url) ? (
+                  <div className="w-full h-[80vh]">
+                    {pdfPreview.loading ? (
+                      <div className="w-full h-full flex items-center justify-center text-gray-600">Loading document...</div>
+                    ) : pdfPreview.error ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-6">
+                        <p className="text-gray-600 mb-3">{`Unable to load PDF: ${pdfPreview.error}`}</p>
+                        <button onClick={() => setViewer({ show: false, url: viewer.url, title: viewer.title, type: 'auto' })} className="mt-2 px-4 py-2 bg-gray-200 rounded">Show as Image</button>
+                      </div>
+                    ) : (
+                      <object data={pdfPreview.url || undefined} type="application/pdf" className="w-full h-full">
+                        <iframe
+                          title="doc"
+                          src={pdfPreview.url || undefined}
+                          className="w-full h-full border-0"
+                          onError={() => setPdfPreview((p) => ({ ...p, error: 'Render error' }))}
+                        />
+                      </object>
+                    )}
+                  </div>
                 ) : (
                   <div className="p-4 flex items-center justify-center bg-gray-50">
                     <img alt="Document" src={viewer.url} className="max-h-[75vh] w-auto rounded border" />
@@ -464,22 +785,32 @@ useEffect(() => {
                       <div>IBAN: <span className="font-medium">{kycDetails?.kyc?.bank_details?.iban_number || '—'}</span></div>
                       <div>SWIFT: <span className="font-medium">{kycDetails?.kyc?.bank_details?.swift_code || '—'}</span></div>
                       <div>IFSC: <span className="font-medium">{kycDetails?.kyc?.bank_details?.ifsc_code || '—'}</span></div>
-                      <div className="md:col-span-2">
+                      {/* <div className="md:col-span-2">
                         <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
                         {kycDetails?._resolved?.bank_statement_url ? (
                           <div>
                             <a href={kycDetails._resolved.bank_statement_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
                             <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.bank_statement_url, title: 'Bank Statement' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.bank_statement_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="bank-statement" src={kycDetails._resolved.bank_statement_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Bank Statement" src={kycDetails._resolved.bank_statement_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
+                            <div
+                              className="mt-2 cursor-pointer group"
+                              onClick={() => setViewer({ show: true, url: kycDetails._resolved.bank_statement_url, title: 'Bank Statement' })}
+                            >
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <FiFileText size={20} className="text-gray-500" />
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
+                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                                  </div>
+                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-gray-500">—</span>
                         )}
-                      </div>
+                      </div> */}
                     </div>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-4">
@@ -494,13 +825,25 @@ useEffect(() => {
                         <div className="text-sm text-gray-600 mb-1">Nominee ID</div>
                         {kycDetails?._resolved?.nominee_id_url ? (
                           <div>
-                            <a href={kycDetails._resolved.nominee_id_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.nominee_id_url, title: 'Nominee ID' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.nominee_id_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="nominee-id" src={kycDetails._resolved.nominee_id_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Nominee ID" src={kycDetails._resolved.nominee_id_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
+                            <div
+                              className="mt-2 cursor-pointer group"
+                              onClick={() => {
+                                const url = kycDetails._resolved.nominee_id_url;
+                                const isPdf = /\.pdf($|\?)/i.test(url);
+                                setViewer({ show: true, url, title: 'Nominee ID', type: isPdf ? 'pdf' : 'image' });
+                              }}
+                            >
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <FiFileText size={20} className="text-gray-500" />
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
+                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                                  </div>
+                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-gray-500">—</span>
@@ -517,13 +860,25 @@ useEffect(() => {
                         <div className="text-sm text-gray-600 mb-1">Document</div>
                         {kycDetails?._resolved?.passport_url ? (
                           <div>
-                            <a href={kycDetails._resolved.passport_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.passport_url, title: 'Passport' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.passport_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="passport" src={kycDetails._resolved.passport_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Passport" src={kycDetails._resolved.passport_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
+                            <div
+                              className="mt-2 cursor-pointer group"
+                              onClick={() => {
+                                const url = kycDetails._resolved.passport_url;
+                                const isPdf = /\.pdf($|\?)/i.test(url);
+                                setViewer({ show: true, url, title: 'Passport', type: isPdf ? 'pdf' : 'image' });
+                              }}
+                            >
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <FiFileText size={20} className="text-gray-500" />
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
+                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                                  </div>
+                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-gray-500">—</span>
@@ -562,18 +917,30 @@ useEffect(() => {
                       <div>Annual Income: <span className="font-medium">{amlDetails?.aml?.annual_income || '—'}</span></div>
                       <div>Net Worth: <span className="font-medium">{amlDetails?.aml?.net_worth || '—'}</span></div>
                       <div>Source of Funds: <span className="font-medium">{amlDetails?.aml?.source_of_funds || '—'}</span></div>
-                      <div>Other Source: <span className="font-medium">{amlDetails?.aml?.other_source_details || '—'}</span></div>
+                      {(() => { const v = (amlDetails?.aml?.other_source_details || '').toString().trim(); return v ? (<div>Other Source: <span className="font-medium">{v}</span></div>) : null; })()}
                       <div className="md:col-span-2">
                         <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
                         {amlDetails?._resolved?.bank_statement_url ? (
                           <div>
-                            <a href={amlDetails._resolved.bank_statement_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: amlDetails._resolved.bank_statement_url, title: 'Bank Statement' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(amlDetails._resolved.bank_statement_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="aml-bank-statement" src={amlDetails._resolved.bank_statement_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="AML Bank Statement" src={amlDetails._resolved.bank_statement_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
+                            <div
+                              className="mt-2 cursor-pointer group"
+                              onClick={() => {
+                                const url = amlDetails._resolved.bank_statement_url;
+                                const isPdf = /\.pdf($|\?)/i.test(url);
+                                setViewer({ show: true, url, title: 'Bank Statement', type: isPdf ? 'pdf' : 'image' });
+                              }}
+                            >
+                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <FiFileText size={20} className="text-gray-500" />
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
+                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                                  </div>
+                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-gray-500">—</span>
@@ -597,471 +964,8 @@ useEffect(() => {
     );
   };
 
-  const KycAmlSection = () => {
-    const [kycList, setKycList] = useState([]);
-    const [loadingKyc, setLoadingKyc] = useState(false);
-    const [actionLoading, setActionLoading] = useState({});
-    const [showKycModal, setShowKycModal] = useState(false);
-    const [kycDetails, setKycDetails] = useState(null);
-    const [searchEmail, setSearchEmail] = useState("");
-    const [viewer, setViewer] = useState({ show: false, url: "", title: "" });
-    const [tab, setTab] = useState('kyc');
-    const [amlList, setAmlList] = useState([]);
-    const [amlDetails, setAmlDetails] = useState(null);
-    const [loadingAml, setLoadingAml] = useState(false);
-
-    const mapStatus = (s) => {
-      const v = (s || '').toString().toLowerCase();
-      if (v === 'verified' || v === 'approved') return 'approved';
-      if (v === 'submitted' || v === 'pending' || v === 'under review') return 'pending';
-      if (v === 'rejected') return 'rejected';
-      return 'pending';
-    };
-
-    const mapKycItem = (row) => {
-      const email = row?.email || row?.user_email || row?.user?.email || row?.kyc?.email || '';
-      const statusRaw = row?.kyc_status || row?.status || row?.kyc?.status || '';
-      return { ...row, _email: email, _status: mapStatus(statusRaw) };
-    };
-
-    const loadKyc = useCallback(async () => {
-      setLoadingKyc(true);
-      try {
-        const data = await AuthApiService.adminGetAllKyc();
-        const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-        const list = listRaw.map(mapKycItem);
-        const enriched = [];
-        for (const item of list) {
-          try {
-            if (item._email) {
-              const st = await AuthApiService.adminGetKycStatus(item._email);
-              const resolved = st?.kyc_status || st?.status;
-              if (resolved) enriched.push({ ...item, _status: mapStatus(resolved) }); else enriched.push(item);
-            } else {
-              enriched.push(item);
-            }
-          } catch { enriched.push(item); }
-        }
-        setKycList(enriched);
-      } catch (e) {
-        alert(e.message || "Failed to load KYC list");
-        setKycList([]);
-      } finally {
-        setLoadingKyc(false);
-      }
-    }, []);
-
-    const mapAmlItem = (row) => {
-      const email = row?.email || row?.user_email || row?.user?.email || row?.aml?.email || '';
-      const statusRaw = row?.aml_status || row?.status || row?.aml?.status || '';
-      return { ...row, _email: email, _status: mapStatus(statusRaw) };
-    };
-
-    const loadAml = useCallback(async () => {
-      setLoadingAml(true);
-      try {
-        const data = await AuthApiService.adminGetAllAml();
-        const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-        const list = listRaw.map(mapAmlItem);
-        const enriched = [];
-        for (const item of list) {
-          try {
-            if (item._email) {
-              const st = await AuthApiService.adminGetAmlStatus(item._email);
-              const resolved = st?.aml_status || st?.status;
-              if (resolved) enriched.push({ ...item, _status: mapStatus(resolved) }); else enriched.push(item);
-            } else { enriched.push(item); }
-          } catch { enriched.push(item); }
-        }
-        setAmlList(enriched);
-      } catch (e) {
-        alert(e.message || 'Failed to load AML list');
-        setAmlList([]);
-      } finally {
-        setLoadingAml(false);
-      }
-    }, []);
-
-    useEffect(() => {
-      if (tab === 'kyc') loadKyc(); else loadAml();
-    }, [tab, loadKyc, loadAml]);
-
-    const resolveFileUrl = (p) => {
-      if (!p) return '';
-      if (p.startsWith('http://') || p.startsWith('https://')) return p;
-      const base = (process.env.REACT_APP_BACKEND_URL || '').replace(/\/$/, '');
-      const clean = p.startsWith('/') ? p.slice(1) : p;
-      return `${base}/api/${clean}`;
-    };
-
-    const handleView = async (email) => {
-      try {
-        setActionLoading((p) => ({ ...p, view: true }));
-        if (tab === 'kyc') {
-          const d = await AuthApiService.getKycDetailsByEmail(email);
-          try {
-            const st = await AuthApiService.adminGetKycStatus(email);
-            if (st && (st.kyc_status || st.status)) {
-              d.kyc = { ...(d.kyc || {}), status: st.kyc_status || st.status };
-            }
-          } catch {}
-          const k = d?.kyc || d || {};
-          const b = k.bank_details || k.bankDetails || {};
-          const n = k.nominee_details || k.nomineeDetails || {};
-          const details = {
-            ...d,
-            kyc: {
-              ...k,
-              bank_details: b,
-              nominee_details: n,
-              passport_details: k.passport_details || k.passportDetails || {},
-            },
-            _resolved: {
-              bank_statement_url: resolveFileUrl(b.bank_statement_path || k.bank_statement_path || k.bank_statement_url),
-              passport_url: resolveFileUrl((k.passport_details && (k.passport_details.passport_path || k.passport_details.passport_url)) || k.passport_path || k.passport_url),
-              nominee_id_url: resolveFileUrl(n.nominee_id_path || n.nominee_id_doc_path || n.nominee_document_path),
-            },
-          };
-          setKycDetails(details);
-        } else {
-          const d = await AuthApiService.adminGetAmlDetailsByEmail(email);
-          try {
-            const st = await AuthApiService.adminGetAmlStatus(email);
-            if (st && (st.aml_status || st.status)) {
-              d.aml = { ...(d.aml || {}), status: st.aml_status || st.status };
-            }
-          } catch {}
-          // Support multiple possible response shapes and key styles
-          const raw = (d && (d.data || d.result || d.payload)) || d || {};
-          const a = raw.aml || raw.AML || raw;
-          const normalized = {
-            email: a.email || raw.email || '',
-            status: a.status || raw.status,
-            source_of_funds: a.source_of_funds || a.sourceOfFunds || '',
-            other_source_details: a.other_source_details || a.otherSourceDetails || '',
-            annual_income: a.annual_income || a.annualIncome || '',
-            net_worth: a.net_worth || a.netWorth || '',
-            bank_statement_url: a.bank_statement_url || a.bankStatementUrl || a.bank_statement || a.bankStatement || a.bank_statement_path || a.bankStatementPath || '',
-          };
-          const details = {
-            ...d,
-            aml: normalized,
-            _resolved: {
-              bank_statement_url: resolveFileUrl(normalized.bank_statement_url),
-            },
-          };
-          setAmlDetails(details);
-        }
-        setShowKycModal(true);
-      } catch (e) {
-        alert(e.message || (tab === 'kyc' ? 'Failed to fetch KYC details' : 'Failed to fetch AML details'));
-      } finally {
-        setActionLoading((p) => ({ ...p, view: false }));
-      }
-    };
-
-    const updateStatus = async (email, status) => {
-      try {
-        setActionLoading((p) => ({ ...p, [email]: true }));
-        if (tab === 'kyc') {
-          await AuthApiService.adminUpdateKycApproval({ email, status });
-        } else {
-          await AuthApiService.adminUpdateAmlApproval({ email, status });
-        }
-        // confirm latest status from server
-        try {
-          if (tab === 'kyc') {
-            const st = await AuthApiService.adminGetKycStatus(email);
-            const resolved = st?.kyc_status || st?.status || status;
-            if (kycDetails && (kycDetails.kyc?.email === email || kycDetails.email === email)) setKycDetails((prev) => ({ ...prev, kyc: { ...(prev.kyc || {}), status: resolved } }));
-            setKycList((prev) => prev.map((r) => r._email === email ? { ...r, _status: mapStatus(resolved) } : r));
-          } else {
-            const st = await AuthApiService.adminGetAmlStatus(email);
-            const resolved = st?.aml_status || st?.status || status;
-            if (amlDetails && (amlDetails.aml?.email === email || amlDetails.email === email)) setAmlDetails((prev) => ({ ...prev, aml: { ...(prev.aml || {}), status: resolved } }));
-            setAmlList((prev) => prev.map((r) => r._email === email ? { ...r, _status: mapStatus(resolved) } : r));
-          }
-        } catch (_) {}
-        if (tab === 'kyc') await loadKyc(); else await loadAml();
-        alert(`${tab.toUpperCase()} ${status}`);
-      } catch (e) {
-        alert(e.message || "Failed to update KYC");
-      } finally {
-        setActionLoading((p) => ({ ...p, [email]: false }));
-      }
-    };
-
-    const filtered = kycList.filter((k) =>
-      !searchEmail ? true : String(k?._email || "").toLowerCase().includes(searchEmail.toLowerCase())
-    );
-
-    const getEmail = (k) => k?._email || k?.email || k?.user_email || k?.user?.email || "";
-    const getStatus = (k) => k?._status || mapStatus(k?.status || k?.kyc_status || k?.kyc?.status);
-
-    return (
-      <div className="space-y-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-              <FiFileText className="mr-3 text-yellow-600" /> KYC & AML
-            </h2>
-            <div className="flex gap-2">
-              <input
-                value={searchEmail}
-                onChange={(e) => setSearchEmail(e.target.value)}
-                placeholder="Search email"
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
-              />
-              <button onClick={tab === 'kyc' ? loadKyc : loadAml} className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm">
-                Refresh
-              </button>
-            </div>
-          </div>
-
-          <div className="mb-4 flex gap-2">
-            <button onClick={() => setTab('kyc')} className={`px-3 py-1 rounded-lg text-sm ${tab==='kyc'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>KYC</button>
-            <button onClick={() => setTab('aml')} className={`px-3 py-1 rounded-lg text-sm ${tab==='aml'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>AML</button>
-          </div>
-
-          {(tab==='kyc' ? loadingKyc : loadingAml) ? (
-            <div className="text-center py-12">
-              <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading {tab.toUpperCase()}...</p>
-            </div>
-          ) : (tab==='kyc' ? filtered : amlList.filter((k)=>!searchEmail?true:String(k?._email||"").toLowerCase().includes(searchEmail.toLowerCase()))).length === 0 ? (
-            <div className="text-center py-12">
-              <FiSearch className="mx-auto text-gray-400 text-5xl mb-4" />
-              <p className="text-gray-600">No {tab.toUpperCase()} records found</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full table-auto">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {(tab==='kyc' ? filtered : amlList.filter((k)=>!searchEmail?true:String(k?._email||"").toLowerCase().includes(searchEmail.toLowerCase()))).map((row, idx) => {
-                    const email = getEmail(row);
-                    const status = getStatus(row);
-                    return (
-                      <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{email}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            status === 'approved' ? 'bg-green-100 text-green-800' : status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
-                          }`}>{status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending'}</span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex gap-2">
-                            <button onClick={() => handleView(email)} className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1" disabled={!!actionLoading.view}>
-                              <FiEye /> View
-                            </button>
-                            <button onClick={() => updateStatus(email, 'approved')} disabled={!!actionLoading[email]} className="text-green-700 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1 rounded-lg transition-colors">
-                              Approve
-                            </button>
-                            <button onClick={() => updateStatus(email, 'rejected')} disabled={!!actionLoading[email]} className="text-red-700 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
-                              Reject
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-        {viewer.show && (
-          <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between px-4 py-3 border-b">
-                <div className="font-semibold text-gray-800 text-sm">{viewer.title}</div>
-                <button onClick={() => setViewer({ show: false, url: "", title: "" })} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
-              </div>
-              <div className="flex-1 overflow-auto">
-                {/\.pdf($|\?)/i.test(viewer.url) ? (
-                  <iframe title="doc" src={viewer.url} className="w-full h-[80vh]" />
-                ) : (
-                  <div className="p-4 flex items-center justify-center bg-gray-50">
-                    <img alt="Document" src={viewer.url} className="max-h-[75vh] w-auto rounded border" />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-        </div>
-
-        {showKycModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-gray-800">{tab==='kyc' ? 'KYC Details' : 'AML Details'}</h3>
-                <button onClick={() => { setShowKycModal(false); setKycDetails(null); }} className="text-gray-500 hover:text-gray-700"><FiX size={22} /></button>
-              </div>
-              {tab==='kyc' ? (kycDetails ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-gray-600">Email</div>
-                      <div className="font-medium text-gray-900">{kycDetails?.kyc?.email || kycDetails?.email || ''}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Status</div>
-                      {(() => {
-                        const st = mapStatus(kycDetails?.kyc?.status || kycDetails?.status);
-                        const cls = st === 'approved' ? 'bg-green-100 text-green-800' : st === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800';
-                        return <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}>{st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}</span>;
-                      })()}
-                    </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Bank Details</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Account Name: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_account_name || '—'}</span></div>
-                      <div>Account No: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_account_number || '—'}</span></div>
-                      <div>Bank: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_name || '—'}</span></div>
-                      <div>IBAN: <span className="font-medium">{kycDetails?.kyc?.bank_details?.iban_number || '—'}</span></div>
-                      <div>SWIFT: <span className="font-medium">{kycDetails?.kyc?.bank_details?.swift_code || '—'}</span></div>
-                      <div>IFSC: <span className="font-medium">{kycDetails?.kyc?.bank_details?.ifsc_code || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
-                        {kycDetails?._resolved?.bank_statement_url ? (
-                          <div>
-                            <a href={kycDetails._resolved.bank_statement_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.bank_statement_url, title: 'Bank Statement' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.bank_statement_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="bank-statement" src={kycDetails._resolved.bank_statement_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Bank Statement" src={kycDetails._resolved.bank_statement_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Nominee Details</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Name: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_name || '—'}</span></div>
-                      <div>Email: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_email || '—'}</span></div>
-                      <div>Mobile: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_mobile || '—'}</span></div>
-                      <div>Address: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_address || '—'}</span></div>
-                      <div>DOB: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_dob || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Nominee ID</div>
-                        {kycDetails?._resolved?.nominee_id_url ? (
-                          <div>
-                            <a href={kycDetails._resolved.nominee_id_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.nominee_id_url, title: 'Nominee ID' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.nominee_id_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="nominee-id" src={kycDetails._resolved.nominee_id_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Nominee ID" src={kycDetails._resolved.nominee_id_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Passport</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Number: <span className="font-medium">{kycDetails?.kyc?.passport_details?.passport_number || kycDetails?.kyc?.passport_number || '—'}</span></div>
-                      <div>Expiry: <span className="font-medium">{kycDetails?.kyc?.passport_details?.passport_expiry || kycDetails?.kyc?.passport_expiry || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Document</div>
-                        {kycDetails?._resolved?.passport_url ? (
-                          <div>
-                            <a href={kycDetails._resolved.passport_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: kycDetails._resolved.passport_url, title: 'Passport' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(kycDetails._resolved.passport_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="passport" src={kycDetails._resolved.passport_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="Passport" src={kycDetails._resolved.passport_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-2">
-                    <button onClick={() => updateStatus(kycDetails?.kyc?.email || kycDetails?.email, 'approved')} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">Approve</button>
-                    <button onClick={() => updateStatus(kycDetails?.kyc?.email || kycDetails?.email, 'rejected')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-8 text-gray-600">No details</div>
-              )) : (amlDetails ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-gray-600">Email</div>
-                      <div className="font-medium text-gray-900">{amlDetails?.aml?.email || amlDetails?.email || ''}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Status</div>
-                      {(() => {
-                        const st = mapStatus(amlDetails?.aml?.status || amlDetails?.status);
-                        const cls = st === 'approved' ? 'bg-green-100 text-green-800' : st === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800';
-                        return <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}>{st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}</span>;
-                      })()}
-                    </div>
-                  </div>
-
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Financials</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Annual Income: <span className="font-medium">{amlDetails?.aml?.annual_income || '—'}</span></div>
-                      <div>Net Worth: <span className="font-medium">{amlDetails?.aml?.net_worth || '—'}</span></div>
-                      <div>Source of Funds: <span className="font-medium">{amlDetails?.aml?.source_of_funds || '—'}</span></div>
-                      <div>Other Source: <span className="font-medium">{amlDetails?.aml?.other_source_details || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
-                        {amlDetails?._resolved?.bank_statement_url ? (
-                          <div>
-                            <a href={amlDetails._resolved.bank_statement_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">Open in new tab</a>
-                            <button onClick={() => setViewer({ show: true, url: amlDetails._resolved.bank_statement_url, title: 'Bank Statement' })} className="ml-3 text-sm text-gray-700 underline">Preview</button>
-                            {/\.pdf($|\?)/i.test(amlDetails._resolved.bank_statement_url) ? (
-                              <div className="mt-2 border rounded overflow-hidden"><iframe title="aml-bank-statement" src={amlDetails._resolved.bank_statement_url} className="w-full h-96" /></div>
-                            ) : (
-                              <div className="mt-2"><img alt="AML Bank Statement" src={amlDetails._resolved.bank_statement_url} className="max-h-96 w-auto rounded border" /></div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-2">
-                    <button onClick={() => updateStatus(amlDetails?.aml?.email || amlDetails?.email, 'approved')} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">Approve</button>
-                    <button onClick={() => updateStatus(amlDetails?.aml?.email || amlDetails?.email, 'rejected')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-8 text-gray-600">No details</div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
+  
+  
   // Logout function
 
   const handleLogout = async () => {
@@ -2692,11 +2596,11 @@ const ProjectsManagement = () => {
                 <span className="flex-1 text-left font-medium text-sm">
                   {item.label}
                 </span>
-                {item.badge && (
+                {(item.id === 'kyc-aml' ? (pendingKyc + pendingAml) : item.badge) ? (
                   <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
-                    {item.badge}
+                    {item.id === 'kyc-aml' ? (pendingKyc + pendingAml) : item.badge}
                   </span>
-                )}
+                ) : null}
               </button>
             ))}
           </nav>
