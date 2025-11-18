@@ -5071,6 +5071,81 @@ async uploadGalleryPhotos(galleryData) {
 }
 
 
+// ✅ GALLERY VIEW ENDPOINT
+
+/**
+ * Get all event photos grouped by Season and Episode (Public endpoint)
+ * GET /api/admin/gallery/view
+ */
+async getGalleryPhotos() {
+  try {
+    console.log("🖼️ Fetching gallery photos...");
+
+    const normalizedEndpoint = "/admin/gallery/view";
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log("🔗 Gallery Request URL:", fullUrl);
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-API-KEY": API_KEY,
+      // This is a public endpoint, so no authentication needed
+    };
+
+    const response = await fetch(fullUrl, {
+      method: "GET",
+      headers: headers,
+      credentials: "include",
+    });
+
+    console.log("📡 Gallery Response Status:", response.status, response.statusText);
+
+    const responseText = await response.text();
+    console.log("📦 Raw Gallery Response:", responseText);
+
+    let responseData;
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn("⚠️ Gallery response is not JSON, using raw text");
+      responseData = { message: responseText, raw: responseText };
+    }
+
+    console.log("📊 Parsed Gallery Response:", responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        responseData.error ||
+        `Gallery request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || "Gallery request failed");
+    }
+
+    console.log("✅ Gallery photos fetched successfully");
+    return responseData;
+  } catch (error) {
+    console.error("❌ Failed to fetch gallery photos:", error);
+
+    // Provide user-friendly error messages
+    if (
+      error.message.includes("NetworkError") ||
+      error.message.includes("Failed to fetch")
+    ) {
+      throw new Error(
+        "Network connection failed. Please check your internet connection."
+      );
+    } else {
+      throw new Error(
+        error.message || "Failed to load gallery photos. Please try again."
+      );
+    }
+  }
+}
+
 
 
 

@@ -1,5 +1,5 @@
 import AuthApiService from "../api/AuthApiService";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   FiHome,
   FiUsers,
@@ -26,6 +26,7 @@ import {
   FiActivity,
   FiLogOut,
   FiDollarSign,
+  FiUpload
 } from "react-icons/fi";
 import AedIcon from "../components/AedIcon";
 import { useNavigate } from "react-router-dom";
@@ -1789,6 +1790,272 @@ const ProjectsManagement = () => {
   );
 };
 
+const GalleryManagement = () => {
+  const [uploading, setUploading] = useState(false);
+  const [galleryData, setGalleryData] = useState({
+    season: "",
+    episode: "",
+    event_name: "",
+    images: [] // This will store file objects
+  });
+
+  const handleInputChange = (field, value) => {
+    setGalleryData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleImageSelect = (event, index) => {
+    const file = event.target.files[0]; // Get only the first file
+    
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      alert("Please select only image files (JPEG, PNG, GIF, WebP)");
+      event.target.value = ""; // Reset input
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Please select files smaller than 5MB");
+      event.target.value = ""; // Reset input
+      return;
+    }
+
+    setGalleryData(prev => {
+      const newImages = [...prev.images];
+      newImages[index] = file; // Replace the file at specific index
+      return {
+        ...prev,
+        images: newImages
+      };
+    });
+  };
+
+  const addImageField = () => {
+    if (galleryData.images.length >= 5) {
+      alert("Maximum 5 images allowed");
+      return;
+    }
+    
+    setGalleryData(prev => ({
+      ...prev,
+      images: [...prev.images, null] // Add empty slot for new file
+    }));
+  };
+
+  const removeImageField = (index) => {
+    setGalleryData(prev => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index)
+    }));
+  };
+  const handleUpload = async () => {
+    // Validation
+    if (!galleryData.season.trim()) {
+      alert("Please enter season");
+      return;
+    }
+    if (!galleryData.episode.trim()) {
+      alert("Please enter episode");
+      return;
+    }
+    if (!galleryData.event_name.trim()) {
+      alert("Please enter event name");
+      return;
+    }
+    
+    // Filter out null values and check if we have at least one image
+    const validImages = galleryData.images.filter(img => img !== null);
+    if (validImages.length === 0) {
+      alert("Please select at least one image");
+      return;
+    }
+  
+    try {
+      setUploading(true);
+      
+      // ✅ FIX: Create the data object exactly as your API expects
+      const uploadData = {
+        season: galleryData.season,
+        episode: galleryData.episode,
+        event_name: galleryData.event_name,
+        images: validImages // This should be an array of File objects
+      };
+  
+      console.log("📤 Sending to API:", {
+        season: uploadData.season,
+        episode: uploadData.episode,
+        event_name: uploadData.event_name,
+        images_count: uploadData.images.length,
+        images: uploadData.images.map(img => ({
+          name: img.name,
+          size: img.size,
+          type: img.type,
+          isFile: img instanceof File
+        }))
+      });
+  
+      // ✅ FIX: Call the API with the object directly
+      // The API method will handle FormData creation internally
+      const response = await AuthApiService.uploadGalleryPhotos(uploadData);
+      
+      if (response.status === true) {
+        alert("Gallery photos uploaded successfully!");
+        // Reset form
+        setGalleryData({
+          season: "",
+          episode: "",
+          event_name: "",
+          images: []
+        });
+      } else {
+        alert(response.message || "Upload failed");
+      }
+    } catch (error) {
+      console.error("Upload failed:", error);
+      alert("Upload failed: " + (error.message || "Please try again"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <FiImage className="mr-3 text-yellow-600" />
+              Gallery Management
+            </h2>
+            <p className="text-gray-600 mt-2">
+              Upload event photos by season and episode (Max 5 images per upload)
+              
+            </p>
+          </div>
+        </div>
+
+        {/* Upload Form */}
+        <div className="bg-gray-50 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">Upload New Photos</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Season *
+              </label>
+              <input
+                type="text"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                placeholder="e.g., Season 1, Winter 2024"
+                value={galleryData.season}
+                onChange={(e) => handleInputChange("season", e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Episode *
+              </label>
+              <input
+                type="text"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                placeholder="e.g., Episode 1, Launch Event"
+                value={galleryData.episode}
+                onChange={(e) => handleInputChange("episode", e.target.value)}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Event Name *
+              </label>
+              <input
+                type="text"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                placeholder="e.g., Product Launch, Investor Meet"
+                value={galleryData.event_name}
+                onChange={(e) => handleInputChange("event_name", e.target.value)}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Images * (Max 5 images)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">image files (JPEG, PNG, GIF, WebP) size upto 5MB
+              </label>
+              
+              {/* Dynamic File Inputs */}
+              <div className="space-y-3">
+                {galleryData.images.map((file, index) => (
+                  <div key={index} className="flex items-center gap-3">
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.gif,.webp"
+                      className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 cursor-pointer"
+                      onChange={(e) => handleImageSelect(e, index)}
+                      onClick={(e) => {
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImageField(index)}
+                      className="p-3 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Remove this image"
+                    >
+                      <FiX size={20} />
+                    </button>
+                  </div>
+                ))}
+                
+                {/* Add More Button - Only show if less than 5 images */}
+                {galleryData.images.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={addImageField}
+                    className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-yellow-500 hover:bg-yellow-50 transition-colors flex items-center justify-center gap-2 text-gray-600 hover:text-yellow-700"
+                  >
+                    <FiPlus size={20} />
+                    Add Image Field
+                  </button>
+                )}
+                
+                {/* Image Count Info */}
+                <p className="text-sm text-gray-500 text-center">
+                  {galleryData.images.filter(img => img !== null).length} / 5 images selected
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={handleUpload}
+            disabled={uploading || galleryData.images.filter(img => img !== null).length === 0}
+            className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center w-full"
+          >
+            {uploading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                Uploading...
+              </>
+            ) : (
+              <>
+                <FiUpload className="mr-2" />
+                Upload Photos ({galleryData.images.filter(img => img !== null).length})
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
   // Dashboard Component
   const Dashboard = () => {
     return (
@@ -2251,7 +2518,8 @@ const ProjectsManagement = () => {
           {activeSection === "users" && <UsersManagement />}
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
-          {!["dashboard", "users", "projects"].includes(activeSection) && (
+          {activeSection === "gallery" && <GalleryManagement />} 
+          {!["dashboard", "users", "projects","gallery"].includes(activeSection) && (
             <DefaultSection />
           )}
         </main>
