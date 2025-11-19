@@ -1250,7 +1250,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
 
 
 
-              <div>
+              {/* <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Share Value Type
                 </label>
@@ -1268,7 +1268,7 @@ function CreateProjectModal({ onClose, onProjectCreated }) {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
               {/* NEW: Share Value of the Company Section */}
               <div className="col-span-1 md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-3">
