@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
 
@@ -2497,6 +2497,8 @@ const InvestorDashboard = () => {
         kycData.nomineeIdDoc,
       ];
 
+
+
       if (requiredFields.some((field) => !field)) {
         throw new Error(
           "Please fill all required fields and upload all required documents."
@@ -2801,6 +2803,30 @@ const InvestorDashboard = () => {
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
+  // Rejection handling (KYC or AML) - top-level
+  const kycRaw = (investor.kycStatus || "").toString().toLowerCase();
+  const amlRaw = (amlServerStatus || "").toString().toLowerCase();
+  const isRejected = kycRaw === "rejected" || amlRaw === "rejected";
+  const restrictedTabsSet = useMemo(
+    () =>
+      new Set([
+        "overview",
+        "projects",
+        "investments",
+        "meetings",
+        "founder-messages",
+        "documents",
+      ]),
+    []
+  );
+
+  useEffect(() => {
+    if (isRejected && restrictedTabsSet.has(activeTab)) {
+      setActiveTab("kyc");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRejected, activeTab]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -2899,7 +2925,11 @@ const InvestorDashboard = () => {
                   <button
                     key={item.id}
                     onClick={() => {
-                      setActiveTab(item.id);
+                      if (isRejected && restrictedTabsSet.has(item.id)) {
+                        setActiveTab("kyc");
+                      } else {
+                        setActiveTab(item.id);
+                      }
                       setMobileMenuOpen(false);
                     }}
                     className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${
@@ -2959,6 +2989,31 @@ const InvestorDashboard = () => {
                 <p className="text-gray-600">Welcome back, {investor.name}</p>
               </div>
             </div>
+
+            {isRejected && (
+              <div className="mb-6 p-5 bg-gradient-to-r from-red-50 to-rose-50 border-2 border-red-300 rounded-xl flex flex-col sm:flex-row sm:items-center gap-3 animate-slide-down">
+                <div className="flex items-center gap-3">
+                  <X className="text-red-600 flex-shrink-0" size={20} />
+                  <p className="text-red-800 font-medium">
+                    Your invested amount will be refunded to the same card/payment method you used within 5 to 7 working days. If you don't receive it within that time, please contact support.
+                  </p>
+                </div>
+                <div className="sm:ml-auto flex gap-2">
+                  <Link
+                    to="/support"
+                    className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold transition-colors"
+                  >
+                    Contact Support
+                  </Link>
+                  <button
+                    onClick={() => setActiveTab(kycRaw === 'rejected' ? 'kyc' : 'aml')}
+                    className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-semibold transition-colors"
+                  >
+                    Review {kycRaw === 'rejected' ? 'KYC' : 'AML'}
+                  </button>
+                </div>
+              </div>
+            )}
             {activeTab === "profile" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -6515,6 +6570,10 @@ const InvestorDashboard = () => {
                           <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
                             Bank Account Details
                           </h4>
+                          <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
+                            <p className="text-green-800 text-sm font-medium">Your profits will come in this bank.</p>
+                          </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm text-gray-600 mb-2">
@@ -6630,6 +6689,10 @@ const InvestorDashboard = () => {
                           <h4 className="text-lg font-semibold mb-4 text-gray-800 border-b pb-2">
                             Nominee Details
                           </h4>
+                          <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
+                            <p className="text-green-800 text-sm font-medium">If anything happens to you , the money goes to your nominee(the person you choose).</p>
+                          </div>
                           <div className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
