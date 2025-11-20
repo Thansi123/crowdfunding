@@ -575,12 +575,12 @@ function Leadership() {
                   </div>
                   {/* Modal Footer - Always visible at bottom */}
                   <div className="bg-gray-100 p-4 flex justify-end border-t border-gray-300 flex-shrink-0">
-                    <button
+                    {/* <button
                       onClick={() => setExpandedSeason(null)}
                       className="bg-yellow-600 hover:bg-yellow-700 text-white px-8 py-3 rounded-lg font-semibold transition duration-300 shadow-md hover:shadow-lg"
                     >
                       Close Gallery
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               </div>

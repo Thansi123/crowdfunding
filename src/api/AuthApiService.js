@@ -8,6 +8,72 @@ class AuthApiService {
     this.baseURL = API_BASE_URL // ✅ ALWAYS USE BACKEND
   }
 
+
+  /**
+ * Global HTML error handler - strips HTML and returns clean error messages
+ */
+handleHtmlError(responseText, statusCode) {
+  if (typeof responseText !== 'string') {
+    return `Server error: ${statusCode}`;
+  }
+  
+  const htmlIndicators = [
+    '<!doctype html>',
+    '<html',
+    '<head>',
+    '<body>',
+    'Internal Server Error'
+  ];
+  
+  const lowerText = responseText.toLowerCase();
+  const isHtmlError = htmlIndicators.some(indicator => lowerText.includes(indicator.toLowerCase()));
+  
+  if (isHtmlError) {
+    // Return clean error message without HTML
+    return `500 Internal Server Error`;
+  }
+  
+  return null; // Not an HTML error
+}
+
+/**
+ * Extract clean error message from potentially HTML response
+ */
+getCleanErrorMessage(error, responseText = '', statusCode = 500) {
+  // First check if it's an HTML error
+  const htmlError = this.handleHtmlError(responseText, statusCode);
+  if (htmlError) {
+    return htmlError;
+  }
+  
+  // If not HTML, use the original error message but clean it up
+  let errorMessage = error.message || error.toString();
+  
+  // Remove any HTML tags from error message
+  errorMessage = errorMessage.replace(/<[^>]*>/g, '');
+  
+  // Remove common HTML error page text
+  const htmlPatterns = [
+    /<!doctype html>.*?Internal Server Error.*?/gis,
+    /<html.*?<\/html>/gis,
+    /<head>.*?<\/head>/gis,
+    /<body>.*?<\/body>/gis,
+    /500 Internal Server Error/gi
+  ];
+  
+  htmlPatterns.forEach(pattern => {
+    errorMessage = errorMessage.replace(pattern, '');
+  });
+  
+  // If we stripped everything, return generic error
+  errorMessage = errorMessage.trim();
+  if (!errorMessage) {
+    return `500 Internal Server Error`;
+  }
+  
+  return errorMessage;
+}
+
   async adminGetAllAml() {
     try {
       const endpoint = '/admin/aml';
@@ -338,6 +404,10 @@ async adminGetInvestors() {
 
       // Get response text first
       const responseText = await response.text();
+      if (!response.ok) {
+        const cleanError = this.handleHtmlError(responseText, response.status);
+        if (cleanError) throw new Error(cleanError);
+      }
 
       let responseData;
       try {
@@ -428,6 +498,12 @@ async adminGetInvestors() {
       console.log("📡 Response Status:", response.status, response.statusText);
 
       const responseText = await response.text();
+
+      if (!response.ok) {
+        const cleanError = this.handleHtmlError(responseText, response.status);
+        if (cleanError) throw new Error(cleanError);
+      }
+      
       console.log("📦 Raw Response:", responseText);
 
       let responseData;

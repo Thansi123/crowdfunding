@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import AuthApiService from "../api/AuthApiService";
 import CreateProjectModal from "./CreateProjectModal";
-import EditProjectModal from "./EditProjectModal";
+// import EditProjectModal from "./EditProjectModal";
 import FounderInvestorChat from "../components/FounderChat";
 import { MessageSquare } from "lucide-react";
 import AedIcon from "../components/AedIcon";
@@ -349,6 +349,7 @@ function FounderDashboard() {
                   {stats.totalFunding.toLocaleString()}
                 </p>
                 <p className="text-xs text-yellow-500 flex items-center mt-1">
+
                   +<AedIcon className="w-3 h-3 mx-1" /> 12.5K raised
                 </p>
               </div>
@@ -494,15 +495,14 @@ function FounderDashboard() {
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-gray-500">Status</span>
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            project.status === "active"
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${project.status === "active"
                               ? "bg-green-100 text-green-800"
                               : project.status === "draft"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : project.status === "completed"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-gray-100 text-gray-800"
-                          }`}
+                                ? "bg-yellow-100 text-yellow-800"
+                                : project.status === "completed"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-gray-100 text-gray-800"
+                            }`}
                         >
                           {project.status?.charAt(0).toUpperCase() +
                             project.status?.slice(1) || "Draft"}
@@ -537,25 +537,7 @@ function FounderDashboard() {
                     {/* UPDATED: Project card actions with delete button */}
                     <div className="flex justify-between items-center pt-4 border-t border-gray-200">
                       <div className="flex space-x-2">
-                        <button
-                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-300 group/view"
-                          onClick={(e) => handleViewProject(project, e)}
-                        >
-                          <Eye
-                            size={16}
-                            className="group-hover/view:scale-110"
-                          />
-                        </button>
-                        <button
-                          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-300 group/edit"
-                          onClick={(e) => handleEditProject(project, e)}
-                        >
-                          <Edit3
-                            size={16}
-                            className="group-hover/edit:scale-110"
-                          />
-                        </button>
-                        <button
+                      <button
                           className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-300 group/delete"
                           onClick={(e) => handleDeleteProject(project, e)}
                         >
@@ -564,6 +546,25 @@ function FounderDashboard() {
                             className="group-hover/delete:scale-110"
                           />
                         </button>
+                        <button
+                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-300 group/view"
+                          onClick={(e) => handleViewProject(project, e)}
+                        >
+                          {/* <Eye
+                            size={16}
+                            className="group-hover/view:scale-110"
+                          /> */}
+                        </button>
+                        <button
+                          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-300 group/edit"
+                          onClick={(e) => handleEditProject(project, e)}
+                        >
+                          {/* <Edit3
+                            size={16}
+                            className="group-hover/edit:scale-110"
+                          /> */}
+                        </button>
+                       
                       </div>
                       <button
                         className="flex items-center space-x-1 text-yellow-600 hover:text-yellow-700 font-medium text-sm group/action"
@@ -595,14 +596,14 @@ function FounderDashboard() {
         />
       )}
 
-      {/* Edit Project Modal */}
+      {/* Edit Project Modal
       {showEditModal && selectedProject && (
         <EditProjectModal
           project={selectedProject}
           onClose={() => setShowEditModal(false)}
           onProjectUpdated={handleProjectUpdated}
         />
-      )}
+      )} */}
 
       {/* ADDED: Delete Confirmation Modal */}
       {showDeleteModal && projectToDelete && (
@@ -685,19 +686,18 @@ function FounderDashboard() {
               {/* Status Badge */}
               <div className="absolute -bottom-3 left-6">
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold shadow-lg ${
-                    selectedProject.status === "active"
+                  className={`px-3 py-1 rounded-full text-xs font-semibold shadow-lg ${selectedProject.status === "active"
                       ? "bg-green-500 text-white"
                       : selectedProject.status === "draft"
-                      ? "bg-yellow-500 text-white"
-                      : selectedProject.status === "completed"
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-500 text-white"
-                  }`}
+                        ? "bg-yellow-500 text-white"
+                        : selectedProject.status === "completed"
+                          ? "bg-blue-500 text-white"
+                          : "bg-gray-500 text-white"
+                    }`}
                 >
                   {selectedProject.status
                     ? selectedProject.status.charAt(0).toUpperCase() +
-                      selectedProject.status.slice(1)
+                    selectedProject.status.slice(1)
                     : "Draft"}
                 </span>
               </div>
@@ -799,12 +799,12 @@ function FounderDashboard() {
                       <p className="text-sm font-bold text-gray-900">
                         {selectedProject.created_at
                           ? new Date(
-                              selectedProject.created_at
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })
+                            selectedProject.created_at
+                          ).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })
                           : "Not specified"}
                       </p>
                       <p className="text-xs text-purple-700">
@@ -822,7 +822,7 @@ function FounderDashboard() {
                       Quick Actions
                     </h3>
                     <div className="space-y-2">
-                      <button
+                      {/* <button
                         onClick={() => {
                           setShowProjectDetails(false);
                           setTimeout(
@@ -834,7 +834,7 @@ function FounderDashboard() {
                       >
                         <Edit3 size={14} />
                         <span>Edit Project</span>
-                      </button>
+                      </button> */}
                       <button
                         onClick={() => handleViewProject(selectedProject)}
                         className="w-full flex items-center justify-center space-x-2 bg-blue-500 text-white py-2 px-3 rounded-lg font-semibold hover:bg-blue-600 transition-all duration-300 transform hover:scale-105 text-sm"
@@ -869,61 +869,92 @@ function FounderDashboard() {
                   </div>
 
                   {/* Project Details Card */}
-                  <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
-                    <h3 className="font-semibold text-gray-900 mb-3 text-sm">
-                      Project Details
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-600 flex items-center">
-                          <Tag size={12} className="mr-1" />
-                          Category
-                        </span>
-                        <span className="text-xs font-medium text-gray-900 bg-gray-100 px-2 py-1 rounded">
-                          {selectedProject.category ||
-                            selectedProject.subCategory ||
-                            "Not specified"}
-                        </span>
-                      </div>
+                {/* Project Details Card */}
+<div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
+  <h3 className="font-semibold text-gray-900 mb-3 text-sm">
+    Project Details
+  </h3>
+  <div className="space-y-3">
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-gray-600 flex items-center">
+        <Tag size={12} className="mr-1" />
+        Category
+      </span>
+      <span className="text-xs font-medium text-gray-900 bg-gray-100 px-2 py-1 rounded">
+        {selectedProject.category ||
+          selectedProject.subCategory ||
+          "Not specified"}
+      </span>
+    </div>
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-600 flex items-center">
-                          <AedIcon size={12} className="mr-1" />
-                          Share Value
-                        </span>
-                        <span className="text-xs font-medium text-gray-900">
-                          {selectedProject.share_value ? (
-                            <>
-                              <AedIcon className="w-3 h-3 mr-1" />
-                              {selectedProject.share_value}
-                            </>
-                          ) : (
-                            "Not set"
-                          )}
-                        </span>
-                      </div>
+    {/* FIXED: Share Value Section */}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-gray-600 flex items-center">
+          <AedIcon size={12} className="mr-1" />
+          Current Share Value
+        </span>
+        <span className="text-xs font-medium text-gray-900 flex items-center">
+          {selectedProject.share_value?.current ? (
+            <>
+              <AedIcon className="w-3 h-3 mr-1" />
+              {selectedProject.share_value.current}
+            </>
+          ) : (
+            "Not set"
+          )}
+        </span>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-gray-600">After 1 Year</span>
+        <span className="text-xs font-medium text-gray-900 flex items-center">
+          {selectedProject.share_value?.current_after_1_year ? (
+            <>
+              <AedIcon className="w-3 h-3 mr-1" />
+              {selectedProject.share_value.current_after_1_year}
+            </>
+          ) : (
+            "Not set"
+          )}
+        </span>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-gray-600">After 5 Years</span>
+        <span className="text-xs font-medium text-gray-900 flex items-center">
+          {selectedProject.share_value?.current_after_5_years ? (
+            <>
+              <AedIcon className="w-3 h-3 mr-1" />
+              {selectedProject.share_value.current_after_5_years}
+            </>
+          ) : (
+            "Not set"
+          )}
+        </span>
+      </div>
+    </div>
+    {/* END FIXED SECTION */}
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-600 flex items-center">
-                          <TrendingUp size={12} className="mr-1" />
-                          Profit Sharing
-                        </span>
-                        <span className="text-xs font-medium text-gray-900">
-                          {selectedProject.profit_sharing || "Not specified"}
-                        </span>
-                      </div>
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-gray-600 flex items-center">
+        <TrendingUp size={12} className="mr-1" />
+        Profit Sharing
+      </span>
+      <span className="text-xs font-medium text-gray-900">
+        {selectedProject.profit_sharing || "Not specified"}
+      </span>
+    </div>
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-600 flex items-center">
-                          <MapPin size={12} className="mr-1" />
-                          Location
-                        </span>
-                        <span className="text-xs font-medium text-gray-900">
-                          {selectedProject.location || "Not specified"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-gray-600 flex items-center">
+        <MapPin size={12} className="mr-1" />
+        Location
+      </span>
+      <span className="text-xs font-medium text-gray-900">
+        {selectedProject.location || "Not specified"}
+      </span>
+    </div>
+  </div>
+</div>
 
                   {/* Performance Metrics */}
                   <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
@@ -971,13 +1002,13 @@ function FounderDashboard() {
                 </span>
               </div>
               <div className="flex space-x-2">
-                <button
+                {/* <button
                   onClick={() => setShowProjectDetails(false)}
                   className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium rounded-lg transition-all duration-300 hover:bg-gray-100 text-sm"
                 >
                   Close
-                </button>
-                <button
+                </button> */}
+                {/* <button
                   onClick={() => {
                     setShowProjectDetails(false);
                     setTimeout(() => handleEditProject(selectedProject), 100);
@@ -985,7 +1016,7 @@ function FounderDashboard() {
                   className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-medium rounded-lg hover:from-yellow-600 hover:to-yellow-700 transition-all duration-300 transform hover:scale-105 text-sm"
                 >
                   Edit Project
-                </button>
+                </button> */}
               </div>
             </div>
           </div>
@@ -1051,6 +1082,7 @@ function FounderDashboard() {
         }
       `}</style>
     </div>
+    
   );
 }
 
