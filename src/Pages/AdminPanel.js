@@ -30,6 +30,7 @@ import {
 } from "react-icons/fi";
 import AedIcon from "../components/AedIcon";
 import { useNavigate } from "react-router-dom";
+import AdminChatDashboard from "../components/AdminChatDashboard";
 
 
 
@@ -65,6 +66,145 @@ const [platformSummary, setPlatformSummary] = useState({
   total_projects: 0,
   total_raised_amount: 0,
 });
+
+const [dashboardStats, setDashboardStats] = useState([
+  {
+    title: "No. of Founders",
+    value: "0",
+    subtitle: "Total registered",
+    icon: <FiUsers />,
+    color: "yellow",
+  },
+  {
+    title: "No. of Investors",
+    value: "0",
+    subtitle: "Total registered",
+    icon: <FiUsers />,
+    color: "yellow",
+  },
+  {
+    title: "Total Amount Raised",
+    value: "0",
+    subtitle: "Platform total",
+    icon: <AedIcon className="w-4 h-4" />,
+    color: "yellow",
+  },
+  {
+    title: "Total Projects",
+    value: "0",
+    subtitle: "Across all stages",
+    icon: <FiFolder />,
+    color: "yellow",
+  },
+]);
+
+const [projectStages, setProjectStages] = useState([
+  { stage: "Ideation", count: 0 },
+  { stage: "Pre-Seed", count: 0 },
+  { stage: "Seed", count: 0 },
+  { stage: "Series A", count: 0 },
+  { stage: "Series B", count: 0 },
+  { stage: "Series C", count: 0 },
+  { stage: "IPO", count: 0 },
+]);
+
+const [activeProjects, setActiveProjects] = useState([]);
+const [loadingDashboard, setLoadingDashboard] = useState(false);
+
+
+useEffect(() => {
+  const fetchDashboardData = async () => {
+    if (activeSection !== "dashboard") return;
+
+    setLoadingDashboard(true);
+    try {
+      // Fetch human counts
+      const humanCounts = await AuthApiService.getHumanCounts();
+      console.log("📊 Human Counts:", humanCounts);
+      
+      // Fetch stage counts
+      const stageCounts = await AuthApiService.getStageCounts();
+      console.log("📊 Stage Counts:", stageCounts);
+      
+      // Fetch all projects
+      const projectsData = await AuthApiService.getAllProjects();
+      console.log("📊 Projects Data:", projectsData);
+
+      // Update dashboard stats
+      if (humanCounts.status) {
+        setDashboardStats([
+          {
+            title: "No. of Founders",
+            value: humanCounts.founders?.toString() || "0",
+            subtitle: "Total registered",
+            icon: <FiUsers />,
+            color: "yellow",
+          },
+          {
+            title: "No. of Investors",
+            value: humanCounts.investors?.toString() || "0",
+            subtitle: "Total registered",
+            icon: <FiUsers />,
+            color: "yellow",
+          },
+          {
+            title: "Total Amount Raised",
+            value: humanCounts.amount_raised?.toString() || "0",
+            subtitle: "Platform total",
+            icon: <AedIcon className="w-4 h-4" />,
+            color: "yellow",
+          },
+          {
+            title: "Total Projects",
+            value: projectsData.count?.toString() || "0",
+            subtitle: "Across all stages",
+            icon: <FiFolder />,
+            color: "yellow",
+          },
+        ]);
+      }
+
+      // Update project stages
+      if (stageCounts.status && stageCounts.stages) {
+        setProjectStages([
+          { stage: "Ideation", count: stageCounts.stages.ideation || 0 },
+          { stage: "Pre-Seed", count: stageCounts.stages.pre_seed || 0 },
+          { stage: "Seed", count: stageCounts.stages.seed || 0 },
+          { stage: "Series A", count: stageCounts.stages.series_a || 0 },
+          { stage: "Series B", count: stageCounts.stages.series_b || 0 },
+          { stage: "Series C", count: stageCounts.stages.series_c || 0 },
+          { stage: "IPO", count: stageCounts.stages.ipo || 0 },
+        ]);
+      }
+
+      // Update active projects with status data
+      if (projectsData.status && projectsData.projects) {
+        const projectsWithStatus = await Promise.all(
+          projectsData.projects.map(async (project) => {
+            try {
+              const statusData = await AuthApiService.getProjectStatus(project.project_id);
+              return {
+                ...project,
+                status_data: statusData,
+              };
+            } catch (error) {
+              console.error(`Failed to fetch status for project ${project.project_id}:`, error);
+              return project;
+            }
+          })
+        );
+        setActiveProjects(projectsWithStatus);
+      }
+    } catch (error) {
+      console.error("Failed to fetch dashboard data:", error);
+      alert(error.message || "Failed to load dashboard data");
+    } finally {
+      setLoadingDashboard(false);
+    }
+  };
+
+  fetchDashboardData();
+}, [activeSection]);
 
 
   useEffect(() => {
@@ -1119,7 +1259,7 @@ const handleMaxAmountChange = useCallback((e) => {
       label: "Investments",
       icon: <AedIcon className="w-4 h-4" />,
     },
-    { id: "chats", label: "Chats & Feedback", icon: <FiMessageSquare /> },
+     { id: "chats", label: "Chats", icon: <FiMessageSquare /> }, 
     { id: "gallery", label: "Gallery", icon: <FiImage /> },
     { id: "logs", label: "Logs & Stats", icon: <FiBarChart2 /> },
     { id: "showcase", label: "Investors Showcase", icon: <FiAward /> },
@@ -1130,46 +1270,7 @@ const handleMaxAmountChange = useCallback((e) => {
  
 
   // Dashboard Stats from original admin panel
-  const dashboardStats = [
-    {
-      title: "No. of Founders",
-      value: "9",
-      subtitle: "Default starting",
-      icon: <FiUsers />,
-      color: "yellow",
-    },
-    {
-      title: "No. of Investors",
-      value: "27",
-      subtitle: "Default starting",
-      icon: <FiUsers />,
-      color: "yellow",
-    },
-    {
-      title: "Total Amount Raised",
-      value: "8,300 AED",
-      subtitle: "Default starting",
-      icon: <AedIcon className="w-4 h-4" />,
-      color: "yellow",
-    },
-    {
-      title: "Total Projects",
-      value: "9",
-      subtitle: "Across all stages",
-      icon: <FiFolder />,
-      color: "yellow",
-    },
-  ];
 
-  const projectStages = [
-    { stage: "Ideation", count: 3 },
-    { stage: "Pre-Seed", count: 5 },
-    { stage: "Seed", count: 1 },
-    { stage: "Series A", count: 0 },
-    { stage: "Series B", count: 0 },
-    { stage: "Series C", count: 0 },
-    { stage: "IPO", count: 0 },
-  ];
 
   const recentActivities = [
     {
@@ -1662,10 +1763,7 @@ const ProjectsManagement = () => {
               <FiFolder className="mr-3 text-yellow-600" />
               Projects Management
             </h2>
-            <p className="text-gray-600 mt-2 text-sm md:text-base">
-              List and manage projects, including details, stages,
-              shareholders, and investment limits.
-            </p>
+         
           </div>
         </div>
 
@@ -2427,103 +2525,112 @@ const GalleryManagement = () => {
   );
 };
   // Dashboard Component
-  const Dashboard = () => {
-    return (
-      <div className="space-y-8">
-        {/* Welcome Header */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            Welcome back, Admin! 👋
-          </h1>
-          <p className="text-gray-600">
-            Here's what's happening with your platform today.
-          </p>
-        </div>
+ const Dashboard = () => {
+  const formatAmount = (amount) => {
+    if (!amount || amount === 0) return "0";
+    const numAmount = typeof amount === "string" ? parseFloat(amount.replace(/,/g, "")) : amount;
+    return isNaN(numAmount) ? amount : numAmount.toLocaleString();
+  };
 
-        {/* Stats Grid - Professional Admin Panel Style */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {dashboardStats.map((stat, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div
-                  className={`p-3 rounded-lg ${
-                    stat.color === "yellow"
-                      ? "bg-yellow-100 text-yellow-600"
-                      : "bg-yellow-100 text-yellow-600"
-                  }`}
-                >
-                  {stat.icon}
+  const calculateProgress = (raised, raising) => {
+    const raisedNum = typeof raised === "string" ? parseFloat(raised.replace(/,/g, "")) : raised;
+    const raisingNum = typeof raising === "string" ? parseFloat(raising.replace(/,/g, "")) : raising;
+    
+    if (!raisingNum || raisingNum === 0) return 0;
+    
+    const progress = (raisedNum / raisingNum) * 100;
+    return Math.min(Math.round(progress), 100); // Cap at 100%
+  };
+
+
+  return (
+    <div className="space-y-8">
+      {/* Welcome Header */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">
+          Welcome back, Admin! 👋
+        </h1>
+        <p className="text-gray-600">
+          Here's what's happening with your platform today.
+        </p>
+      </div>
+
+      {loadingDashboard ? (
+        <div className="text-center py-12">
+          <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading dashboard data...</p>
+        </div>
+      ) : (
+        <>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {dashboardStats.map((stat, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                    {stat.icon}
+                  </div>
                 </div>
+                <h3 className="text-2xl font-bold text-gray-800 mb-1">
+                  {stat.title === "Total Amount Raised" ? (
+                    <span className="inline-flex items-center gap-1">
+                      <AedIcon className="w-5 h-5" />
+                      {formatAmount(stat.value)}
+                    </span>
+                  ) : (
+                    stat.value
+                  )}
+                </h3>
+                <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
+                <p className="text-gray-500 text-xs mt-1">{stat.subtitle}</p>
               </div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-1">
-                {typeof stat.value === "string" && /\bAED\b/.test(stat.value)
-                  ? (() => {
-                      const cleaned = stat.value
-                        .replace(/\s*AED\s*/g, "")
-                        .replace(/^,|,$/g, "");
-                      return (
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {cleaned}
-                        </span>
-                      );
-                    })()
-                  : stat.value}
-              </h3>
-              <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
-              <p className="text-gray-500 text-xs mt-1">{stat.subtitle}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Project Stages Table */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">
-              Project Stages
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Stage
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Count
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Progress
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {projectStages.map((stage, index) => (
-                    <tr key={index}>
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {stage.stage}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {stage.count}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div
-                            className="bg-yellow-600 h-2 rounded-full transition-all duration-300"
-                            style={{ width: `${(stage.count / 9) * 100}%` }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            ))}
           </div>
 
-          {/* Recent Activity */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Project Stages Table */}
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                Project Stages
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Stage
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Count
+                      </th>
+                   
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {projectStages.map((stage, index) => {
+                     
+                      
+                      return (
+                        <tr key={index}>
+                          <td className="px-4 py-3 text-sm text-gray-900">
+                            {stage.stage}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900">
+                            {stage.count}
+                          </td>
+                        
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+           {/* Recent Activity */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <h3 className="text-lg font-semibold text-gray-800 mb-4">
               Recent Activity
@@ -2548,148 +2655,103 @@ const GalleryManagement = () => {
               ))}
             </div>
           </div>
-        </div>
-
-        {/* Active Projects Section */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-800">Active Projects</h2>
-            <button className="text-yellow-600 hover:text-yellow-700 font-medium text-sm flex items-center">
-              View All <FiArrowUpRight className="ml-1" />
-            </button>
           </div>
 
-          <div className="space-y-6">
-            {projectsData.map((project) => (
-              <div
-                key={project.id}
-                className="border border-gray-200 rounded-lg p-6 hover:border-yellow-300 transition-colors"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                      {project.title}
-                    </h3>
-                    <div className="flex items-center space-x-4 text-sm text-gray-600">
-                      <span>
-                        Target:{" "}
-                        <strong>
-                          {typeof project.target === "string" &&
-                          /\bAED\b/.test(project.target)
-                            ? (() => {
-                                const cleaned = project.target
-                                  .replace(/\s*AED\s*/g, "")
-                                  .trim();
-                                return (
-                                  <span className="inline-flex items-center">
-                                    <AedIcon /> {cleaned}
-                                  </span>
-                                );
-                              })()
-                            : project.target}
-                        </strong>
-                      </span>
-                      <span>
-                        Raised:{" "}
-                        <strong>
-                          {typeof project.raised === "string" &&
-                          /\bAED\b/.test(project.raised)
-                            ? (() => {
-                                const cleaned = project.raised
-                                  .replace(/\s*AED\s*/g, "")
-                                  .trim();
-                                return (
-                                  <span className="inline-flex items-center">
-                                    <AedIcon /> {cleaned}
-                                  </span>
-                                );
-                              })()
-                            : project.raised}
-                        </strong>
-                      </span>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs ${
-                          project.status === "active"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {project.status}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-sm text-gray-500">
-                    {project.category}
-                  </span>
-                </div>
+          {/* Active Projects Section */}
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-800">Active Projects</h2>
+             
+            </div>
 
-                {/* Progress Bar */}
-                <div className="mb-4">
-                  <div className="flex justify-between text-sm text-gray-600 mb-2">
-                    <span>Progress</span>
-                    <span>{project.progress}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className="bg-yellow-600 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${project.progress}%` }}
-                    ></div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <span>Rated: {project.rating}</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <button className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                      Details
-                    </button>
-                    <button className="px-4 py-2 text-sm bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors">
-                      Manage
-                    </button>
-                  </div>
-                </div>
+            {activeProjects.length === 0 ? (
+              <div className="text-center py-12">
+                <FiFolder className="mx-auto text-gray-400 text-5xl mb-4" />
+                <p className="text-gray-600">No active projects found</p>
               </div>
-            ))}
-          </div>
-        </div>
+            ) : (
+              <div className="space-y-6">
+                {activeProjects.slice(0, 3).map((project) => {
+                  const raised = project.status_data?.total_amount_raised || 0;
+                  const raising = project.status_data?.total_amount_raising || project.fund_raising_amount || 0;
+                  const progress = calculateProgress(raised, raising);
 
-        {/* Quick Actions */}
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-800 mb-6">
-            Quick Actions
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <button className="flex flex-col items-center p-4 rounded-lg border-2 border-dashed border-gray-300 hover:border-yellow-500 hover:bg-yellow-50 transition-colors group">
-              <FiUsers className="text-gray-400 group-hover:text-yellow-600 text-xl mb-2" />
-              <span className="text-sm font-medium text-gray-600 group-hover:text-yellow-700">
-                Add User
-              </span>
-            </button>
-            <button className="flex flex-col items-center p-4 rounded-lg border-2 border-dashed border-gray-300 hover:border-yellow-500 hover:bg-yellow-50 transition-colors group">
-              <FiFolder className="text-gray-400 group-hover:text-yellow-600 text-xl mb-2" />
-              <span className="text-sm font-medium text-gray-600 group-hover:text-yellow-700">
-                Create Project
-              </span>
-            </button>
-            <button className="flex flex-col items-center p-4 rounded-lg border-2 border-dashed border-gray-300 hover:border-yellow-500 hover:bg-yellow-50 transition-colors group">
-              <FiCheckSquare className="text-gray-400 group-hover:text-yellow-600 text-xl mb-2" />
-              <span className="text-sm font-medium text-gray-600 group-hover:text-yellow-700">
-                Review
-              </span>
-            </button>
-            <button className="flex flex-col items-center p-4 rounded-lg border-2 border-dashed border-gray-300 hover:border-yellow-500 hover:bg-yellow-50 transition-colors group">
-              <FiBarChart2 className="text-gray-400 group-hover:text-yellow-600 text-xl mb-2" />
-              <span className="text-sm font-medium text-gray-600 group-hover:text-yellow-700">
-                Reports
-              </span>
-            </button>
+                  return (
+                    <div
+                      key={project.project_id}
+                      className="border border-gray-200 rounded-lg p-6 hover:border-yellow-300 transition-colors"
+                    >
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                            {project.title}
+                          </h3>
+                          <p className="text-sm text-gray-600 mb-3">{project.subtitle}</p>
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                            <span className="flex items-center gap-1">
+                              Target: <strong className="flex items-center gap-1">
+                                <AedIcon className="w-3 h-3" />
+                                {formatAmount(raising)}
+                              </strong>
+                            </span>
+                            <span className="flex items-center gap-1">
+                              Raised: <strong className="flex items-center gap-1">
+                                <AedIcon className="w-3 h-3" />
+                                {formatAmount(raised)}
+                              </strong>
+                            </span>
+                            <span className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                              {project.stage_of_project}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-sm text-gray-500 ml-4">
+                          {project.category}
+                        </span>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="mb-4">
+                        <div className="flex justify-between text-sm text-gray-600 mb-2">
+                          <span>Progress</span>
+                          <span>{progress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div
+                            className="bg-yellow-600 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${progress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-4 text-sm text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <FiUsers className="w-4 h-4" />
+                            {project.investors?.length || 0} Investors
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                         
+                          <button 
+                            onClick={() => setActiveSection("projects")}
+                            className="px-4 py-2 text-sm bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
+                          >
+                            Manage
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      </div>
-    );
-  };
+        </>
+      )}
+    </div>
+  );
+};
 
   // Default Section Component for other sections
   const DefaultSection = () => {
@@ -2889,9 +2951,11 @@ const GalleryManagement = () => {
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
           {activeSection === "gallery" && <GalleryManagement />} 
-          {!["dashboard", "users", "projects","gallery"].includes(activeSection) && (
-            <DefaultSection />
-          )}
+      
+          {activeSection === "chats" && <AdminChatDashboard />} {/* ✅ ADD THIS LINE */}
+{!["dashboard", "users", "projects", "gallery"].includes(activeSection) && (
+  <DefaultSection />
+)}
         </main>
       </div>
     </div>

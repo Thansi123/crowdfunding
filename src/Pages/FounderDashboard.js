@@ -29,7 +29,7 @@ import AuthApiService from "../api/AuthApiService";
 import CreateProjectModal from "./CreateProjectModal";
 import EditProjectModal from "./EditProjectModal";
 import FounderInvestorChat from "../components/FounderChat";
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare } from "lucide-react";
 import AedIcon from "../components/AedIcon";
 
 function FounderDashboard() {
@@ -345,10 +345,10 @@ function FounderDashboard() {
                   Total Funding
                 </p>
                 <p className="text-3xl font-bold text-gray-900 flex items-center">
-                  <AedIcon className="w-5 h-5 mr-1" /> {stats.totalFunding.toLocaleString()}
+                  <AedIcon className="w-5 h-5 mr-1" />{" "}
+                  {stats.totalFunding.toLocaleString()}
                 </p>
                 <p className="text-xs text-yellow-500 flex items-center mt-1">
-                
                   +<AedIcon className="w-3 h-3 mx-1" /> 12.5K raised
                 </p>
               </div>
@@ -731,9 +731,12 @@ function FounderDashboard() {
                         </h4>
                       </div>
                       <p className="text-xl font-bold text-gray-900 mb-1">
-                        <span className="inline-flex items-center"><AedIcon className="w-5 h-5 mr-1" /> {parseInt(
-                          selectedProject.fund_raising_amount || 0
-                        ).toLocaleString()}</span>
+                        <span className="inline-flex items-center">
+                          <AedIcon className="w-5 h-5 mr-1" />{" "}
+                          {parseInt(
+                            selectedProject.fund_raising_amount || 0
+                          ).toLocaleString()}
+                        </span>
                       </p>
                       <p className="text-xs text-yellow-700">
                         Total amount needed
@@ -889,9 +892,14 @@ function FounderDashboard() {
                           Share Value
                         </span>
                         <span className="text-xs font-medium text-gray-900">
-                          {selectedProject.share_value
-                            ? (<><AedIcon className="w-3 h-3 mr-1" />{selectedProject.share_value}</>)
-                            : "Not set"}
+                          {selectedProject.share_value ? (
+                            <>
+                              <AedIcon className="w-3 h-3 mr-1" />
+                              {selectedProject.share_value}
+                            </>
+                          ) : (
+                            "Not set"
+                          )}
                         </span>
                       </div>
 
@@ -984,60 +992,64 @@ function FounderDashboard() {
         </div>
       )}
       <button
-  onClick={() => setShowMessagesModal(true)}
-  className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-110 flex items-center justify-center z-50 group"
-  title="Open Messages"
->
-  <MessageSquare size={24} className="group-hover:scale-110 transition-transform" />
+        onClick={() => setShowMessagesModal(true)}
+        className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-110 flex items-center justify-center z-50 group"
+        title="Open Messages"
+      >
+        <MessageSquare
+          size={24}
+          className="group-hover:scale-110 transition-transform"
+        />
+      </button>
 
-</button>
+      {/* Messages Modal */}
+      {showMessagesModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-fade-in">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white flex justify-between items-center flex-shrink-0">
+              <div className="flex items-center space-x-3">
+                <MessageSquare size={28} />
+                <div>
+                  <h2 className="text-2xl font-bold">Messages</h2>
+                  <p className="text-blue-100 text-sm">
+                    Chat with your investors
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowMessagesModal(false)}
+                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110"
+              >
+                <X size={20} />
+              </button>
+            </div>
 
-{/* Messages Modal */}
-{showMessagesModal && (
-  <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-fade-in">
-    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
-      {/* Modal Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white flex justify-between items-center flex-shrink-0">
-        <div className="flex items-center space-x-3">
-          <MessageSquare size={28} />
-          <div>
-            <h2 className="text-2xl font-bold">Messages</h2>
-            <p className="text-blue-100 text-sm">Chat with your investors</p>
+            {/* Chat Component */}
+            <div className="flex-1 overflow-hidden">
+              <FounderInvestorChat
+                currentUserEmail={user?.email}
+                currentUserName={user?.name || "Founder"}
+              />
+            </div>
           </div>
         </div>
-        <button
-          onClick={() => setShowMessagesModal(false)}
-          className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110"
-        >
-          <X size={20} />
-        </button>
-      </div>
-
-      {/* Chat Component */}
-      <div className="flex-1 overflow-hidden">
-        <FounderInvestorChat 
-          currentUserEmail={user?.email}
-          currentUserName={user?.name || 'Founder'}
-        />
-      </div>
-    </div>
-  </div>
-)}
-<style jsx>{`
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  .animate-fade-in {
-    animation: fade-in 0.3s ease-out;
-  }
-`}</style>
+      )}
+      <style jsx>{`
+        @keyframes fade-in {
+          from {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.3s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

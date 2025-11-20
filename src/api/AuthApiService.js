@@ -263,6 +263,46 @@ class AuthApiService {
     return headers;
   }
 
+  // Add these methods to your existing AuthApiService class
+
+// Get founders list for admin
+async adminGetFounders() {
+  try {
+    const endpoint = '/admin/accounts/founders';
+    const url = `${this.baseURL}${endpoint}`;
+    const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+    const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+    const text = await res.text();
+    let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to fetch founders with status ${res.status}`);
+    }
+    return data;
+  } catch (e) {
+    console.error('❌ adminGetFounders failed:', e);
+    throw e;
+  }
+}
+
+// Get investors list for admin
+async adminGetInvestors() {
+  try {
+    const endpoint = '/admin/accounts/investors';
+    const url = `${this.baseURL}${endpoint}`;
+    const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+    const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+    const text = await res.text();
+    let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+    if (!res.ok) {
+      throw new Error(data?.message || `Failed to fetch investors with status ${res.status}`);
+    }
+    return data;
+  } catch (e) {
+    console.error('❌ adminGetInvestors failed:', e);
+    throw e;
+  }
+}
+
   async makeRequest(endpoint, data, customHeaders = {}) {
     console.log('🔍 DEBUG makeRequest - Entry point');
     console.log('🔍 DEBUG - endpoint:', endpoint);
@@ -3979,7 +4019,469 @@ async getPublicProjectDetails(projectId) {
       }
     }
   }
+  // ============================
+// ✅ ADMIN CHAT ENDPOINTS
+// ============================
 
+/**
+ * Get messages from all founders to platform (Admin view)
+ * GET /api/chats/platform-received-from-founder
+ */
+async getPlatformMessagesFromFounders() {
+  try {
+    console.log('📬 Fetching messages from founders to platform...');
+
+    const normalizedEndpoint = '/chats/platform-received-from-founder';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch founder messages with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Founder messages fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch founder messages:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get messages from all investors to platform (Admin view)
+ * GET /api/chats/platform-received-from-investor
+ */
+async getPlatformMessagesFromInvestors() {
+  try {
+    console.log('📬 Fetching messages from investors to platform...');
+
+    const normalizedEndpoint = '/chats/platform-received-from-investor';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch investor messages with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Investor messages fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch investor messages:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get chat history between platform/admin and a specific founder
+ * GET /api/chats/chat-history/founder-platform?email={email}
+ */
+async getAdminFounderChatHistory(founderEmail) {
+  try {
+    console.log('💬 Fetching admin-founder chat history...');
+
+    if (!founderEmail) {
+      throw new Error('Founder email is required');
+    }
+
+    const normalizedEndpoint = '/chats/chat-history/founder-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?email=${encodeURIComponent(founderEmail)}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch chat history with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Admin-founder chat history fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch admin-founder chat history:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get chat history between platform/admin and a specific investor
+ * GET /api/chats/chat-history/investor-platform?email={email}
+ */
+async getAdminInvestorChatHistory(investorEmail) {
+  try {
+    console.log('💬 Fetching admin-investor chat history...');
+
+    if (!investorEmail) {
+      throw new Error('Investor email is required');
+    }
+
+    const normalizedEndpoint = '/chats/chat-history/investor-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?email=${encodeURIComponent(investorEmail)}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch chat history with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Admin-investor chat history fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch admin-investor chat history:', error);
+    throw error;
+  }
+}
+
+async getInvestorPlatformChatHistory() {
+  try {
+    console.log('💬 Fetching investor-platform chat history...');
+
+    const normalizedEndpoint = '/chats/chat-history/investor-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch chat history with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Investor-platform chat history fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch investor-platform chat history:', error);
+    throw error;
+  }
+}
+
+/**
+ * Platform/Admin sends message to founder
+ * POST /api/chats/platform-to-founder
+ */
+async sendAdminMessageToFounder(founderEmail, message) {
+  try {
+    console.log('📤 Admin sending message to founder...');
+
+    if (!founderEmail || !message) {
+      throw new Error('Founder email and message are required');
+    }
+
+    const payload = {
+      email: founderEmail,
+      message: message
+    };
+
+    const response = await this.makeRequest('/chats/platform-to-founder', payload);
+
+    console.log('✅ Message sent to founder successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Failed to send message to founder:', error);
+    throw error;
+  }
+}
+
+/**
+ * Platform/Admin sends message to investor
+ * POST /api/chats/platform-to-investor
+ */
+async sendAdminMessageToInvestor(investorEmail, message) {
+  try {
+    console.log('📤 Admin sending message to investor...');
+
+    if (!investorEmail || !message) {
+      throw new Error('Investor email and message are required');
+    }
+
+    const payload = {
+      email: investorEmail,
+      message: message
+    };
+
+    const response = await this.makeRequest('/chats/platform-to-investor', payload);
+
+    console.log('✅ Message sent to investor successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Failed to send message to investor:', error);
+    throw error;
+  }
+}
+
+// Add these methods to your AuthApiService class
+
+/**
+ * Investor sends message to platform
+ * POST /api/chats/investor-to-platform
+ */
+ async sendMessageToPlatform(messageData) {
+  try {
+    console.log('💬 Investor sending message to platform...', messageData);
+
+    if (!messageData.email || !messageData.message) {
+      throw new Error('Email and message are required');
+    }
+
+    const normalizedEndpoint = '/chats/investor-to-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Send to Platform URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(messageData),
+      credentials: 'include',
+    });
+
+    console.log('📡 Send to Platform Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Send to Platform response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Send to Platform Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Send to platform failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to send message to platform');
+    }
+
+    console.log('✅ Message sent to platform successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to send message to platform:', error);
+    throw error;
+  }
+}
+
+/**
+ * Investor receives messages from platform
+ * GET /api/chats/investor-received-from-platform
+ */
+async getInvestorReceivedFromPlatform() {
+  try {
+    console.log('📥 Investor fetching messages from platform...');
+
+    const normalizedEndpoint = '/chats/investor-received-from-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Get from Platform URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Get from Platform Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Get from Platform response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Get from Platform Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Get from platform failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch messages from platform');
+    }
+
+    console.log(`✅ Found ${responseData.messages?.length || 0} messages from platform`);
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch messages from platform:', error);
+    throw error;
+  }
+}
+
+
+/**
+ * Platform receives messages from investors (for chat history)
+ * GET /api/chats/platform-received-from-investor
+ */
+ async getPlatformReceivedFromInvestor() {
+  try {
+    console.log('📨 Fetching messages sent by investors to platform...');
+
+    const normalizedEndpoint = '/chats/platform-received-from-investor';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Platform Received URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Platform Received Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Platform Received response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Platform Received Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Platform received failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch platform received messages');
+    }
+
+    console.log(`✅ Found ${responseData.messages?.length || 0} messages sent to platform`);
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch platform received messages:', error);
+    throw error;
+  }
+}
   
 
   // ============================
