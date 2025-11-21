@@ -1001,9 +1001,228 @@ async getUsersOverview() {
  * Get chat history between founder and investor (Project-specific)
  * GET /api/chats/chat-history/founder-investor
  */
+
+// Add these functions to your AuthApiService.js file
+
+/**
+ * FOUNDER: Send message to platform
+ * POST /api/chats/founder-to-platform
+ */
+async sendFounderMessageToPlatform(messageData) {
+  try {
+    console.log('📤 Founder sending message to platform...', messageData);
+
+    if (!messageData.email || !messageData.message) {
+      throw new Error('Email and message are required');
+    }
+
+    const normalizedEndpoint = '/chats/founder-to-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Send to Platform URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(messageData),
+      credentials: 'include',
+    });
+
+    console.log('📡 Send to Platform Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Send to Platform response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Send to Platform Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Send to platform failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to send message to platform');
+    }
+
+    console.log('✅ Message sent to platform successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to send message to platform:', error);
+    throw error;
+  }
+}
+
+/**
+ * FOUNDER: Get messages received from platform
+ * GET /api/chats/founder-received-from-platform
+ */
+async getFounderReceivedFromPlatform() {
+  try {
+    console.log('📥 Founder fetching messages from platform...');
+
+    const normalizedEndpoint = '/chats/founder-received-from-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Get from Platform URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Get from Platform Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Get from Platform response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Get from Platform Response:', responseData);
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Get from platform failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch messages from platform');
+    }
+
+    console.log(`✅ Found ${responseData.messages?.length || 0} messages from platform`);
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch messages from platform:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get chat history between founder and platform (Founder view)
+ * GET /api/chats/chat-history/founder-platform
+ */
+async getFounderPlatformChatHistory() {
+  try {
+    console.log('💬 Fetching founder-platform chat history...');
+
+    const normalizedEndpoint = '/chats/chat-history/founder-platform';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    const authHeaders = this.getAuthHeaders();
+    authHeaders['Content-Type'] = 'application/json';
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: authHeaders,
+      credentials: 'include',
+    });
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Failed to fetch chat history with status ${response.status}`
+      );
+    }
+
+    console.log('✅ Founder-platform chat history fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch founder-platform chat history:', error);
+    throw error;
+  }
+}
+
+/**
+ * Platform receives messages from founders (for chat history)
+ * GET /api/chats/platform-received-from-founder
+ */
+async getPlatformReceivedFromFounder() {
+  try {
+
+    const normalizedEndpoint = '/chats/platform-received-from-founder';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Platform Received response is not JSON');
+      responseData = { message: responseText };
+    }
+
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Platform received failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch platform received messages');
+    }
+
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch platform received messages:', error);
+    throw error;
+  }
+}
 async getChatHistory(projectId, counterpartEmail = '') {
   try {
-    console.log('💬 Fetching complete chat history...');
 
     if (!projectId) {
       throw new Error('Project ID is required');
@@ -1021,7 +1240,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
 
     fullUrl += `?${params.toString()}`;
 
-      console.log('🔗 Chat History Request URL:', fullUrl);
 
       const authHeaders = this.getAuthHeaders();
       authHeaders['Content-Type'] = 'application/json';
@@ -1032,10 +1250,8 @@ async getChatHistory(projectId, counterpartEmail = '') {
         credentials: 'include',
       });
 
-      console.log('📡 Chat History Response Status:', response.status);
 
     const responseText = await response.text();
-    console.log('📦 Raw Chat History Response:', responseText);
     
     let responseData;
 
@@ -1046,7 +1262,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Chat History:', responseData);
 
       if (!response.ok) {
         throw new Error(
@@ -1059,7 +1274,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
       throw new Error(responseData.message || 'Chat history request failed');
     }
 
-    console.log('✅ Chat history fetched successfully - Messages count:', responseData.messages?.length || 0);
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch chat history:', error);
@@ -1075,7 +1289,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
    */
   async getFounderMessagesFromInvestor(email = '', projectId = '') {
     try {
-      console.log('📬 Fetching founder messages from investor...');
 
     const normalizedEndpoint = '/chats/founder-received-from-investor';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
@@ -1089,7 +1302,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         fullUrl += `?${params.toString()}`;
       }
 
-      console.log('🔗 Founder Messages Request URL:', fullUrl);
 
       const authHeaders = this.getAuthHeaders();
       authHeaders['Content-Type'] = 'application/json';
@@ -1100,7 +1312,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         credentials: 'include',
       });
 
-      console.log('📡 Founder Messages Response Status:', response.status);
 
       const responseText = await response.text();
       let responseData;
@@ -1119,7 +1330,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         );
       }
 
-      console.log('✅ Founder messages fetched successfully');
       return responseData;
     } catch (error) {
       console.error('❌ Failed to fetch founder messages:', error);
@@ -1135,7 +1345,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
    */
   async sendMessageToInvestor(messageData) {
     try {
-      console.log('📤 Founder sending message to investor...');
 
       const payload = {
         email: messageData.email,
@@ -1143,14 +1352,12 @@ async getChatHistory(projectId, counterpartEmail = '') {
         project_id: messageData.project_id,
       };
 
-      console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
       '/chats/founder-to-investor',
       payload
     );
 
-      console.log('✅ Message sent successfully');
       return response;
     } catch (error) {
       console.error('❌ Failed to send message:', error);
@@ -1175,7 +1382,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
    */
   async getInvestorMessagesFromFounder(projectId = '') {
     try {
-      console.log('📬 Fetching investor messages from founder...');
 
     const normalizedEndpoint = '/chats/investor-received-from-founder';
     let fullUrl = `${this.baseURL}${normalizedEndpoint}`;
@@ -1184,7 +1390,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         fullUrl += `?project_id=${projectId}`;
       }
 
-      console.log('🔗 Investor Messages Request URL:', fullUrl);
 
       const authHeaders = this.getAuthHeaders();
       authHeaders['Content-Type'] = 'application/json';
@@ -1195,7 +1400,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         credentials: 'include',
       });
 
-      console.log('📡 Investor Messages Response Status:', response.status);
 
       const responseText = await response.text();
       let responseData;
@@ -1214,7 +1418,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
         );
       }
 
-      console.log('✅ Investor messages fetched successfully');
       return responseData;
     } catch (error) {
       console.error('❌ Failed to fetch investor messages:', error);
@@ -1230,7 +1433,6 @@ async getChatHistory(projectId, counterpartEmail = '') {
    */
   async sendMessageToFounder(messageData) {
     try {
-      console.log('📤 Investor sending message to founder...');
 
       const payload = {
         email: messageData.email,
@@ -1238,14 +1440,12 @@ async getChatHistory(projectId, counterpartEmail = '') {
         project_id: messageData.project_id,
       };
 
-      console.log('📝 Message payload:', payload);
 
     const response = await this.makeRequest(
       '/chats/investor-to-founder',
       payload
     );
 
-      console.log('✅ Message sent successfully');
       return response;
     } catch (error) {
       console.error('❌ Failed to send message:', error);
@@ -1275,7 +1475,6 @@ async getProjectDetails(projectId) {
     const normalizedEndpoint = `/projects/details/${projectId}`;
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('🔗 Project Details Request URL:', fullUrl);
 
     const authHeaders = this.getAuthHeaders();
     authHeaders['Content-Type'] = 'application/json';
@@ -1286,10 +1485,8 @@ async getProjectDetails(projectId) {
       credentials: 'include',
     });
 
-    console.log('📡 Project Details Response Status:', response.status);
 
     const responseText = await response.text();
-    console.log('📦 Raw Project Details Response:', responseText);
 
     let responseData;
     try {
@@ -1299,7 +1496,6 @@ async getProjectDetails(projectId) {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Project Details Response:', responseData);
 
     // Handle specific response codes
     if (response.status === 404) {
@@ -1317,8 +1513,6 @@ async getProjectDetails(projectId) {
       throw new Error(responseData.message || 'Failed to fetch project details');
     }
 
-    console.log('✅ Project details fetched successfully');
-    console.log('👥 Investors found:', responseData.project?.investors?.length || 0);
     
     return responseData;
   } catch (error) {
@@ -1351,7 +1545,6 @@ async getProjectDetails(projectId) {
    */
   async getProjectInvestorsList(projectId) {
     try {
-      console.log('👥 Fetching project investors list...');
 
       // You might need to create a specific endpoint for this
       // For now, we can use the project investors count endpoint
@@ -1366,7 +1559,6 @@ async getProjectDetails(projectId) {
   }
   async sendSignupOTP(email) {
     try {
-      console.log('📧 Sending signup OTP to:', email);
 
       const response = await this.makeRequest('/otp/a-email/send', {
         email: email
@@ -4105,7 +4297,6 @@ async getPublicProjectDetails(projectId) {
  */
 async getPlatformMessagesFromFounders() {
   try {
-    console.log('📬 Fetching messages from founders to platform...');
 
     const normalizedEndpoint = '/chats/platform-received-from-founder';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
@@ -4135,7 +4326,6 @@ async getPlatformMessagesFromFounders() {
       );
     }
 
-    console.log('✅ Founder messages fetched successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch founder messages:', error);
@@ -4149,7 +4339,6 @@ async getPlatformMessagesFromFounders() {
  */
 async getPlatformMessagesFromInvestors() {
   try {
-    console.log('📬 Fetching messages from investors to platform...');
 
     const normalizedEndpoint = '/chats/platform-received-from-investor';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
@@ -4179,7 +4368,6 @@ async getPlatformMessagesFromInvestors() {
       );
     }
 
-    console.log('✅ Investor messages fetched successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch investor messages:', error);
@@ -4193,7 +4381,6 @@ async getPlatformMessagesFromInvestors() {
  */
 async getAdminFounderChatHistory(founderEmail) {
   try {
-    console.log('💬 Fetching admin-founder chat history...');
 
     if (!founderEmail) {
       throw new Error('Founder email is required');
@@ -4227,7 +4414,6 @@ async getAdminFounderChatHistory(founderEmail) {
       );
     }
 
-    console.log('✅ Admin-founder chat history fetched successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch admin-founder chat history:', error);
@@ -4241,7 +4427,6 @@ async getAdminFounderChatHistory(founderEmail) {
  */
 async getAdminInvestorChatHistory(investorEmail) {
   try {
-    console.log('💬 Fetching admin-investor chat history...');
 
     if (!investorEmail) {
       throw new Error('Investor email is required');
@@ -4275,7 +4460,6 @@ async getAdminInvestorChatHistory(investorEmail) {
       );
     }
 
-    console.log('✅ Admin-investor chat history fetched successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch admin-investor chat history:', error);
@@ -4285,7 +4469,6 @@ async getAdminInvestorChatHistory(investorEmail) {
 
 async getInvestorPlatformChatHistory() {
   try {
-    console.log('💬 Fetching investor-platform chat history...');
 
     const normalizedEndpoint = '/chats/chat-history/investor-platform';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
@@ -4315,7 +4498,6 @@ async getInvestorPlatformChatHistory() {
       );
     }
 
-    console.log('✅ Investor-platform chat history fetched successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch investor-platform chat history:', error);
@@ -4329,7 +4511,6 @@ async getInvestorPlatformChatHistory() {
  */
 async sendAdminMessageToFounder(founderEmail, message) {
   try {
-    console.log('📤 Admin sending message to founder...');
 
     if (!founderEmail || !message) {
       throw new Error('Founder email and message are required');
@@ -4342,7 +4523,6 @@ async sendAdminMessageToFounder(founderEmail, message) {
 
     const response = await this.makeRequest('/chats/platform-to-founder', payload);
 
-    console.log('✅ Message sent to founder successfully');
     return response;
   } catch (error) {
     console.error('❌ Failed to send message to founder:', error);
@@ -4356,7 +4536,6 @@ async sendAdminMessageToFounder(founderEmail, message) {
  */
 async sendAdminMessageToInvestor(investorEmail, message) {
   try {
-    console.log('📤 Admin sending message to investor...');
 
     if (!investorEmail || !message) {
       throw new Error('Investor email and message are required');
@@ -4369,7 +4548,6 @@ async sendAdminMessageToInvestor(investorEmail, message) {
 
     const response = await this.makeRequest('/chats/platform-to-investor', payload);
 
-    console.log('✅ Message sent to investor successfully');
     return response;
   } catch (error) {
     console.error('❌ Failed to send message to investor:', error);
@@ -4385,7 +4563,6 @@ async sendAdminMessageToInvestor(investorEmail, message) {
  */
  async sendMessageToPlatform(messageData) {
   try {
-    console.log('💬 Investor sending message to platform...', messageData);
 
     if (!messageData.email || !messageData.message) {
       throw new Error('Email and message are required');
@@ -4409,7 +4586,6 @@ async sendAdminMessageToInvestor(investorEmail, message) {
       credentials: 'include',
     });
 
-    console.log('📡 Send to Platform Response Status:', response.status);
 
     const responseText = await response.text();
     let responseData;
@@ -4421,7 +4597,6 @@ async sendAdminMessageToInvestor(investorEmail, message) {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Send to Platform Response:', responseData);
 
     if (!response.ok) {
       throw new Error(
@@ -4434,7 +4609,6 @@ async sendAdminMessageToInvestor(investorEmail, message) {
       throw new Error(responseData.message || 'Failed to send message to platform');
     }
 
-    console.log('✅ Message sent to platform successfully');
     return responseData;
   } catch (error) {
     console.error('❌ Failed to send message to platform:', error);
@@ -4448,12 +4622,10 @@ async sendAdminMessageToInvestor(investorEmail, message) {
  */
 async getInvestorReceivedFromPlatform() {
   try {
-    console.log('📥 Investor fetching messages from platform...');
 
     const normalizedEndpoint = '/chats/investor-received-from-platform';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('🔗 Get from Platform URL:', fullUrl);
 
     const headers = {
       'Content-Type': 'application/json',
@@ -4467,7 +4639,6 @@ async getInvestorReceivedFromPlatform() {
       credentials: 'include',
     });
 
-    console.log('📡 Get from Platform Response Status:', response.status);
 
     const responseText = await response.text();
     let responseData;
@@ -4479,7 +4650,6 @@ async getInvestorReceivedFromPlatform() {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Get from Platform Response:', responseData);
 
     if (!response.ok) {
       throw new Error(
@@ -4492,7 +4662,6 @@ async getInvestorReceivedFromPlatform() {
       throw new Error(responseData.message || 'Failed to fetch messages from platform');
     }
 
-    console.log(`✅ Found ${responseData.messages?.length || 0} messages from platform`);
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch messages from platform:', error);
@@ -4507,12 +4676,10 @@ async getInvestorReceivedFromPlatform() {
  */
  async getPlatformReceivedFromInvestor() {
   try {
-    console.log('📨 Fetching messages sent by investors to platform...');
 
     const normalizedEndpoint = '/chats/platform-received-from-investor';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('🔗 Platform Received URL:', fullUrl);
 
     const headers = {
       'Content-Type': 'application/json',
@@ -4526,7 +4693,6 @@ async getInvestorReceivedFromPlatform() {
       credentials: 'include',
     });
 
-    console.log('📡 Platform Received Response Status:', response.status);
 
     const responseText = await response.text();
     let responseData;
@@ -4538,7 +4704,6 @@ async getInvestorReceivedFromPlatform() {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Platform Received Response:', responseData);
 
     if (!response.ok) {
       throw new Error(
@@ -4551,7 +4716,6 @@ async getInvestorReceivedFromPlatform() {
       throw new Error(responseData.message || 'Failed to fetch platform received messages');
     }
 
-    console.log(`✅ Found ${responseData.messages?.length || 0} messages sent to platform`);
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch platform received messages:', error);

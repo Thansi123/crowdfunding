@@ -26,13 +26,11 @@ import {
   FiActivity,
   FiLogOut,
   FiDollarSign,
-  FiUpload
+  FiUpload,
 } from "react-icons/fi";
 import AedIcon from "../components/AedIcon";
 import { useNavigate } from "react-router-dom";
 import AdminChatDashboard from "../components/AdminChatDashboard";
-
-
 
 const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -58,161 +56,167 @@ const AdminPanel = () => {
   const [pendingAml, setPendingAml] = useState(0);
 
   // Users Management State
-const [usersData, setUsersData] = useState([]);
-const [loadingUsers, setLoadingUsers] = useState(false);
-const [platformSummary, setPlatformSummary] = useState({
-  total_founders: 0,
-  total_investors: 0,
-  total_projects: 0,
-  total_raised_amount: 0,
-});
+  const [usersData, setUsersData] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [platformSummary, setPlatformSummary] = useState({
+    total_founders: 0,
+    total_investors: 0,
+    total_projects: 0,
+    total_raised_amount: 0,
+  });
 
-const [dashboardStats, setDashboardStats] = useState([
-  {
-    title: "No. of Founders",
-    value: "0",
-    subtitle: "Total registered",
-    icon: <FiUsers />,
-    color: "yellow",
-  },
-  {
-    title: "No. of Investors",
-    value: "0",
-    subtitle: "Total registered",
-    icon: <FiUsers />,
-    color: "yellow",
-  },
-  {
-    title: "Total Amount Raised",
-    value: "0",
-    subtitle: "Platform total",
-    icon: <AedIcon className="w-4 h-4" />,
-    color: "yellow",
-  },
-  {
-    title: "Total Projects",
-    value: "0",
-    subtitle: "Across all stages",
-    icon: <FiFolder />,
-    color: "yellow",
-  },
-]);
+  const [dashboardStats, setDashboardStats] = useState([
+    {
+      title: "No. of Founders",
+      value: "0",
+      subtitle: "Total registered",
+      icon: <FiUsers />,
+      color: "yellow",
+    },
+    {
+      title: "No. of Investors",
+      value: "0",
+      subtitle: "Total registered",
+      icon: <FiUsers />,
+      color: "yellow",
+    },
+    {
+      title: "Total Amount Raised",
+      value: "0",
+      subtitle: "Platform total",
+      icon: <AedIcon className="w-4 h-4" />,
+      color: "yellow",
+    },
+    {
+      title: "Total Projects",
+      value: "0",
+      subtitle: "Across all stages",
+      icon: <FiFolder />,
+      color: "yellow",
+    },
+  ]);
 
-const [projectStages, setProjectStages] = useState([
-  { stage: "Ideation", count: 0 },
-  { stage: "Pre-Seed", count: 0 },
-  { stage: "Seed", count: 0 },
-  { stage: "Series A", count: 0 },
-  { stage: "Series B", count: 0 },
-  { stage: "Series C", count: 0 },
-  { stage: "IPO", count: 0 },
-]);
+  const [projectStages, setProjectStages] = useState([
+    { stage: "Ideation", count: 0 },
+    { stage: "Pre-Seed", count: 0 },
+    { stage: "Seed", count: 0 },
+    { stage: "Series A", count: 0 },
+    { stage: "Series B", count: 0 },
+    { stage: "Series C", count: 0 },
+    { stage: "IPO", count: 0 },
+  ]);
 
-const [activeProjects, setActiveProjects] = useState([]);
-const [loadingDashboard, setLoadingDashboard] = useState(false);
-
-
-useEffect(() => {
-  const fetchDashboardData = async () => {
-    if (activeSection !== "dashboard") return;
-
-    setLoadingDashboard(true);
-    try {
-      // Fetch human counts
-      const humanCounts = await AuthApiService.getHumanCounts();
-      console.log("📊 Human Counts:", humanCounts);
-      
-      // Fetch stage counts
-      const stageCounts = await AuthApiService.getStageCounts();
-      console.log("📊 Stage Counts:", stageCounts);
-      
-      // Fetch all projects
-      const projectsData = await AuthApiService.getAllProjects();
-      console.log("📊 Projects Data:", projectsData);
-
-      // Update dashboard stats
-      if (humanCounts.status) {
-        setDashboardStats([
-          {
-            title: "No. of Founders",
-            value: humanCounts.founders?.toString() || "0",
-            subtitle: "Total registered",
-            icon: <FiUsers />,
-            color: "yellow",
-          },
-          {
-            title: "No. of Investors",
-            value: humanCounts.investors?.toString() || "0",
-            subtitle: "Total registered",
-            icon: <FiUsers />,
-            color: "yellow",
-          },
-          {
-            title: "Total Amount Raised",
-            value: humanCounts.amount_raised?.toString() || "0",
-            subtitle: "Platform total",
-            icon: <AedIcon className="w-4 h-4" />,
-            color: "yellow",
-          },
-          {
-            title: "Total Projects",
-            value: projectsData.count?.toString() || "0",
-            subtitle: "Across all stages",
-            icon: <FiFolder />,
-            color: "yellow",
-          },
-        ]);
-      }
-
-      // Update project stages
-      if (stageCounts.status && stageCounts.stages) {
-        setProjectStages([
-          { stage: "Ideation", count: stageCounts.stages.ideation || 0 },
-          { stage: "Pre-Seed", count: stageCounts.stages.pre_seed || 0 },
-          { stage: "Seed", count: stageCounts.stages.seed || 0 },
-          { stage: "Series A", count: stageCounts.stages.series_a || 0 },
-          { stage: "Series B", count: stageCounts.stages.series_b || 0 },
-          { stage: "Series C", count: stageCounts.stages.series_c || 0 },
-          { stage: "IPO", count: stageCounts.stages.ipo || 0 },
-        ]);
-      }
-
-      // Update active projects with status data
-      if (projectsData.status && projectsData.projects) {
-        const projectsWithStatus = await Promise.all(
-          projectsData.projects.map(async (project) => {
-            try {
-              const statusData = await AuthApiService.getProjectStatus(project.project_id);
-              return {
-                ...project,
-                status_data: statusData,
-              };
-            } catch (error) {
-              console.error(`Failed to fetch status for project ${project.project_id}:`, error);
-              return project;
-            }
-          })
-        );
-        setActiveProjects(projectsWithStatus);
-      }
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
-      alert(error.message || "Failed to load dashboard data");
-    } finally {
-      setLoadingDashboard(false);
-    }
-  };
-
-  fetchDashboardData();
-}, [activeSection]);
-
+  const [activeProjects, setActiveProjects] = useState([]);
+  const [loadingDashboard, setLoadingDashboard] = useState(false);
 
   useEffect(() => {
-    const isAdminLoggedIn = sessionStorage.getItem("isAdminLoggedIn") === "true";
+    const fetchDashboardData = async () => {
+      if (activeSection !== "dashboard") return;
+
+      setLoadingDashboard(true);
+      try {
+        // Fetch human counts
+        const humanCounts = await AuthApiService.getHumanCounts();
+        console.log("📊 Human Counts:", humanCounts);
+
+        // Fetch stage counts
+        const stageCounts = await AuthApiService.getStageCounts();
+        console.log("📊 Stage Counts:", stageCounts);
+
+        // Fetch all projects
+        const projectsData = await AuthApiService.getAllProjects();
+        console.log("📊 Projects Data:", projectsData);
+
+        // Update dashboard stats
+        if (humanCounts.status) {
+          setDashboardStats([
+            {
+              title: "No. of Founders",
+              value: humanCounts.founders?.toString() || "0",
+              subtitle: "Total registered",
+              icon: <FiUsers />,
+              color: "yellow",
+            },
+            {
+              title: "No. of Investors",
+              value: humanCounts.investors?.toString() || "0",
+              subtitle: "Total registered",
+              icon: <FiUsers />,
+              color: "yellow",
+            },
+            {
+              title: "Total Amount Raised",
+              value: humanCounts.amount_raised?.toString() || "0",
+              subtitle: "Platform total",
+              icon: <AedIcon className="w-4 h-4" />,
+              color: "yellow",
+            },
+            {
+              title: "Total Projects",
+              value: projectsData.count?.toString() || "0",
+              subtitle: "Across all stages",
+              icon: <FiFolder />,
+              color: "yellow",
+            },
+          ]);
+        }
+
+        // Update project stages
+        if (stageCounts.status && stageCounts.stages) {
+          setProjectStages([
+            { stage: "Ideation", count: stageCounts.stages.ideation || 0 },
+            { stage: "Pre-Seed", count: stageCounts.stages.pre_seed || 0 },
+            { stage: "Seed", count: stageCounts.stages.seed || 0 },
+            { stage: "Series A", count: stageCounts.stages.series_a || 0 },
+            { stage: "Series B", count: stageCounts.stages.series_b || 0 },
+            { stage: "Series C", count: stageCounts.stages.series_c || 0 },
+            { stage: "IPO", count: stageCounts.stages.ipo || 0 },
+          ]);
+        }
+
+        // Update active projects with status data
+        if (projectsData.status && projectsData.projects) {
+          const projectsWithStatus = await Promise.all(
+            projectsData.projects.map(async (project) => {
+              try {
+                const statusData = await AuthApiService.getProjectStatus(
+                  project.project_id
+                );
+                return {
+                  ...project,
+                  status_data: statusData,
+                };
+              } catch (error) {
+                console.error(
+                  `Failed to fetch status for project ${project.project_id}:`,
+                  error
+                );
+                return project;
+              }
+            })
+          );
+          setActiveProjects(projectsWithStatus);
+        }
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+        alert(error.message || "Failed to load dashboard data");
+      } finally {
+        setLoadingDashboard(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, [activeSection]);
+
+  useEffect(() => {
+    const isAdminLoggedIn =
+      sessionStorage.getItem("isAdminLoggedIn") === "true";
     const adminUser = sessionStorage.getItem("adminUser");
 
     if (!isAdminLoggedIn || !adminUser) {
-      console.warn("⚠️ Unauthorized access to AdminPanel - redirecting to /admin-login");
+      console.warn(
+        "⚠️ Unauthorized access to AdminPanel - redirecting to /admin-login"
+      );
       navigate("/admin-login", { replace: true });
       return;
     }
@@ -250,53 +254,77 @@ useEffect(() => {
   // Initialize KYC/AML pending counts for menu badge on mount
   useEffect(() => {
     const mapPending = (s) => {
-      const v = (s || '').toString().toLowerCase();
-      return v === 'submitted' || v === 'pending' || v === 'under review';
+      const v = (s || "").toString().toLowerCase();
+      return v === "submitted" || v === "pending" || v === "under review";
     };
     (async () => {
       try {
         const dk = await AuthApiService.adminGetAllKyc();
-        const lk = Array.isArray(dk?.data) ? dk.data : (Array.isArray(dk) ? dk : []);
-        const c = lk.reduce((acc, row) => acc + (mapPending(row?.kyc_status || row?.status || row?.kyc?.status) ? 1 : 0), 0);
+        const lk = Array.isArray(dk?.data)
+          ? dk.data
+          : Array.isArray(dk)
+          ? dk
+          : [];
+        const c = lk.reduce(
+          (acc, row) =>
+            acc +
+            (mapPending(row?.kyc_status || row?.status || row?.kyc?.status)
+              ? 1
+              : 0),
+          0
+        );
         setPendingKyc(c || 0);
-      } catch { setPendingKyc(0); }
+      } catch {
+        setPendingKyc(0);
+      }
       try {
         const da = await AuthApiService.adminGetAllAml();
-        const la = Array.isArray(da?.data) ? da.data : (Array.isArray(da) ? da : []);
-        const c = la.reduce((acc, row) => acc + (mapPending(row?.aml_status || row?.status || row?.aml?.status) ? 1 : 0), 0);
+        const la = Array.isArray(da?.data)
+          ? da.data
+          : Array.isArray(da)
+          ? da
+          : [];
+        const c = la.reduce(
+          (acc, row) =>
+            acc +
+            (mapPending(row?.aml_status || row?.status || row?.aml?.status)
+              ? 1
+              : 0),
+          0
+        );
         setPendingAml(c || 0);
-      } catch { setPendingAml(0); }
+      } catch {
+        setPendingAml(0);
+      }
     })();
   }, []);
-  
-
 
   // Fetch Users Overview from API
-useEffect(() => {
-  const fetchUsersOverview = async () => {
-    if (activeSection !== "users") return;
+  useEffect(() => {
+    const fetchUsersOverview = async () => {
+      if (activeSection !== "users") return;
 
-    setLoadingUsers(true);
-    try {
-      const data = await AuthApiService.getUsersOverview();
+      setLoadingUsers(true);
+      try {
+        const data = await AuthApiService.getUsersOverview();
 
-      if (data.status && data.data) {
-        setUsersData(data.data);
-        setPlatformSummary(data.platform_summary || {});
-      } else {
+        if (data.status && data.data) {
+          setUsersData(data.data);
+          setPlatformSummary(data.platform_summary || {});
+        } else {
+          setUsersData([]);
+        }
+      } catch (error) {
+        console.error("Failed to fetch users:", error);
+        alert(error.message || "Failed to load users");
         setUsersData([]);
+      } finally {
+        setLoadingUsers(false);
       }
-    } catch (error) {
-      console.error("Failed to fetch users:", error);
-      alert(error.message || "Failed to load users");
-      setUsersData([]);
-    } finally {
-      setLoadingUsers(false);
-    }
-  };
+    };
 
-  fetchUsersOverview();
-}, [activeSection]);
+    fetchUsersOverview();
+  }, [activeSection]);
 
   const KycAmlSection = () => {
     const [kycList, setKycList] = useState([]);
@@ -305,53 +333,107 @@ useEffect(() => {
     const [showKycModal, setShowKycModal] = useState(false);
     const [kycDetails, setKycDetails] = useState(null);
     const [searchEmail, setSearchEmail] = useState("");
-    const [viewer, setViewer] = useState({ show: false, url: "", title: "", type: "auto" });
-    const [pdfPreview, setPdfPreview] = useState({ url: "", loading: false, error: "" });
-    const [tab, setTab] = useState('kyc');
-    const [sortBy, setSortBy] = useState('latest'); // latest | oldest | status-pending | status-approved | status-rejected
+    const [viewer, setViewer] = useState({
+      show: false,
+      url: "",
+      title: "",
+      type: "auto",
+    });
+    const [pdfPreview, setPdfPreview] = useState({
+      url: "",
+      loading: false,
+      error: "",
+    });
+    const [tab, setTab] = useState("kyc");
+    const [sortBy, setSortBy] = useState("latest"); // latest | oldest | status-pending | status-approved | status-rejected
     const [amlList, setAmlList] = useState([]);
     const [amlDetails, setAmlDetails] = useState(null);
     const [loadingAml, setLoadingAml] = useState(false);
-    const [confirmModal, setConfirmModal] = useState({ show: false, email: '', target: '', loading: false });
+    const [confirmModal, setConfirmModal] = useState({
+      show: false,
+      email: "",
+      target: "",
+      loading: false,
+    });
 
     const mapStatus = (s) => {
-      const v = (s || '').toString().toLowerCase();
-      if (v === 'verified' || v === 'approved') return 'approved';
-      if (v === 'submitted' || v === 'pending' || v === 'under review') return 'pending';
-      if (v === 'rejected') return 'rejected';
-      return 'pending';
+      const v = (s || "").toString().toLowerCase();
+      if (v === "verified" || v === "approved") return "approved";
+      if (v === "submitted" || v === "pending" || v === "under review")
+        return "pending";
+      if (v === "rejected") return "rejected";
+      return "pending";
     };
 
     const isSubmitted = (s) => {
-      const v = (s || '').toString().toLowerCase().trim();
+      const v = (s || "").toString().toLowerCase().trim();
       if (!v) return false;
-      if (v.includes('not') && v.includes('submitted')) return false;
+      if (v.includes("not") && v.includes("submitted")) return false;
       return true; // submitted/pending/approved/rejected
     };
 
     const hasKycContent = (k) => {
-      if (!k || typeof k !== 'object') return false;
+      if (!k || typeof k !== "object") return false;
       const b = k.bank_details || k.bankDetails || {};
       const n = k.nominee_details || k.nomineeDetails || {};
       const p = k.passport_details || k.passportDetails || {};
-      const anyBank = b.bank_account_name || b.bank_account_number || b.bank_name || b.iban_number || b.swift_code || b.ifsc_code || b.bank_statement_url || b.bank_statement_path;
-      const anyNom = n.nominee_name || n.nominee_email || n.nominee_mobile || n.nominee_address || n.nominee_dob || n.nominee_document_url || n.nominee_document_path || n.nominee_id_path || n.nominee_id_doc_path;
-      const anyPass = p.passport_number || p.passport_expiry || p.passport_path || p.passport_url || k.passport_document_url || k.passport_document_path || k.passport_path;
+      const anyBank =
+        b.bank_account_name ||
+        b.bank_account_number ||
+        b.bank_name ||
+        b.iban_number ||
+        b.swift_code ||
+        b.ifsc_code ||
+        b.bank_statement_url ||
+        b.bank_statement_path;
+      const anyNom =
+        n.nominee_name ||
+        n.nominee_email ||
+        n.nominee_mobile ||
+        n.nominee_address ||
+        n.nominee_dob ||
+        n.nominee_document_url ||
+        n.nominee_document_path ||
+        n.nominee_id_path ||
+        n.nominee_id_doc_path;
+      const anyPass =
+        p.passport_number ||
+        p.passport_expiry ||
+        p.passport_path ||
+        p.passport_url ||
+        k.passport_document_url ||
+        k.passport_document_path ||
+        k.passport_path;
       return Boolean(anyBank || anyNom || anyPass);
     };
 
     const mapKycItem = (row) => {
-      const email = row?.email || row?.user_email || row?.user?.email || row?.kyc?.email || '';
-      const statusRaw = row?.kyc_status || row?.status || row?.kyc?.status || '';
+      const email =
+        row?.email ||
+        row?.user_email ||
+        row?.user?.email ||
+        row?.kyc?.email ||
+        "";
+      const statusRaw =
+        row?.kyc_status || row?.status || row?.kyc?.status || "";
       const submitted = isSubmitted(statusRaw);
-      return { ...row, _email: email, _status: mapStatus(statusRaw), _submitted: submitted };
+      return {
+        ...row,
+        _email: email,
+        _status: mapStatus(statusRaw),
+        _submitted: submitted,
+      };
     };
 
     const loadKyc = useCallback(async () => {
       setLoadingKyc(true);
       try {
         const data = await AuthApiService.adminGetAllKyc();
-        const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+        const listRaw = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data)
+          ? data
+          : [];
         const list = listRaw.map((row, i) => ({ ...mapKycItem(row), _pos: i }));
         const enriched = [];
         for (const item of list) {
@@ -362,37 +444,65 @@ useEffect(() => {
               if (resolved) {
                 let submitFlag = isSubmitted(resolved);
                 // For pending statuses, verify actual content exists; otherwise, treat as not submitted
-                if (submitFlag && mapStatus(resolved) === 'pending') {
+                if (submitFlag && mapStatus(resolved) === "pending") {
                   try {
-                    const detail = await AuthApiService.getKycDetailsByEmail(item._email);
+                    const detail = await AuthApiService.getKycDetailsByEmail(
+                      item._email
+                    );
                     const k = detail?.kyc || detail || {};
                     if (!hasKycContent(k)) submitFlag = false;
                     // try derive submission timestamp
-                    const t = Date.parse(k.submitted_at || k.created_at || k.updated_at || k.submittedAt || k.createdAt || k.updatedAt || '');
+                    const t = Date.parse(
+                      k.submitted_at ||
+                        k.created_at ||
+                        k.updated_at ||
+                        k.submittedAt ||
+                        k.createdAt ||
+                        k.updatedAt ||
+                        ""
+                    );
                     item._submittedTs = Number.isNaN(t) ? undefined : t;
                   } catch {}
                 }
                 if (item._submittedTs === undefined) {
                   try {
-                    const detail = await AuthApiService.getKycDetailsByEmail(item._email);
+                    const detail = await AuthApiService.getKycDetailsByEmail(
+                      item._email
+                    );
                     const k = detail?.kyc || detail || {};
-                    const t = Date.parse(k.submitted_at || k.created_at || k.updated_at || k.submittedAt || k.createdAt || k.updatedAt || '');
+                    const t = Date.parse(
+                      k.submitted_at ||
+                        k.created_at ||
+                        k.updated_at ||
+                        k.submittedAt ||
+                        k.createdAt ||
+                        k.updatedAt ||
+                        ""
+                    );
                     item._submittedTs = Number.isNaN(t) ? undefined : t;
                   } catch {}
                 }
-                enriched.push({ ...item, _status: mapStatus(resolved), _submitted: submitFlag });
+                enriched.push({
+                  ...item,
+                  _status: mapStatus(resolved),
+                  _submitted: submitFlag,
+                });
               } else {
                 enriched.push(item);
               }
             } else {
               enriched.push(item);
             }
-          } catch { enriched.push(item); }
+          } catch {
+            enriched.push(item);
+          }
         }
         setKycList(enriched);
         // Update pending KYC count (only submitted items that are pending)
         try {
-          const count = enriched.filter((r) => r?._submitted && (r?._status === 'pending')).length;
+          const count = enriched.filter(
+            (r) => r?._submitted && r?._status === "pending"
+          ).length;
           setPendingKyc(count);
         } catch {}
       } catch (e) {
@@ -405,8 +515,14 @@ useEffect(() => {
     }, []);
 
     const mapAmlItem = (row) => {
-      const email = row?.email || row?.user_email || row?.user?.email || row?.aml?.email || '';
-      const statusRaw = row?.aml_status || row?.status || row?.aml?.status || '';
+      const email =
+        row?.email ||
+        row?.user_email ||
+        row?.user?.email ||
+        row?.aml?.email ||
+        "";
+      const statusRaw =
+        row?.aml_status || row?.status || row?.aml?.status || "";
       return { ...row, _email: email, _status: mapStatus(statusRaw) };
     };
 
@@ -414,7 +530,11 @@ useEffect(() => {
       setLoadingAml(true);
       try {
         const data = await AuthApiService.adminGetAllAml();
-        const listRaw = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+        const listRaw = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data)
+          ? data
+          : [];
         const list = listRaw.map((row, i) => ({ ...mapAmlItem(row), _pos: i }));
         const enriched = [];
         for (const item of list) {
@@ -425,25 +545,43 @@ useEffect(() => {
               if (resolved) {
                 // derive submission timestamp from details if available
                 try {
-                  const detail = await AuthApiService.adminGetAmlDetailsByEmail(item._email);
-                  const raw = (detail && (detail.data || detail.result || detail.payload)) || detail || {};
+                  const detail = await AuthApiService.adminGetAmlDetailsByEmail(
+                    item._email
+                  );
+                  const raw =
+                    (detail &&
+                      (detail.data || detail.result || detail.payload)) ||
+                    detail ||
+                    {};
                   const a = raw.aml || raw.AML || raw;
-                  const t = Date.parse(a.submitted_at || a.created_at || a.updated_at || a.submittedAt || a.createdAt || a.updatedAt || '');
+                  const t = Date.parse(
+                    a.submitted_at ||
+                      a.created_at ||
+                      a.updated_at ||
+                      a.submittedAt ||
+                      a.createdAt ||
+                      a.updatedAt ||
+                      ""
+                  );
                   item._submittedTs = Number.isNaN(t) ? undefined : t;
                 } catch {}
                 enriched.push({ ...item, _status: mapStatus(resolved) });
               } else enriched.push(item);
-            } else { enriched.push(item); }
-          } catch { enriched.push(item); }
+            } else {
+              enriched.push(item);
+            }
+          } catch {
+            enriched.push(item);
+          }
         }
         setAmlList(enriched);
         // Update pending AML count
         try {
-          const count = enriched.filter((r) => (r?._status === 'pending')).length;
+          const count = enriched.filter((r) => r?._status === "pending").length;
           setPendingAml(count);
         } catch {}
       } catch (e) {
-        alert(e.message || 'Failed to load AML list');
+        alert(e.message || "Failed to load AML list");
         setAmlList([]);
         setPendingAml(0);
       } finally {
@@ -452,30 +590,38 @@ useEffect(() => {
     }, []);
 
     useEffect(() => {
-      if (tab === 'kyc') loadKyc(); else loadAml();
+      if (tab === "kyc") loadKyc();
+      else loadAml();
     }, [tab, loadKyc, loadAml]);
 
     const resolveFileUrl = (filePath) => {
-      if (!filePath) return '';
-      if (filePath.startsWith('http://') || filePath.startsWith('https://')) return filePath;
-      let path = filePath.startsWith('/') ? filePath : `/${filePath}`;
-      const looksLikeStaticFile = /\.(pdf|jpe?g|png|webp|gif|svg|docx?|xlsx?|csv)$/i.test(path);
-      const startsInCommonDirs = /^(\/uploads|\/storage|\/documents|\/files|\/media|\/kyc|\/aml)\b/i.test(path);
-      const missingApiPrefix = !path.startsWith('/api/');
+      if (!filePath) return "";
+      if (filePath.startsWith("http://") || filePath.startsWith("https://"))
+        return filePath;
+      let path = filePath.startsWith("/") ? filePath : `/${filePath}`;
+      const looksLikeStaticFile =
+        /\.(pdf|jpe?g|png|webp|gif|svg|docx?|xlsx?|csv)$/i.test(path);
+      const startsInCommonDirs =
+        /^(\/uploads|\/storage|\/documents|\/files|\/media|\/kyc|\/aml)\b/i.test(
+          path
+        );
+      const missingApiPrefix = !path.startsWith("/api/");
       if ((looksLikeStaticFile || startsInCommonDirs) && missingApiPrefix) {
         path = `/api${path}`;
       }
-      const isDev = process.env.NODE_ENV !== 'production';
+      const isDev = process.env.NODE_ENV !== "production";
       if (isDev) return path;
-      const backendBase = process.env.REACT_APP_BACKEND_URL || '';
-      const baseUrl = backendBase.endsWith('/') ? backendBase.slice(0, -1) : backendBase;
+      const backendBase = process.env.REACT_APP_BACKEND_URL || "";
+      const baseUrl = backendBase.endsWith("/")
+        ? backendBase.slice(0, -1)
+        : backendBase;
       return `${baseUrl}${path}`;
     };
 
     const handleView = async (email) => {
       try {
         setActionLoading((p) => ({ ...p, view: true }));
-        if (tab === 'kyc') {
+        if (tab === "kyc") {
           const d = await AuthApiService.getKycDetailsByEmail(email);
           try {
             const st = await AuthApiService.adminGetKycStatus(email);
@@ -488,7 +634,7 @@ useEffect(() => {
           const n = k.nominee_details || k.nomineeDetails || {};
           // If there is no actual content, block opening modal
           if (!hasKycContent(k)) {
-            alert('KYC not submitted yet for this user.');
+            alert("KYC not submitted yet for this user.");
             return;
           }
           const details = {
@@ -502,26 +648,28 @@ useEffect(() => {
             _resolved: {
               bank_statement_url: resolveFileUrl(
                 b.bank_statement_url ||
-                b.bank_statement_path ||
-                k.bank_statement_url ||
-                k.bank_statement_path
+                  b.bank_statement_path ||
+                  k.bank_statement_url ||
+                  k.bank_statement_path
               ),
               passport_url: resolveFileUrl(
-                (k.passport_details && (k.passport_details.passport_path || k.passport_details.passport_url)) ||
-                k.passport_document_url ||
-                k.passportDocUrl ||
-                k.passport_document_path ||
-                k.kyc_passport_doc_path ||
-                k.passport_path ||
-                k.passport_url
+                (k.passport_details &&
+                  (k.passport_details.passport_path ||
+                    k.passport_details.passport_url)) ||
+                  k.passport_document_url ||
+                  k.passportDocUrl ||
+                  k.passport_document_path ||
+                  k.kyc_passport_doc_path ||
+                  k.passport_path ||
+                  k.passport_url
               ),
               nominee_id_url: resolveFileUrl(
                 n.nominee_document_url ||
-                n.nomineeDocUrl ||
-                n.nominee_document_path ||
-                n.nominee_id_card_path ||
-                n.nominee_id_path ||
-                n.nominee_id_doc_path
+                  n.nomineeDocUrl ||
+                  n.nominee_document_path ||
+                  n.nominee_id_card_path ||
+                  n.nominee_id_path ||
+                  n.nominee_id_doc_path
               ),
             },
           };
@@ -532,20 +680,32 @@ useEffect(() => {
             const st = await AuthApiService.adminGetAmlStatus(email);
             if (st && (st.aml_status || st.status)) {
               const resolved = st.aml_status || st.status;
-              d.aml = { ...(d.aml || {}), status: resolved, aml_status: resolved };
+              d.aml = {
+                ...(d.aml || {}),
+                status: resolved,
+                aml_status: resolved,
+              };
             }
           } catch {}
           // Support multiple possible response shapes and key styles
           const raw = (d && (d.data || d.result || d.payload)) || d || {};
           const a = raw.aml || raw.AML || raw;
           const normalized = {
-            email: a.email || raw.email || '',
+            email: a.email || raw.email || "",
             status: a.status || a.aml_status || raw.status || raw.aml_status,
-            source_of_funds: a.source_of_funds || a.sourceOfFunds || '',
-            other_source_details: a.other_source_details || a.otherSourceDetails || '',
-            annual_income: a.annual_income || a.annualIncome || '',
-            net_worth: a.net_worth || a.netWorth || '',
-            bank_statement_url: a.bank_statement_url || a.bankStatementUrl || a.bank_statement || a.bankStatement || a.bank_statement_path || a.bankStatementPath || '',
+            source_of_funds: a.source_of_funds || a.sourceOfFunds || "",
+            other_source_details:
+              a.other_source_details || a.otherSourceDetails || "",
+            annual_income: a.annual_income || a.annualIncome || "",
+            net_worth: a.net_worth || a.netWorth || "",
+            bank_statement_url:
+              a.bank_statement_url ||
+              a.bankStatementUrl ||
+              a.bank_statement ||
+              a.bankStatement ||
+              a.bank_statement_path ||
+              a.bankStatementPath ||
+              "",
           };
           const details = {
             ...d,
@@ -558,7 +718,12 @@ useEffect(() => {
         }
         setShowKycModal(true);
       } catch (e) {
-        alert(e.message || (tab === 'kyc' ? 'Failed to fetch KYC details' : 'Failed to fetch AML details'));
+        alert(
+          e.message ||
+            (tab === "kyc"
+              ? "Failed to fetch KYC details"
+              : "Failed to fetch AML details")
+        );
       } finally {
         setActionLoading((p) => ({ ...p, view: false }));
       }
@@ -567,10 +732,13 @@ useEffect(() => {
     useEffect(() => {
       let active = true;
       const loadPdf = async () => {
-        const shouldTryPdf = viewer.type === 'pdf' || /\.pdf($|\?)/i.test(viewer.url);
+        const shouldTryPdf =
+          viewer.type === "pdf" || /\.pdf($|\?)/i.test(viewer.url);
         if (!viewer.show || !viewer.url || !shouldTryPdf) {
           if (pdfPreview.url) {
-            try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+            try {
+              URL.revokeObjectURL(pdfPreview.url);
+            } catch {}
           }
           setPdfPreview({ url: "", loading: false, error: "" });
           return;
@@ -579,25 +747,25 @@ useEffect(() => {
         try {
           setPdfPreview({ url: "", loading: true, error: "" });
           const headers = {
-            Accept: 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.8',
+            Accept: "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
             ...AuthApiService.getAuthHeaders?.(),
           };
           if (process.env.REACT_APP_X_API_KEY) {
-            headers['X-API-KEY'] = process.env.REACT_APP_X_API_KEY;
+            headers["X-API-KEY"] = process.env.REACT_APP_X_API_KEY;
           }
           const res = await fetch(viewer.url, {
-            method: 'GET',
-            credentials: 'include',
-            mode: 'cors',
+            method: "GET",
+            credentials: "include",
+            mode: "cors",
             headers,
           });
           if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
           }
           let blob = await res.blob();
-          if (!blob.type || blob.type === 'application/octet-stream') {
+          if (!blob.type || blob.type === "application/octet-stream") {
             try {
-              blob = new Blob([blob], { type: 'application/pdf' });
+              blob = new Blob([blob], { type: "application/pdf" });
             } catch {}
           }
           const objectUrl = URL.createObjectURL(blob);
@@ -605,7 +773,11 @@ useEffect(() => {
           setPdfPreview({ url: objectUrl, loading: false, error: "" });
         } catch (err) {
           if (!active) return;
-          setPdfPreview({ url: "", loading: false, error: err?.message || 'Failed to load PDF' });
+          setPdfPreview({
+            url: "",
+            loading: false,
+            error: err?.message || "Failed to load PDF",
+          });
         }
       };
 
@@ -613,7 +785,9 @@ useEffect(() => {
       return () => {
         active = false;
         if (pdfPreview.url) {
-          try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+          try {
+            URL.revokeObjectURL(pdfPreview.url);
+          } catch {}
         }
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -621,7 +795,9 @@ useEffect(() => {
 
     const handleCloseViewer = () => {
       if (pdfPreview.url) {
-        try { URL.revokeObjectURL(pdfPreview.url); } catch {}
+        try {
+          URL.revokeObjectURL(pdfPreview.url);
+        } catch {}
       }
       setPdfPreview({ url: "", loading: false, error: "" });
       setViewer({ show: false, url: "", title: "" });
@@ -630,26 +806,49 @@ useEffect(() => {
     const updateStatus = async (email, status) => {
       try {
         setActionLoading((p) => ({ ...p, [email]: true }));
-        if (tab === 'kyc') {
+        if (tab === "kyc") {
           await AuthApiService.adminUpdateKycApproval({ email, status });
         } else {
           await AuthApiService.adminUpdateAmlApproval({ email, status });
         }
         // confirm latest status from server
         try {
-          if (tab === 'kyc') {
+          if (tab === "kyc") {
             const st = await AuthApiService.adminGetKycStatus(email);
             const resolved = st?.kyc_status || st?.status || status;
-            if (kycDetails && (kycDetails.kyc?.email === email || kycDetails.email === email)) setKycDetails((prev) => ({ ...prev, kyc: { ...(prev.kyc || {}), status: resolved } }));
-            setKycList((prev) => prev.map((r) => r._email === email ? { ...r, _status: mapStatus(resolved) } : r));
+            if (
+              kycDetails &&
+              (kycDetails.kyc?.email === email || kycDetails.email === email)
+            )
+              setKycDetails((prev) => ({
+                ...prev,
+                kyc: { ...(prev.kyc || {}), status: resolved },
+              }));
+            setKycList((prev) =>
+              prev.map((r) =>
+                r._email === email ? { ...r, _status: mapStatus(resolved) } : r
+              )
+            );
           } else {
             const st = await AuthApiService.adminGetAmlStatus(email);
             const resolved = st?.aml_status || st?.status || status;
-            if (amlDetails && (amlDetails.aml?.email === email || amlDetails.email === email)) setAmlDetails((prev) => ({ ...prev, aml: { ...(prev.aml || {}), status: resolved } }));
-            setAmlList((prev) => prev.map((r) => r._email === email ? { ...r, _status: mapStatus(resolved) } : r));
+            if (
+              amlDetails &&
+              (amlDetails.aml?.email === email || amlDetails.email === email)
+            )
+              setAmlDetails((prev) => ({
+                ...prev,
+                aml: { ...(prev.aml || {}), status: resolved },
+              }));
+            setAmlList((prev) =>
+              prev.map((r) =>
+                r._email === email ? { ...r, _status: mapStatus(resolved) } : r
+              )
+            );
           }
         } catch (_) {}
-        if (tab === 'kyc') await loadKyc(); else await loadAml();
+        if (tab === "kyc") await loadKyc();
+        else await loadAml();
         alert(`${tab.toUpperCase()} ${status}`);
       } catch (e) {
         alert(e.message || "Failed to update KYC");
@@ -668,32 +867,56 @@ useEffect(() => {
         setConfirmModal((p) => ({ ...p, loading: true }));
         await updateStatus(email, target);
       } finally {
-        setConfirmModal({ show: false, email: '', target: '', loading: false });
+        setConfirmModal({ show: false, email: "", target: "", loading: false });
       }
     };
-    const closeConfirm = () => setConfirmModal({ show: false, email: '', target: '', loading: false });
+    const closeConfirm = () =>
+      setConfirmModal({ show: false, email: "", target: "", loading: false });
 
     const filtered = kycList
-      .filter((k) => (tab === 'kyc' ? k?._submitted : true))
-      .filter((k) => !searchEmail ? true : String(k?._email || "").toLowerCase().includes(searchEmail.toLowerCase()));
+      .filter((k) => (tab === "kyc" ? k?._submitted : true))
+      .filter((k) =>
+        !searchEmail
+          ? true
+          : String(k?._email || "")
+              .toLowerCase()
+              .includes(searchEmail.toLowerCase())
+      );
 
-    const getEmail = (k) => k?._email || k?.email || k?.user_email || k?.user?.email || "";
-    const getStatus = (k) => k?._status || mapStatus(k?.status || k?.kyc_status || k?.kyc?.status);
+    const getEmail = (k) =>
+      k?._email || k?.email || k?.user_email || k?.user?.email || "";
+    const getStatus = (k) =>
+      k?._status || mapStatus(k?.status || k?.kyc_status || k?.kyc?.status);
 
-    const amlFiltered = amlList.filter((k) => !searchEmail ? true : String(getEmail(k)).toLowerCase().includes(searchEmail.toLowerCase()));
+    const amlFiltered = amlList.filter((k) =>
+      !searchEmail
+        ? true
+        : String(getEmail(k)).toLowerCase().includes(searchEmail.toLowerCase())
+    );
 
     const getTimestamp = (row) => {
-      if (typeof row?._submittedTs === 'number') return row._submittedTs;
-      const tryParse = (v) => v ? Date.parse(v) : NaN;
+      if (typeof row?._submittedTs === "number") return row._submittedTs;
+      const tryParse = (v) => (v ? Date.parse(v) : NaN);
       const candidates = [
-        row?.updated_at, row?.created_at, row?.submitted_at,
-        row?.updatedAt, row?.createdAt, row?.submittedAt,
-        row?.kyc?.updated_at, row?.kyc?.created_at, row?.kyc?.submitted_at,
-        row?.aml?.updated_at, row?.aml?.created_at, row?.aml?.submitted_at,
+        row?.updated_at,
+        row?.created_at,
+        row?.submitted_at,
+        row?.updatedAt,
+        row?.createdAt,
+        row?.submittedAt,
+        row?.kyc?.updated_at,
+        row?.kyc?.created_at,
+        row?.kyc?.submitted_at,
+        row?.aml?.updated_at,
+        row?.aml?.created_at,
+        row?.aml?.submitted_at,
       ];
-      for (const c of candidates) { const t = tryParse(c); if (!Number.isNaN(t)) return t; }
+      for (const c of candidates) {
+        const t = tryParse(c);
+        if (!Number.isNaN(t)) return t;
+      }
       // Fallback: use positional order from API (assumed latest-first)
-      const pos = typeof row?._pos === 'number' ? row._pos : 0;
+      const pos = typeof row?._pos === "number" ? row._pos : 0;
       const base = 1_000_000_000_000; // arbitrary large
       return base - pos;
     };
@@ -701,16 +924,19 @@ useEffect(() => {
     const sortItems = (items) => {
       const arr = [...items];
       const byDate = (a, b, desc = true) => {
-        const ta = getTimestamp(a), tb = getTimestamp(b);
-        return desc ? (tb - ta) : (ta - tb);
+        const ta = getTimestamp(a),
+          tb = getTimestamp(b);
+        return desc ? tb - ta : ta - tb;
       };
-      if (sortBy === 'latest') return arr.sort((a, b) => byDate(a, b, true));
-      if (sortBy === 'oldest') return arr.sort((a, b) => byDate(a, b, false));
-      if (sortBy.startsWith('status-')) {
-        const want = sortBy.replace('status-', '');
+      if (sortBy === "latest") return arr.sort((a, b) => byDate(a, b, true));
+      if (sortBy === "oldest") return arr.sort((a, b) => byDate(a, b, false));
+      if (sortBy.startsWith("status-")) {
+        const want = sortBy.replace("status-", "");
         return arr.sort((a, b) => {
-          const sa = getStatus(a), sb = getStatus(b);
-          const pa = sa === want ? 0 : 1; const pb = sb === want ? 0 : 1;
+          const sa = getStatus(a),
+            sb = getStatus(b);
+          const pa = sa === want ? 0 : 1;
+          const pb = sb === want ? 0 : 1;
           if (pa !== pb) return pa - pb; // desired status first
           // tie-break by latest
           return byDate(a, b, true);
@@ -745,188 +971,374 @@ useEffect(() => {
                 <option value="status-approved">Approved first</option>
                 <option value="status-rejected">Rejected first</option>
               </select>
-              <button onClick={tab === 'kyc' ? loadKyc : loadAml} className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm">
+              <button
+                onClick={tab === "kyc" ? loadKyc : loadAml}
+                className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm"
+              >
                 Refresh
               </button>
             </div>
           </div>
 
           <div className="mb-4 flex gap-2">
-            <button onClick={() => setTab('kyc')} className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${tab==='kyc'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>
+            <button
+              onClick={() => setTab("kyc")}
+              className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${
+                tab === "kyc"
+                  ? "bg-yellow-600 text-white"
+                  : "bg-gray-100 text-gray-700"
+              }`}
+            >
               <span>KYC</span>
               {pendingKyc > 0 && (
-                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingKyc}</span>
+                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                  {pendingKyc}
+                </span>
               )}
             </button>
-            <button onClick={() => setTab('aml')} className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${tab==='aml'?'bg-yellow-600 text-white':'bg-gray-100 text-gray-700'}`}>
+            <button
+              onClick={() => setTab("aml")}
+              className={`px-3 py-1 rounded-lg text-sm flex items-center gap-2 ${
+                tab === "aml"
+                  ? "bg-yellow-600 text-white"
+                  : "bg-gray-100 text-gray-700"
+              }`}
+            >
               <span>AML</span>
               {pendingAml > 0 && (
-                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingAml}</span>
+                <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                  {pendingAml}
+                </span>
               )}
             </button>
           </div>
 
-          {(tab==='kyc' ? loadingKyc : loadingAml) ? (
+          {(tab === "kyc" ? loadingKyc : loadingAml) ? (
             <div className="text-center py-12">
               <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
               <p className="text-gray-600">Loading {tab.toUpperCase()}...</p>
             </div>
-          ) : (tab==='kyc' ? filtered : amlFiltered).length === 0 ? (
+          ) : (tab === "kyc" ? filtered : amlFiltered).length === 0 ? (
             <div className="text-center py-12">
               <FiSearch className="mx-auto text-gray-400 text-5xl mb-4" />
-              <p className="text-gray-600">No {tab.toUpperCase()} records found</p>
+              <p className="text-gray-600">
+                No {tab.toUpperCase()} records found
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full table-auto">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Email
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {sortItems(tab==='kyc' ? filtered : amlFiltered).map((row, idx) => {
-                    const email = getEmail(row);
-                    const status = getStatus(row);
-                    return (
-                      <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{email}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            status === 'approved' ? 'bg-green-100 text-green-800' : status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
-                          }`}>{status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending'}</span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex gap-2">
-                            <button onClick={() => handleView(email)} className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1" disabled={!!actionLoading.view}>
-                              <FiEye /> View
-                            </button>
-                            <button
-                              onClick={() => openConfirm(email, 'approved')}
-                              disabled={!!actionLoading[email] || status === 'approved'}
-                              className={`${status === 'approved' ? 'bg-green-600 text-white cursor-not-allowed' : 'bg-green-50 text-green-700 hover:bg-green-600 hover:text-white'} px-3 py-1 rounded-lg transition-colors`}
+                  {sortItems(tab === "kyc" ? filtered : amlFiltered).map(
+                    (row, idx) => {
+                      const email = getEmail(row);
+                      const status = getStatus(row);
+                      return (
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {email}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                                status === "approved"
+                                  ? "bg-green-100 text-green-800"
+                                  : status === "rejected"
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-yellow-100 text-yellow-800"
+                              }`}
                             >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => openConfirm(email, 'rejected')}
-                              disabled={!!actionLoading[email] || status === 'rejected'}
-                              className={`${status === 'rejected' ? 'bg-red-600 text-white cursor-not-allowed' : 'bg-red-50 text-red-700 hover:bg-red-600 hover:text-white'} px-3 py-1 rounded-lg transition-colors`}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                              {status === "approved"
+                                ? "approved"
+                                : status === "rejected"
+                                ? "rejected"
+                                : "pending"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleView(email)}
+                                className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1"
+                                disabled={!!actionLoading.view}
+                              >
+                                <FiEye /> View
+                              </button>
+                              <button
+                                onClick={() => openConfirm(email, "approved")}
+                                disabled={
+                                  !!actionLoading[email] ||
+                                  status === "approved"
+                                }
+                                className={`${
+                                  status === "approved"
+                                    ? "bg-green-600 text-white cursor-not-allowed"
+                                    : "bg-green-50 text-green-700 hover:bg-green-600 hover:text-white"
+                                } px-3 py-1 rounded-lg transition-colors`}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => openConfirm(email, "rejected")}
+                                disabled={
+                                  !!actionLoading[email] ||
+                                  status === "rejected"
+                                }
+                                className={`${
+                                  status === "rejected"
+                                    ? "bg-red-600 text-white cursor-not-allowed"
+                                    : "bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                                } px-3 py-1 rounded-lg transition-colors`}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                  )}
                 </tbody>
               </table>
             </div>
           )}
 
-        {confirmModal.show && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[10000] p-4">
-            <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-lg">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-semibold text-gray-800 text-base">Confirm Status Change</h4>
-                <button onClick={closeConfirm} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
-              </div>
-              <p className="text-sm text-gray-700 mb-4">
-                Are you sure you want to set {tab.toUpperCase()} status for <span className="font-medium">{confirmModal.email}</span> to
-                {" "}
-                <span className={confirmModal.target==='approved' ? 'text-green-700 font-semibold' : 'text-red-700 font-semibold'}>
-                  {confirmModal.target}
-                </span>?
-              </p>
-              <div className="flex justify-end gap-2">
-                <button onClick={closeConfirm} className="px-4 py-2 border border-gray-300 rounded-lg text-sm">Cancel</button>
-                <button
-                  onClick={confirmChange}
-                  disabled={confirmModal.loading}
-                  className={`px-4 py-2 rounded-lg text-sm text-white ${confirmModal.target==='approved' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} disabled:opacity-70`}
-                >
-                  {confirmModal.loading ? 'Updating...' : 'Confirm'}
-                </button>
+          {confirmModal.show && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[10000] p-4">
+              <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold text-gray-800 text-base">
+                    Confirm Status Change
+                  </h4>
+                  <button
+                    onClick={closeConfirm}
+                    className="text-gray-500 hover:text-gray-700"
+                  >
+                    <FiX size={18} />
+                  </button>
+                </div>
+                <p className="text-sm text-gray-700 mb-4">
+                  Are you sure you want to set {tab.toUpperCase()} status for{" "}
+                  <span className="font-medium">{confirmModal.email}</span> to{" "}
+                  <span
+                    className={
+                      confirmModal.target === "approved"
+                        ? "text-green-700 font-semibold"
+                        : "text-red-700 font-semibold"
+                    }
+                  >
+                    {confirmModal.target}
+                  </span>
+                  ?
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={closeConfirm}
+                    className="px-4 py-2 border border-gray-300 rounded-lg text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmChange}
+                    disabled={confirmModal.loading}
+                    className={`px-4 py-2 rounded-lg text-sm text-white ${
+                      confirmModal.target === "approved"
+                        ? "bg-green-600 hover:bg-green-700"
+                        : "bg-red-600 hover:bg-red-700"
+                    } disabled:opacity-70`}
+                  >
+                    {confirmModal.loading ? "Updating..." : "Confirm"}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {viewer.show && (
-          <div className="fixed inset-0 bg-black bg-opacity-70 z-[9999] flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between px-4 py-3 border-b">
-                <div className="font-semibold text-gray-800 text-sm">{viewer.title}</div>
-                <button onClick={handleCloseViewer} className="text-gray-500 hover:text-gray-700"><FiX size={18} /></button>
-              </div>
-              <div className="flex-1 overflow-auto bg-gray-50">
-                {(viewer.type === 'pdf' || /\.pdf($|\?)/i.test(viewer.url) || pdfPreview.url) ? (
-                  <div className="w-full h-[80vh]">
-                    {pdfPreview.loading ? (
-                      <div className="w-full h-full flex items-center justify-center text-gray-600">Loading document...</div>
-                    ) : pdfPreview.error ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-6">
-                        <p className="text-gray-600 mb-3">{`Unable to load PDF: ${pdfPreview.error}`}</p>
-                        <button onClick={() => setViewer({ show: false, url: viewer.url, title: viewer.title, type: 'auto' })} className="mt-2 px-4 py-2 bg-gray-200 rounded">Show as Image</button>
-                      </div>
-                    ) : (
-                      <object data={pdfPreview.url || undefined} type="application/pdf" className="w-full h-full">
-                        <iframe
-                          title="doc"
-                          src={pdfPreview.url || undefined}
-                          className="w-full h-full border-0"
-                          onError={() => setPdfPreview((p) => ({ ...p, error: 'Render error' }))}
-                        />
-                      </object>
-                    )}
+          {viewer.show && (
+            <div className="fixed inset-0 bg-black bg-opacity-70 z-[9999] flex items-center justify-center p-4">
+              <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between px-4 py-3 border-b">
+                  <div className="font-semibold text-gray-800 text-sm">
+                    {viewer.title}
                   </div>
-                ) : (
-                  <div className="p-4 flex items-center justify-center bg-gray-50">
-                    <img alt="Document" src={viewer.url} className="max-h-[75vh] w-auto rounded border" />
-                  </div>
-                )}
+                  <button
+                    onClick={handleCloseViewer}
+                    className="text-gray-500 hover:text-gray-700"
+                  >
+                    <FiX size={18} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-auto bg-gray-50">
+                  {viewer.type === "pdf" ||
+                  /\.pdf($|\?)/i.test(viewer.url) ||
+                  pdfPreview.url ? (
+                    <div className="w-full h-[80vh]">
+                      {pdfPreview.loading ? (
+                        <div className="w-full h-full flex items-center justify-center text-gray-600">
+                          Loading document...
+                        </div>
+                      ) : pdfPreview.error ? (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-center p-6">
+                          <p className="text-gray-600 mb-3">{`Unable to load PDF: ${pdfPreview.error}`}</p>
+                          <button
+                            onClick={() =>
+                              setViewer({
+                                show: false,
+                                url: viewer.url,
+                                title: viewer.title,
+                                type: "auto",
+                              })
+                            }
+                            className="mt-2 px-4 py-2 bg-gray-200 rounded"
+                          >
+                            Show as Image
+                          </button>
+                        </div>
+                      ) : (
+                        <object
+                          data={pdfPreview.url || undefined}
+                          type="application/pdf"
+                          className="w-full h-full"
+                        >
+                          <iframe
+                            title="doc"
+                            src={pdfPreview.url || undefined}
+                            className="w-full h-full border-0"
+                            onError={() =>
+                              setPdfPreview((p) => ({
+                                ...p,
+                                error: "Render error",
+                              }))
+                            }
+                          />
+                        </object>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-4 flex items-center justify-center bg-gray-50">
+                      <img
+                        alt="Document"
+                        src={viewer.url}
+                        className="max-h-[75vh] w-auto rounded border"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
         </div>
 
         {showKycModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-gray-800">{tab==='kyc' ? 'KYC Details' : 'AML Details'}</h3>
-                <button onClick={() => { setShowKycModal(false); setKycDetails(null); }} className="text-gray-500 hover:text-gray-700"><FiX size={22} /></button>
+                <h3 className="text-xl font-bold text-gray-800">
+                  {tab === "kyc" ? "KYC Details" : "AML Details"}
+                </h3>
+                <button
+                  onClick={() => {
+                    setShowKycModal(false);
+                    setKycDetails(null);
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <FiX size={22} />
+                </button>
               </div>
-              {tab==='kyc' ? (kycDetails ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-gray-600">Email</div>
-                      <div className="font-medium text-gray-900">{kycDetails?.kyc?.email || kycDetails?.email || ''}</div>
+              {tab === "kyc" ? (
+                kycDetails ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-sm text-gray-600">Email</div>
+                        <div className="font-medium text-gray-900">
+                          {kycDetails?.kyc?.email || kycDetails?.email || ""}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-sm text-gray-600">Status</div>
+                        {(() => {
+                          const st = mapStatus(
+                            kycDetails?.kyc?.status || kycDetails?.status
+                          );
+                          const cls =
+                            st === "approved"
+                              ? "bg-green-100 text-green-800"
+                              : st === "rejected"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-yellow-100 text-yellow-800";
+                          return (
+                            <span
+                              className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}
+                            >
+                              {st === "approved"
+                                ? "approved"
+                                : st === "rejected"
+                                ? "rejected"
+                                : "pending"}
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Status</div>
-                      {(() => {
-                        const st = mapStatus(kycDetails?.kyc?.status || kycDetails?.status);
-                        const cls = st === 'approved' ? 'bg-green-100 text-green-800' : st === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800';
-                        return <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}>{st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}</span>;
-                      })()}
-                    </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Bank Details</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Account Name: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_account_name || '—'}</span></div>
-                      <div>Account No: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_account_number || '—'}</span></div>
-                      <div>Bank: <span className="font-medium">{kycDetails?.kyc?.bank_details?.bank_name || '—'}</span></div>
-                      <div>IBAN: <span className="font-medium">{kycDetails?.kyc?.bank_details?.iban_number || '—'}</span></div>
-                      <div>SWIFT: <span className="font-medium">{kycDetails?.kyc?.bank_details?.swift_code || '—'}</span></div>
-                      <div>IFSC: <span className="font-medium">{kycDetails?.kyc?.bank_details?.ifsc_code || '—'}</span></div>
-                      {/* <div className="md:col-span-2">
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="font-semibold mb-2 text-gray-800">
+                        Bank Details
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div>
+                          Account Name:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details?.bank_account_name ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Account No:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details
+                              ?.bank_account_number || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Bank:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details?.bank_name || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          IBAN:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details?.iban_number || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          SWIFT:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details?.swift_code || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          IFSC:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.bank_details?.ifsc_code || "—"}
+                          </span>
+                        </div>
+                        {/* <div className="md:col-span-2">
                         <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
                         {kycDetails?._resolved?.bank_statement_url ? (
                           <div>
@@ -952,133 +1364,305 @@ useEffect(() => {
                           <span className="text-gray-500">—</span>
                         )}
                       </div> */}
+                      </div>
                     </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Nominee Details</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Name: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_name || '—'}</span></div>
-                      <div>Email: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_email || '—'}</span></div>
-                      <div>Mobile: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_mobile || '—'}</span></div>
-                      <div>Address: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_address || '—'}</span></div>
-                      <div>DOB: <span className="font-medium">{kycDetails?.kyc?.nominee_details?.nominee_dob || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Nominee ID</div>
-                        {kycDetails?._resolved?.nominee_id_url ? (
-                          <div>
-                            <div
-                              className="mt-2 cursor-pointer group"
-                              onClick={() => {
-                                const url = kycDetails._resolved.nominee_id_url;
-                                const isPdf = /\.pdf($|\?)/i.test(url);
-                                setViewer({ show: true, url, title: 'Nominee ID', type: isPdf ? 'pdf' : 'image' });
-                              }}
-                            >
-                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
-                                <div className="flex items-center gap-3">
-                                  <FiFileText size={20} className="text-gray-500" />
-                                  <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
-                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="font-semibold mb-2 text-gray-800">
+                        Nominee Details
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div>
+                          Name:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.nominee_details?.nominee_name ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Email:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.nominee_details?.nominee_email ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Mobile:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.nominee_details?.nominee_mobile ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Address:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.nominee_details
+                              ?.nominee_address || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          DOB:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.nominee_details?.nominee_dob ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div className="md:col-span-2">
+                          <div className="text-sm text-gray-600 mb-1">
+                            Nominee ID
+                          </div>
+                          {kycDetails?._resolved?.nominee_id_url ? (
+                            <div>
+                              <div
+                                className="mt-2 cursor-pointer group"
+                                onClick={() => {
+                                  const url =
+                                    kycDetails._resolved.nominee_id_url;
+                                  const isPdf = /\.pdf($|\?)/i.test(url);
+                                  setViewer({
+                                    show: true,
+                                    url,
+                                    title: "Nominee ID",
+                                    type: isPdf ? "pdf" : "image",
+                                  });
+                                }}
+                              >
+                                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                  <div className="flex items-center gap-3">
+                                    <FiFileText
+                                      size={20}
+                                      className="text-gray-500"
+                                    />
+                                    <div className="flex-1">
+                                      <p className="text-sm font-medium text-gray-800">
+                                        Click to preview
+                                      </p>
+                                      <p className="text-xs text-gray-500">
+                                        PDFs and images supported
+                                      </p>
+                                    </div>
+                                    <FiEye
+                                      size={16}
+                                      className="text-gray-400 group-hover:text-blue-500"
+                                    />
                                   </div>
-                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
                                 </div>
                               </div>
                             </div>
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
+                          ) : (
+                            <span className="text-gray-500">—</span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Passport</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Number: <span className="font-medium">{kycDetails?.kyc?.passport_details?.passport_number || kycDetails?.kyc?.passport_number || '—'}</span></div>
-                      <div>Expiry: <span className="font-medium">{kycDetails?.kyc?.passport_details?.passport_expiry || kycDetails?.kyc?.passport_expiry || '—'}</span></div>
-                      <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Document</div>
-                        {kycDetails?._resolved?.passport_url ? (
-                          <div>
-                            <div
-                              className="mt-2 cursor-pointer group"
-                              onClick={() => {
-                                const url = kycDetails._resolved.passport_url;
-                                const isPdf = /\.pdf($|\?)/i.test(url);
-                                setViewer({ show: true, url, title: 'Passport', type: isPdf ? 'pdf' : 'image' });
-                              }}
-                            >
-                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
-                                <div className="flex items-center gap-3">
-                                  <FiFileText size={20} className="text-gray-500" />
-                                  <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
-                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="font-semibold mb-2 text-gray-800">
+                        Passport
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div>
+                          Number:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.passport_details
+                              ?.passport_number ||
+                              kycDetails?.kyc?.passport_number ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div>
+                          Expiry:{" "}
+                          <span className="font-medium">
+                            {kycDetails?.kyc?.passport_details
+                              ?.passport_expiry ||
+                              kycDetails?.kyc?.passport_expiry ||
+                              "—"}
+                          </span>
+                        </div>
+                        <div className="md:col-span-2">
+                          <div className="text-sm text-gray-600 mb-1">
+                            Document
+                          </div>
+                          {kycDetails?._resolved?.passport_url ? (
+                            <div>
+                              <div
+                                className="mt-2 cursor-pointer group"
+                                onClick={() => {
+                                  const url = kycDetails._resolved.passport_url;
+                                  const isPdf = /\.pdf($|\?)/i.test(url);
+                                  setViewer({
+                                    show: true,
+                                    url,
+                                    title: "Passport",
+                                    type: isPdf ? "pdf" : "image",
+                                  });
+                                }}
+                              >
+                                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
+                                  <div className="flex items-center gap-3">
+                                    <FiFileText
+                                      size={20}
+                                      className="text-gray-500"
+                                    />
+                                    <div className="flex-1">
+                                      <p className="text-sm font-medium text-gray-800">
+                                        Click to preview
+                                      </p>
+                                      <p className="text-xs text-gray-500">
+                                        PDFs and images supported
+                                      </p>
+                                    </div>
+                                    <FiEye
+                                      size={16}
+                                      className="text-gray-400 group-hover:text-blue-500"
+                                    />
                                   </div>
-                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
                                 </div>
                               </div>
                             </div>
-                          </div>
-                        ) : (
-                          <span className="text-gray-500">—</span>
-                        )}
+                          ) : (
+                            <span className="text-gray-500">—</span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex gap-2 pt-2">
-                    <button onClick={() => updateStatus(kycDetails?.kyc?.email || kycDetails?.email, 'approved')} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">Approve</button>
-                    <button onClick={() => updateStatus(kycDetails?.kyc?.email || kycDetails?.email, 'rejected')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        onClick={() =>
+                          updateStatus(
+                            kycDetails?.kyc?.email || kycDetails?.email,
+                            "approved"
+                          )
+                        }
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() =>
+                          updateStatus(
+                            kycDetails?.kyc?.email || kycDetails?.email,
+                            "rejected"
+                          )
+                        }
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className="text-center py-8 text-gray-600">No details</div>
-              )) : (amlDetails ? (
+                ) : (
+                  <div className="text-center py-8 text-gray-600">
+                    No details
+                  </div>
+                )
+              ) : amlDetails ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <div className="text-sm text-gray-600">Email</div>
-                      <div className="font-medium text-gray-900">{amlDetails?.aml?.email || amlDetails?.email || ''}</div>
+                      <div className="font-medium text-gray-900">
+                        {amlDetails?.aml?.email || amlDetails?.email || ""}
+                      </div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Status</div>
                       {(() => {
-                        const st = mapStatus(amlDetails?.aml?.status || amlDetails?.status);
-                        const cls = st === 'approved' ? 'bg-green-100 text-green-800' : st === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800';
-                        return <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}>{st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}</span>;
+                        const st = mapStatus(
+                          amlDetails?.aml?.status || amlDetails?.status
+                        );
+                        const cls =
+                          st === "approved"
+                            ? "bg-green-100 text-green-800"
+                            : st === "rejected"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-yellow-100 text-yellow-800";
+                        return (
+                          <span
+                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${cls}`}
+                          >
+                            {st === "approved"
+                              ? "approved"
+                              : st === "rejected"
+                              ? "rejected"
+                              : "pending"}
+                          </span>
+                        );
                       })()}
                     </div>
                   </div>
 
                   <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="font-semibold mb-2 text-gray-800">Financials</div>
+                    <div className="font-semibold mb-2 text-gray-800">
+                      Financials
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>Annual Income: <span className="font-medium">{amlDetails?.aml?.annual_income || '—'}</span></div>
-                      <div>Net Worth: <span className="font-medium">{amlDetails?.aml?.net_worth || '—'}</span></div>
-                      <div>Source of Funds: <span className="font-medium">{amlDetails?.aml?.source_of_funds || '—'}</span></div>
-                      {(() => { const v = (amlDetails?.aml?.other_source_details || '').toString().trim(); return v ? (<div>Other Source: <span className="font-medium">{v}</span></div>) : null; })()}
+                      <div>
+                        Annual Income:{" "}
+                        <span className="font-medium">
+                          {amlDetails?.aml?.annual_income || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        Net Worth:{" "}
+                        <span className="font-medium">
+                          {amlDetails?.aml?.net_worth || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        Source of Funds:{" "}
+                        <span className="font-medium">
+                          {amlDetails?.aml?.source_of_funds || "—"}
+                        </span>
+                      </div>
+                      {(() => {
+                        const v = (amlDetails?.aml?.other_source_details || "")
+                          .toString()
+                          .trim();
+                        return v ? (
+                          <div>
+                            Other Source:{" "}
+                            <span className="font-medium">{v}</span>
+                          </div>
+                        ) : null;
+                      })()}
                       <div className="md:col-span-2">
-                        <div className="text-sm text-gray-600 mb-1">Bank Statement</div>
+                        <div className="text-sm text-gray-600 mb-1">
+                          Bank Statement
+                        </div>
                         {amlDetails?._resolved?.bank_statement_url ? (
                           <div>
                             <div
                               className="mt-2 cursor-pointer group"
                               onClick={() => {
-                                const url = amlDetails._resolved.bank_statement_url;
+                                const url =
+                                  amlDetails._resolved.bank_statement_url;
                                 const isPdf = /\.pdf($|\?)/i.test(url);
-                                setViewer({ show: true, url, title: 'Bank Statement', type: isPdf ? 'pdf' : 'image' });
+                                setViewer({
+                                  show: true,
+                                  url,
+                                  title: "Bank Statement",
+                                  type: isPdf ? "pdf" : "image",
+                                });
                               }}
                             >
                               <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 group-hover:border-blue-300 transition-all">
                                 <div className="flex items-center gap-3">
-                                  <FiFileText size={20} className="text-gray-500" />
+                                  <FiFileText
+                                    size={20}
+                                    className="text-gray-500"
+                                  />
                                   <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-800">Click to preview</p>
-                                    <p className="text-xs text-gray-500">PDFs and images supported</p>
+                                    <p className="text-sm font-medium text-gray-800">
+                                      Click to preview
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                      PDFs and images supported
+                                    </p>
                                   </div>
-                                  <FiEye size={16} className="text-gray-400 group-hover:text-blue-500" />
+                                  <FiEye
+                                    size={16}
+                                    className="text-gray-400 group-hover:text-blue-500"
+                                  />
                                 </div>
                               </div>
                             </div>
@@ -1091,13 +1675,33 @@ useEffect(() => {
                   </div>
 
                   <div className="flex gap-2 pt-2">
-                    <button onClick={() => updateStatus(amlDetails?.aml?.email || amlDetails?.email, 'approved')} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">Approve</button>
-                    <button onClick={() => updateStatus(amlDetails?.aml?.email || amlDetails?.email, 'rejected')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>
+                    <button
+                      onClick={() =>
+                        updateStatus(
+                          amlDetails?.aml?.email || amlDetails?.email,
+                          "approved"
+                        )
+                      }
+                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() =>
+                        updateStatus(
+                          amlDetails?.aml?.email || amlDetails?.email,
+                          "rejected"
+                        )
+                      }
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                    >
+                      Reject
+                    </button>
                   </div>
                 </div>
               ) : (
                 <div className="text-center py-8 text-gray-600">No details</div>
-              ))}
+              )}
             </div>
           </div>
         )}
@@ -1105,8 +1709,6 @@ useEffect(() => {
     );
   };
 
-  
-  
   // Logout function
 
   const handleLogout = async () => {
@@ -1117,7 +1719,7 @@ useEffect(() => {
       console.error("Admin logout error:", error);
     } finally {
       // Clear local admin state
-      localStorage.removeItem('adminToken');
+      localStorage.removeItem("adminToken");
       navigate("/admin-login", { replace: true });
     }
   };
@@ -1154,18 +1756,18 @@ useEffect(() => {
   };
 
   const handleMinAmountChange = useCallback((e) => {
-  const value = e.target.value;
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    setLimitFormData(prev => ({...prev, min_amount: value}));
-  }
-}, []);
+    const value = e.target.value;
+    if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      setLimitFormData((prev) => ({ ...prev, min_amount: value }));
+    }
+  }, []);
 
-const handleMaxAmountChange = useCallback((e) => {
-  const value = e.target.value;
-  if (value === '' || /^\d*\.?\d*$/.test(value)) {
-    setLimitFormData(prev => ({...prev, max_amount: value}));
-  }
-}, []);
+  const handleMaxAmountChange = useCallback((e) => {
+    const value = e.target.value;
+    if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      setLimitFormData((prev) => ({ ...prev, max_amount: value }));
+    }
+  }, []);
 
   const handleViewProject = async (projectId) => {
     setLoadingProjectDetails(true);
@@ -1173,7 +1775,7 @@ const handleMaxAmountChange = useCallback((e) => {
 
     try {
       const result = await AuthApiService.getPublicProjectDetails(projectId);
-      console.log("savad check",result)
+      console.log("savad check", result);
       if (result.status && result.project) {
         setSelectedProjectDetails(result.project);
       } else {
@@ -1259,7 +1861,7 @@ const handleMaxAmountChange = useCallback((e) => {
       label: "Investments",
       icon: <AedIcon className="w-4 h-4" />,
     },
-     { id: "chats", label: "Chats", icon: <FiMessageSquare /> }, 
+    { id: "chats", label: "Chats", icon: <FiMessageSquare /> },
     { id: "gallery", label: "Gallery", icon: <FiImage /> },
     { id: "logs", label: "Logs & Stats", icon: <FiBarChart2 /> },
     { id: "showcase", label: "Investors Showcase", icon: <FiAward /> },
@@ -1267,10 +1869,7 @@ const handleMaxAmountChange = useCallback((e) => {
     { id: "settings", label: "Settings", icon: <FiSettings /> },
   ];
 
- 
-
   // Dashboard Stats from original admin panel
-
 
   const recentActivities = [
     {
@@ -1307,223 +1906,305 @@ const handleMaxAmountChange = useCallback((e) => {
   }
 
   // Users Management Component
-const UsersManagement = () => {
-  const [filters, setFilters] = useState({
-    userType: "",
-    status: "",
-  });
+  const UsersManagement = () => {
+    const [filters, setFilters] = useState({
+      userType: "",
+      status: "",
+    });
 
-  // Filter users based on selected filters
-  const filteredUsers = usersData.filter((user) => {
-    const userTypeMatch =
-      !filters.userType || filters.userType === "All" || user.user_type === filters.userType;
-    
-    const statusMatch = !filters.status || filters.status === "All";
-    
-    return userTypeMatch && statusMatch;
-  });
+    // Filter users based on selected filters
+    const filteredUsers = usersData.filter((user) => {
+      const userTypeMatch =
+        !filters.userType ||
+        filters.userType === "All" ||
+        user.user_type === filters.userType;
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "Never";
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleString('en-US', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch {
-      return dateString;
-    }
-  };
+      const statusMatch = !filters.status || filters.status === "All";
 
-  const formatAmount = (amount) => {
-    if (!amount || amount === 0) return "0";
-    return amount.toLocaleString();
-  };
+      return userTypeMatch && statusMatch;
+    });
 
-  return (
-    <div className="space-y-6">
-      {/* Platform Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
-              <FiUsers size={24} />
+    const formatDate = (dateString) => {
+      if (!dateString) return "Never";
+      try {
+        const date = new Date(dateString);
+        return date.toLocaleString("en-US", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch {
+        return dateString;
+      }
+    };
+
+    const formatAmount = (amount) => {
+      if (!amount || amount === 0) return "0";
+      return amount.toLocaleString();
+    };
+
+    return (
+      <div className="space-y-6">
+        {/* Platform Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                <FiUsers size={24} />
+              </div>
             </div>
+            <h3 className="text-2xl font-bold text-gray-800">
+              {platformSummary.total_founders || 0}
+            </h3>
+            <p className="text-gray-600 text-sm font-medium">Total Founders</p>
           </div>
-          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_founders || 0}</h3>
-          <p className="text-gray-600 text-sm font-medium">Total Founders</p>
-        </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
-              <FiUsers size={24} />
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                <FiUsers size={24} />
+              </div>
             </div>
+            <h3 className="text-2xl font-bold text-gray-800">
+              {platformSummary.total_investors || 0}
+            </h3>
+            <p className="text-gray-600 text-sm font-medium">Total Investors</p>
           </div>
-          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_investors || 0}</h3>
-          <p className="text-gray-600 text-sm font-medium">Total Investors</p>
-        </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
-              <FiFolder size={24} />
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                <FiFolder size={24} />
+              </div>
             </div>
+            <h3 className="text-2xl font-bold text-gray-800">
+              {platformSummary.total_projects || 0}
+            </h3>
+            <p className="text-gray-600 text-sm font-medium">Total Projects</p>
           </div>
-          <h3 className="text-2xl font-bold text-gray-800">{platformSummary.total_projects || 0}</h3>
-          <p className="text-gray-600 text-sm font-medium">Total Projects</p>
-        </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
-              <AedIcon className="w-6 h-6" />
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-2">
+              <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                <AedIcon className="w-6 h-6" />
+              </div>
             </div>
-          </div>
-          <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-1">
-            <AedIcon className="w-5 h-5" />
-            {formatAmount(platformSummary.total_raised_amount || 0)}
-          </h3>
-          <p className="text-gray-600 text-sm font-medium">Total Raised Amount</p>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-200">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-          <div>
-            <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
-              <FiUsers className="mr-3 text-yellow-600" />
-              Users Management
-            </h2>
-            <p className="text-gray-600 mt-2 text-sm md:text-base">
-              View and manage all users, their projects, status, transactions, login dates, etc.
+            <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-1">
+              <AedIcon className="w-5 h-5" />
+              {formatAmount(platformSummary.total_raised_amount || 0)}
+            </h3>
+            <p className="text-gray-600 text-sm font-medium">
+              Total Raised Amount
             </p>
           </div>
         </div>
 
-        {/* Filter Section */}
-        <div className="bg-gray-50 rounded-lg p-4 md:p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-800 flex items-center">
-              <FiFilter className="mr-2" />
-              Filter Users
-            </h3>
-            <div className="flex gap-3">
-              <button className="border border-gray-300 hover:border-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center text-sm md:text-base">
-                <FiDownload className="mr-2" />
-                Export
-              </button>
+        <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-200">
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+            <div>
+              <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
+                <FiUsers className="mr-3 text-yellow-600" />
+                Users Management
+              </h2>
+              <p className="text-gray-600 mt-2 text-sm md:text-base">
+                View and manage all users, their projects, status, transactions,
+                login dates, etc.
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                User Type:
-              </label>
-              <select
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                value={filters.userType}
-                onChange={(e) =>
-                  setFilters({ ...filters, userType: e.target.value })
-                }
-              >
-                <option value="">All</option>
-                <option value="Founder">Founder</option>
-                <option value="Investor">Investor</option>
-              </select>
+          {/* Filter Section */}
+          <div className="bg-gray-50 rounded-lg p-4 md:p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+                <FiFilter className="mr-2" />
+                Filter Users
+              </h3>
+              <div className="flex gap-3">
+                <button className="border border-gray-300 hover:border-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center text-sm md:text-base">
+                  <FiDownload className="mr-2" />
+                  Export
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Status:
-              </label>
-              <select
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                value={filters.status}
-                onChange={(e) =>
-                  setFilters({ ...filters, status: e.target.value })
-                }
-              >
-                <option value="">All</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-            <div className="flex items-end">
-              <button 
-                onClick={() => {/* Filter logic already applied via filteredUsers */}}
-                className="w-full bg-yellow-600 hover:bg-yellow-700 text-white p-3 rounded-lg font-medium transition-colors"
-              >
-                Apply Filters
-              </button>
-            </div>
-          </div>
-        </div>
 
-        {loadingUsers ? (
-          <div className="text-center py-12">
-            <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading users...</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  User Type:
+                </label>
+                <select
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  value={filters.userType}
+                  onChange={(e) =>
+                    setFilters({ ...filters, userType: e.target.value })
+                  }
+                >
+                  <option value="">All</option>
+                  <option value="Founder">Founder</option>
+                  <option value="Investor">Investor</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Status:
+                </label>
+                <select
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  value={filters.status}
+                  onChange={(e) =>
+                    setFilters({ ...filters, status: e.target.value })
+                  }
+                >
+                  <option value="">All</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={() => {
+                    /* Filter logic already applied via filteredUsers */
+                  }}
+                  className="w-full bg-yellow-600 hover:bg-yellow-700 text-white p-3 rounded-lg font-medium transition-colors"
+                >
+                  Apply Filters
+                </button>
+              </div>
+            </div>
           </div>
-        ) : filteredUsers.length === 0 ? (
-          <div className="text-center py-12">
-            <FiUsers className="mx-auto text-gray-400 text-5xl mb-4" />
-            <p className="text-gray-600">No users found</p>
-          </div>
-        ) : (
-          <>
-            {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full table-auto">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Email
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      User Type
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      KYC Status
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Total Projects
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Total Investment
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Transactions
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Last Login
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {filteredUsers.map((user, index) => (
-                    <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-4 py-4 text-sm text-gray-900">
-                        {user.email}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+
+          {loadingUsers ? (
+            <div className="text-center py-12">
+              <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <p className="text-gray-600">Loading users...</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="text-center py-12">
+              <FiUsers className="mx-auto text-gray-400 text-5xl mb-4" />
+              <p className="text-gray-600">No users found</p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full table-auto">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Email
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        User Type
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        KYC Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Total Projects
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Total Investment
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Transactions
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Last Login
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {filteredUsers.map((user, index) => (
+                      <tr key={index} className="hover:bg-gray-50">
+                        <td className="px-4 py-4 text-sm text-gray-900">
+                          {user.email}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                            {user.user_type}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              user.kyc_status === "approved"
+                                ? "bg-green-100 text-green-800"
+                                : user.kyc_status === "submitted"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
+                          >
+                            {user.kyc_status || "Not Submitted"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-900 text-center">
+                          {user.total_projects || 0}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-900">
+                          <span className="inline-flex items-center gap-1">
+                            <AedIcon className="w-3 h-3" />
+                            {formatAmount(user.total_investment_amount || 0)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-900 text-center">
+                          {user.transactions?.length || 0}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-900 whitespace-nowrap">
+                          {formatDate(user.last_login)}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                            Active
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex gap-2">
+                            <button className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-4">
+                {filteredUsers.map((user, index) => (
+                  <div
+                    key={index}
+                    className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <p className="font-semibold text-gray-900 text-sm break-all">
+                          {user.email}
+                        </p>
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 mt-2">
                           {user.user_type}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      </div>
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 ml-2">
+                        Active
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 mb-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">KYC Status:</span>
                         <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          className={`font-medium px-2 py-0.5 rounded text-xs ${
                             user.kyc_status === "approved"
                               ? "bg-green-100 text-green-800"
                               : user.kyc_status === "submitted"
@@ -1533,1225 +2214,1211 @@ const UsersManagement = () => {
                         >
                           {user.kyc_status || "Not Submitted"}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-gray-900 text-center">
-                        {user.total_projects || 0}
-                      </td>
-                      <td className="px-4 py-4 text-sm text-gray-900">
-                        <span className="inline-flex items-center gap-1">
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Projects:</span>
+                        <span className="font-medium">
+                          {user.total_projects || 0}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Investment:</span>
+                        <span className="font-medium flex items-center gap-1">
                           <AedIcon className="w-3 h-3" />
                           {formatAmount(user.total_investment_amount || 0)}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-gray-900 text-center">
-                        {user.transactions?.length || 0}
-                      </td>
-                      <td className="px-4 py-4 text-sm text-gray-900 whitespace-nowrap">
-                        {formatDate(user.last_login)}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                          Active
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Transactions:</span>
+                        <span className="font-medium">
+                          {user.transactions?.length || 0}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
-                        <div className="flex gap-2">
-                        
-                          <button className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition-colors">
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Cards */}
-            <div className="md:hidden space-y-4">
-              {filteredUsers.map((user, index) => (
-                <div
-                  key={index}
-                  className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex-1">
-                      <p className="font-semibold text-gray-900 text-sm break-all">
-                        {user.email}
-                      </p>
-                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 mt-2">
-                        {user.user_type}
-                      </span>
-                    </div>
-                    <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 ml-2">
-                      Active
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 mb-3 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">KYC Status:</span>
-                      <span
-                        className={`font-medium px-2 py-0.5 rounded text-xs ${
-                          user.kyc_status === "approved"
-                            ? "bg-green-100 text-green-800"
-                            : user.kyc_status === "submitted"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {user.kyc_status || "Not Submitted"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Projects:</span>
-                      <span className="font-medium">{user.total_projects || 0}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Investment:</span>
-                      <span className="font-medium flex items-center gap-1">
-                        <AedIcon className="w-3 h-3" />
-                        {formatAmount(user.total_investment_amount || 0)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Transactions:</span>
-                      <span className="font-medium">{user.transactions?.length || 0}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Last Login:</span>
-                      <span className="font-medium text-xs">{formatDate(user.last_login)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-3 border-t border-gray-100">
-                    <button className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
-                      View
-                    </button>
-                    <button className="flex-1 text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
-
-  // Projects Management Component
-const ProjectsManagement = () => {
-  const [investmentLimits, setInvestmentLimits] = React.useState({});
-  const [loadingLimits, setLoadingLimits] = React.useState({});
-
-  // Fetch investment limits for all projects
-  React.useEffect(() => {
-    const fetchInvestmentLimits = async () => {
-      if (adminProjectsData.length === 0) return;
-
-      const limits = {};
-      const loading = {};
-
-      for (const project of adminProjectsData) {
-        try {
-          loading[project.project_id] = true;
-          setLoadingLimits({ ...loading });
-
-          const limitData = await AuthApiService.getInvestmentLimit(project.project_id);
-          
-          if (limitData && limitData.status) {
-            limits[project.project_id] = {
-              min_amount: limitData.min_amount || 0,
-              max_amount: limitData.max_amount || 0
-            };
-          } else {
-            limits[project.project_id] = {
-              min_amount: 0,
-              max_amount: 0
-            };
-          }
-        } catch (error) {
-          console.error(`Failed to fetch limit for project ${project.project_id}:`, error);
-          limits[project.project_id] = {
-            min_amount: 0,
-            max_amount: 0
-          };
-        } finally {
-          loading[project.project_id] = false;
-        }
-      }
-
-      setInvestmentLimits(limits);
-      setLoadingLimits(loading);
-    };
-
-    fetchInvestmentLimits();
-  }, [adminProjectsData]);
-
-  const handleUpdateLimit = async (project) => {
-    setSelectedProjectForLimit(project);
-    
-    // Pre-fill form with existing limits
-    const existingLimits = investmentLimits[project.project_id];
-    if (existingLimits) {
-      setLimitFormData({
-        min_amount: existingLimits.min_amount.toString(),
-        max_amount: existingLimits.max_amount.toString()
-      });
-    } else {
-      setLimitFormData({ min_amount: "", max_amount: "" });
-    }
-    
-    setShowLimitModal(true);
-  };
-
-  const handleLimitSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      const result = await AuthApiService.updateInvestmentLimit({
-        project_id: selectedProjectForLimit.project_id,
-        min_amount: parseFloat(limitFormData.min_amount),
-        max_amount: parseFloat(limitFormData.max_amount),
-      });
-
-      if (result.status) {
-        alert("Investment limit updated successfully!");
-        
-        // Update local state
-        setInvestmentLimits(prev => ({
-          ...prev,
-          [selectedProjectForLimit.project_id]: {
-            min_amount: parseFloat(limitFormData.min_amount),
-            max_amount: parseFloat(limitFormData.max_amount)
-          }
-        }));
-        
-        setShowLimitModal(false);
-        setLimitFormData({ min_amount: "", max_amount: "" });
-        setSelectedProjectForLimit(null);
-      } else {
-        alert(result.message || "Failed to update investment limit");
-      }
-    } catch (error) {
-      console.error("Failed to update investment limit:", error);
-      alert(
-        error.message || "Failed to update investment limit. Please try again."
-      );
-    }
-  };
-
-  const formatAmount = (amount) => {
-    if (!amount) return "N/A";
-    const numAmount =
-      typeof amount === "string"
-        ? parseFloat(amount.replace(/,/g, ""))
-        : amount;
-    return isNaN(numAmount) ? amount : numAmount.toLocaleString();
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-200">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-          <div>
-            <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
-              <FiFolder className="mr-3 text-yellow-600" />
-              Projects Management
-            </h2>
-         
-          </div>
-        </div>
-
-        {loadingProjects ? (
-          <div className="text-center py-12">
-            <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading projects...</p>
-          </div>
-        ) : adminProjectsData.length === 0 ? (
-          <div className="text-center py-12">
-            <FiFolder className="mx-auto text-gray-400 text-5xl mb-4" />
-            <p className="text-gray-600">No projects found</p>
-          </div>
-        ) : (
-          <>
-            {/* Projects Table - Desktop */}
-            <div className="hidden md:block overflow-x-auto mb-8">
-              <table className="w-full table-auto">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Title
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Stage
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Fund Raising
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Min Investment
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Max Investment
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Investors
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {adminProjectsData.map((project, index) => (
-                    <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-4 py-4 text-sm text-gray-900">
-                        <div className="font-medium">
-                          {project.title || "Untitled"}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {project.subtitle || ""}
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                          {project.stage_of_project || "N/A"}
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Last Login:</span>
+                        <span className="font-medium text-xs">
+                          {formatDate(user.last_login)}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                        <span className="inline-flex items-center gap-1">
-                          <AedIcon />{" "}
-                          {formatAmount(project.fund_raising_amount)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {loadingLimits[project.project_id] ? (
-                          <span className="text-gray-400">Loading...</span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-medium text-green-700">
-                            <AedIcon className="size-3" />
-                            {formatAmount(investmentLimits[project.project_id]?.min_amount || 0)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {loadingLimits[project.project_id] ? (
-                          <span className="text-gray-400">Loading...</span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-medium text-red-700">
-                            <AedIcon className="size-3" />
-                            {formatAmount(investmentLimits[project.project_id]?.max_amount || 0)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {project.investors?.length || 0}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() =>
-                              handleViewProject(project.project_id)
-                            }
-                            className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors"
-                          >
-                            View
-                          </button>
-                          <button
-                            onClick={() => handleUpdateLimit(project)}
-                            className="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1"
-                          >
-                            <AedIcon/>
-                            Update Limit
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Projects Cards - Mobile */}
-            <div className="md:hidden space-y-4 mb-8">
-              {adminProjectsData.map((project, index) => (
-                <div
-                  key={index}
-                  className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900">
-                        {project.title || "Untitled"}
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {project.subtitle || ""}
-                      </p>
-                    </div>
-                    <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 ml-2">
-                      {project.stage_of_project || "N/A"}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 mb-3 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Fund Raising:</span>
-                      <span className="font-medium flex items-center gap-1">
-                        <AedIcon />{" "}
-                        {formatAmount(project.fund_raising_amount)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Min Investment:</span>
-                      {loadingLimits[project.project_id] ? (
-                        <span className="text-gray-400">Loading...</span>
-                      ) : (
-                        <span className="font-medium flex items-center gap-1 text-green-700">
-                          <AedIcon className="size-3" />
-                          {formatAmount(investmentLimits[project.project_id]?.min_amount || 0)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Max Investment:</span>
-                      {loadingLimits[project.project_id] ? (
-                        <span className="text-gray-400">Loading...</span>
-                      ) : (
-                        <span className="font-medium flex items-center gap-1 text-red-700">
-                          <AedIcon className="size-3" />
-                          {formatAmount(investmentLimits[project.project_id]?.max_amount || 0)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Investors:</span>
-                      <span className="font-medium">
-                        {project.investors?.length || 0}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-3 border-t border-gray-100">
-                    <button
-                      onClick={() => handleViewProject(project.project_id)}
-                      className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      View
-                    </button>
-                    <button
-                      onClick={() => handleUpdateLimit(project)}
-                      className="flex-1 text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1 text-sm font-medium"
-                    >
-                      <FiDollarSign size={14} />
-                      Update Limit
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Investment Limit Update Modal */}
-      {showLimitModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 max-w-md w-full">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">
-              Update Investment Limits
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              Project:{" "}
-              <span className="font-semibold">
-                {selectedProjectForLimit?.title}
-              </span>
-            </p>
-            <form onSubmit={handleLimitSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Minimum Amount (AED):
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={limitFormData.min_amount}
-                  onChange={handleMinAmountChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                  placeholder="Enter minimum amount"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Maximum Amount (AED):
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={limitFormData.max_amount}
-                  onChange={handleMaxAmountChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                  placeholder="Enter maximum amount"
-                />
-              </div>
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowLimitModal(false);
-                    setLimitFormData({ min_amount: "", max_amount: "" });
-                    setSelectedProjectForLimit(null);
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                >
-                  Update Limits
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Project Details Modal (keep existing modal) */}
-      {showProjectDetailsModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl p-6 max-w-4xl w-full my-8 max-h-[90vh] overflow-y-auto">
-            {loadingProjectDetails ? (
-              <div className="text-center py-12">
-                <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-gray-600">Loading project details...</p>
-              </div>
-            ) : selectedProjectDetails ? (
-              <>
-                <div className="flex justify-between items-start mb-6">
-                  <h3 className="text-2xl font-bold text-gray-800">
-                    {selectedProjectDetails.title}
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowProjectDetailsModal(false);
-                      setSelectedProjectDetails(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <FiX size={24} />
-                  </button>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Basic Info */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Subtitle:
-                      </label>
-                      <p className="text-gray-800">
-                        {selectedProjectDetails.subtitle || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Category:
-                      </label>
-                      <p className="text-gray-800">
-                        {selectedProjectDetails.category || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Stage:
-                      </label>
-                      <span className="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                        {selectedProjectDetails.stage_of_project || "N/A"}
-                      </span>
-                    </div>
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Fund Raising Amount:
-                      </label>
-                      <p className="text-gray-800 flex items-center gap-1">
-                        <AedIcon />{" "}
-                        {formatAmount(
-                          selectedProjectDetails.fund_raising_amount
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Location:
-                      </label>
-                      <p className="text-gray-800">
-                        {selectedProjectDetails.location || "N/A"}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Profit Sharing:
-                      </label>
-                      <p className="text-gray-800">
-                        {selectedProjectDetails.profit_sharing || "N/A"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-600">
-                      Description:
-                    </label>
-                    <p className="text-gray-800 mt-2">
-                      {selectedProjectDetails.description || "N/A"}
-                    </p>
-                  </div>
-
-                  {/* Founder Info */}
-                  {selectedProjectDetails.founder && (
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <h4 className="font-semibold text-gray-800 mb-3">
-                        Founder Information
-                      </h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-sm text-gray-600">
-                            Name:
-                          </label>
-                          <p className="text-gray-800 font-medium">
-                            {selectedProjectDetails.founder.full_name}
-                          </p>
-                        </div>
-                        <div>
-                          <label className="text-sm text-gray-600">
-                            Email:
-                          </label>
-                          <p className="text-gray-800">
-                            {selectedProjectDetails.founder.email}
-                          </p>
-                        </div>
                       </div>
                     </div>
-                  )}
 
-                  {/* Investors */}
-                  {selectedProjectDetails.investors &&
-                    selectedProjectDetails.investors.length > 0 && (
-                      <div className="bg-gray-50 rounded-lg p-4">
-                        <h4 className="font-semibold text-gray-800 mb-3">
-                          Investors ({selectedProjectDetails.investors.length}
-                          )
-                        </h4>
-                        <div className="space-y-3">
-                          {selectedProjectDetails.investors.map(
-                            (investor, idx) => (
-                              <div
-                                key={idx}
-                                className="bg-white p-3 rounded-lg border border-gray-200"
-                              >
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                                  <div>
-                                    <label className="text-gray-600">
-                                      Name:
-                                    </label>
-                                    <p className="font-medium">
-                                      {investor.full_name}
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <label className="text-gray-600">
-                                      Invested:
-                                    </label>
-                                    <p className="font-medium flex items-center gap-1">
-                                      <AedIcon />{" "}
-                                      {formatAmount(investor.amount_invested)}
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <label className="text-gray-600">
-                                      Share:
-                                    </label>
-                                    <p className="font-medium">
-                                      {investor.share_percentage}%
-                                    </p>
-                                  </div>
-                                </div>
-                              </div>
-                            )
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                  {/* Social Links */}
-                  {(selectedProjectDetails.facebook_profile ||
-                    selectedProjectDetails.instagram_profile ||
-                    selectedProjectDetails.linkedin_profile) && (
-                    <div>
-                      <h4 className="font-semibold text-gray-800 mb-2">
-                        Social Links:
-                      </h4>
-                      <div className="flex gap-3 flex-wrap">
-                        {selectedProjectDetails.facebook_profile && (
-                          <a
-                            href={selectedProjectDetails.facebook_profile}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                          >
-                            Facebook
-                          </a>
-                        )}
-                        {selectedProjectDetails.instagram_profile && (
-                          <a
-                            href={selectedProjectDetails.instagram_profile}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                          >
-                            Instagram
-                          </a>
-                        )}
-                        {selectedProjectDetails.linkedin_profile && (
-                          <a
-                            href={selectedProjectDetails.linkedin_profile}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                          >
-                            LinkedIn
-                          </a>
-                        )}
-                      </div>
+                    <div className="flex gap-2 pt-3 border-t border-gray-100">
+                      <button className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                        View
+                      </button>
+                      <button className="flex-1 text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                        Delete
+                      </button>
                     </div>
-                  )}
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-gray-200">
-                  <button
-                    onClick={() => {
-                      setShowProjectDetailsModal(false);
-                      setSelectedProjectDetails(null);
-                    }}
-                    className="w-full md:w-auto px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg transition-colors"
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-gray-600">No project details available</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const GalleryManagement = () => {
-  const [uploading, setUploading] = useState(false);
-  const [galleryData, setGalleryData] = useState({
-    season: "",
-    episode: "",
-    event_name: "",
-    images: [] // This will store file objects
-  });
-
-  const handleInputChange = (field, value) => {
-    setGalleryData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleImageSelect = (event, index) => {
-    const file = event.target.files[0]; // Get only the first file
-    
-    if (!file) return;
-
-    // Validate file type
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      alert("Please select only image files (JPEG, PNG, GIF, WebP)");
-      event.target.value = ""; // Reset input
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Please select files smaller than 5MB");
-      event.target.value = ""; // Reset input
-      return;
-    }
-
-    setGalleryData(prev => {
-      const newImages = [...prev.images];
-      newImages[index] = file; // Replace the file at specific index
-      return {
-        ...prev,
-        images: newImages
-      };
-    });
-  };
-
-  const addImageField = () => {
-    if (galleryData.images.length >= 5) {
-      alert("Maximum 5 images allowed");
-      return;
-    }
-    
-    setGalleryData(prev => ({
-      ...prev,
-      images: [...prev.images, null] // Add empty slot for new file
-    }));
-  };
-
-  const removeImageField = (index) => {
-    setGalleryData(prev => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index)
-    }));
-  };
-  const handleUpload = async () => {
-    // Validation
-    if (!galleryData.season.trim()) {
-      alert("Please enter season");
-      return;
-    }
-    if (!galleryData.episode.trim()) {
-      alert("Please enter episode");
-      return;
-    }
-    if (!galleryData.event_name.trim()) {
-      alert("Please enter event name");
-      return;
-    }
-    
-    // Filter out null values and check if we have at least one image
-    const validImages = galleryData.images.filter(img => img !== null);
-    if (validImages.length === 0) {
-      alert("Please select at least one image");
-      return;
-    }
-  
-    try {
-      setUploading(true);
-      
-      // ✅ FIX: Create the data object exactly as your API expects
-      const uploadData = {
-        season: galleryData.season,
-        episode: galleryData.episode,
-        event_name: galleryData.event_name,
-        images: validImages // This should be an array of File objects
-      };
-  
-      console.log("📤 Sending to API:", {
-        season: uploadData.season,
-        episode: uploadData.episode,
-        event_name: uploadData.event_name,
-        images_count: uploadData.images.length,
-        images: uploadData.images.map(img => ({
-          name: img.name,
-          size: img.size,
-          type: img.type,
-          isFile: img instanceof File
-        }))
-      });
-  
-      // ✅ FIX: Call the API with the object directly
-      // The API method will handle FormData creation internally
-      const response = await AuthApiService.uploadGalleryPhotos(uploadData);
-      
-      if (response.status === true) {
-        alert("Gallery photos uploaded successfully!");
-        // Reset form
-        setGalleryData({
-          season: "",
-          episode: "",
-          event_name: "",
-          images: []
-        });
-      } else {
-        alert(response.message || "Upload failed");
-      }
-    } catch (error) {
-      console.error("Upload failed:", error);
-      alert("Upload failed: " + (error.message || "Please try again"));
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-              <FiImage className="mr-3 text-yellow-600" />
-              Gallery Management
-            </h2>
-            <p className="text-gray-600 mt-2">
-              Upload event photos by season and episode (Max 5 images per upload)
-              
-            </p>
-          </div>
-        </div>
-
-        {/* Upload Form */}
-        <div className="bg-gray-50 rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Upload New Photos</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Season *
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                placeholder="e.g., Season 1, Winter 2024"
-                value={galleryData.season}
-                onChange={(e) => handleInputChange("season", e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Episode *
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                placeholder="e.g., Episode 1, Launch Event"
-                value={galleryData.episode}
-                onChange={(e) => handleInputChange("episode", e.target.value)}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Event Name *
-              </label>
-              <input
-                type="text"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                placeholder="e.g., Product Launch, Investor Meet"
-                value={galleryData.event_name}
-                onChange={(e) => handleInputChange("event_name", e.target.value)}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Images * (Max 5 images)</label>
-                <label className="block text-sm font-medium text-gray-700 mb-2">image files (JPEG, PNG, GIF, WebP) size upto 5MB
-              </label>
-              
-              {/* Dynamic File Inputs */}
-              <div className="space-y-3">
-                {galleryData.images.map((file, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.gif,.webp"
-                      className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 cursor-pointer"
-                      onChange={(e) => handleImageSelect(e, index)}
-                      onClick={(e) => {
-                        e.target.value = '';
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeImageField(index)}
-                      className="p-3 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Remove this image"
-                    >
-                      <FiX size={20} />
-                    </button>
                   </div>
                 ))}
-                
-                {/* Add More Button - Only show if less than 5 images */}
-                {galleryData.images.length < 5 && (
-                  <button
-                    type="button"
-                    onClick={addImageField}
-                    className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-yellow-500 hover:bg-yellow-50 transition-colors flex items-center justify-center gap-2 text-gray-600 hover:text-yellow-700"
-                  >
-                    <FiPlus size={20} />
-                    Add Image Field
-                  </button>
-                )}
-                
-                {/* Image Count Info */}
-                <p className="text-sm text-gray-500 text-center">
-                  {galleryData.images.filter(img => img !== null).length} / 5 images selected
-                </p>
               </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Projects Management Component
+  const ProjectsManagement = () => {
+    const [investmentLimits, setInvestmentLimits] = React.useState({});
+    const [loadingLimits, setLoadingLimits] = React.useState({});
+
+    // Fetch investment limits for all projects
+    React.useEffect(() => {
+      const fetchInvestmentLimits = async () => {
+        if (adminProjectsData.length === 0) return;
+
+        const limits = {};
+        const loading = {};
+
+        for (const project of adminProjectsData) {
+          try {
+            loading[project.project_id] = true;
+            setLoadingLimits({ ...loading });
+
+            const limitData = await AuthApiService.getInvestmentLimit(
+              project.project_id
+            );
+
+            if (limitData && limitData.status) {
+              limits[project.project_id] = {
+                min_amount: limitData.min_amount || 0,
+                max_amount: limitData.max_amount || 0,
+              };
+            } else {
+              limits[project.project_id] = {
+                min_amount: 0,
+                max_amount: 0,
+              };
+            }
+          } catch (error) {
+            console.error(
+              `Failed to fetch limit for project ${project.project_id}:`,
+              error
+            );
+            limits[project.project_id] = {
+              min_amount: 0,
+              max_amount: 0,
+            };
+          } finally {
+            loading[project.project_id] = false;
+          }
+        }
+
+        setInvestmentLimits(limits);
+        setLoadingLimits(loading);
+      };
+
+      fetchInvestmentLimits();
+    }, [adminProjectsData]);
+
+    const handleUpdateLimit = async (project) => {
+      setSelectedProjectForLimit(project);
+
+      // Pre-fill form with existing limits
+      const existingLimits = investmentLimits[project.project_id];
+      if (existingLimits) {
+        setLimitFormData({
+          min_amount: existingLimits.min_amount.toString(),
+          max_amount: existingLimits.max_amount.toString(),
+        });
+      } else {
+        setLimitFormData({ min_amount: "", max_amount: "" });
+      }
+
+      setShowLimitModal(true);
+    };
+
+    const handleLimitSubmit = async (e) => {
+      e.preventDefault();
+
+      try {
+        const result = await AuthApiService.updateInvestmentLimit({
+          project_id: selectedProjectForLimit.project_id,
+          min_amount: parseFloat(limitFormData.min_amount),
+          max_amount: parseFloat(limitFormData.max_amount),
+        });
+
+        if (result.status) {
+          alert("Investment limit updated successfully!");
+
+          // Update local state
+          setInvestmentLimits((prev) => ({
+            ...prev,
+            [selectedProjectForLimit.project_id]: {
+              min_amount: parseFloat(limitFormData.min_amount),
+              max_amount: parseFloat(limitFormData.max_amount),
+            },
+          }));
+
+          setShowLimitModal(false);
+          setLimitFormData({ min_amount: "", max_amount: "" });
+          setSelectedProjectForLimit(null);
+        } else {
+          alert(result.message || "Failed to update investment limit");
+        }
+      } catch (error) {
+        console.error("Failed to update investment limit:", error);
+        alert(
+          error.message ||
+            "Failed to update investment limit. Please try again."
+        );
+      }
+    };
+
+    const formatAmount = (amount) => {
+      if (!amount) return "N/A";
+      const numAmount =
+        typeof amount === "string"
+          ? parseFloat(amount.replace(/,/g, ""))
+          : amount;
+      return isNaN(numAmount) ? amount : numAmount.toLocaleString();
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-gray-200">
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+            <div>
+              <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
+                <FiFolder className="mr-3 text-yellow-600" />
+                Projects Management
+              </h2>
             </div>
           </div>
 
-          <button
-            onClick={handleUpload}
-            disabled={uploading || galleryData.images.filter(img => img !== null).length === 0}
-            className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center w-full"
-          >
-            {uploading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Uploading...
-              </>
-            ) : (
-              <>
-                <FiUpload className="mr-2" />
-                Upload Photos ({galleryData.images.filter(img => img !== null).length})
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-  // Dashboard Component
- const Dashboard = () => {
-  const formatAmount = (amount) => {
-    if (!amount || amount === 0) return "0";
-    const numAmount = typeof amount === "string" ? parseFloat(amount.replace(/,/g, "")) : amount;
-    return isNaN(numAmount) ? amount : numAmount.toLocaleString();
-  };
-
-  const calculateProgress = (raised, raising) => {
-    const raisedNum = typeof raised === "string" ? parseFloat(raised.replace(/,/g, "")) : raised;
-    const raisingNum = typeof raising === "string" ? parseFloat(raising.replace(/,/g, "")) : raising;
-    
-    if (!raisingNum || raisingNum === 0) return 0;
-    
-    const progress = (raisedNum / raisingNum) * 100;
-    return Math.min(Math.round(progress), 100); // Cap at 100%
-  };
-
-
-  return (
-    <div className="space-y-8">
-      {/* Welcome Header */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">
-          Welcome back, Admin! 👋
-        </h1>
-        <p className="text-gray-600">
-          Here's what's happening with your platform today.
-        </p>
-      </div>
-
-      {loadingDashboard ? (
-        <div className="text-center py-12">
-          <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading dashboard data...</p>
-        </div>
-      ) : (
-        <>
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {dashboardStats.map((stat, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
-                    {stat.icon}
-                  </div>
-                </div>
-                <h3 className="text-2xl font-bold text-gray-800 mb-1">
-                  {stat.title === "Total Amount Raised" ? (
-                    <span className="inline-flex items-center gap-1">
-                      <AedIcon className="w-5 h-5" />
-                      {formatAmount(stat.value)}
-                    </span>
-                  ) : (
-                    stat.value
-                  )}
-                </h3>
-                <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
-                <p className="text-gray-500 text-xs mt-1">{stat.subtitle}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Project Stages Table */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                Project Stages
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full">
+          {loadingProjects ? (
+            <div className="text-center py-12">
+              <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <p className="text-gray-600">Loading projects...</p>
+            </div>
+          ) : adminProjectsData.length === 0 ? (
+            <div className="text-center py-12">
+              <FiFolder className="mx-auto text-gray-400 text-5xl mb-4" />
+              <p className="text-gray-600">No projects found</p>
+            </div>
+          ) : (
+            <>
+              {/* Projects Table - Desktop */}
+              <div className="hidden md:block overflow-x-auto mb-8">
+                <table className="w-full table-auto">
                   <thead className="bg-gray-50">
                     <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Title
+                      </th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Stage
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Count
+                        Fund Raising
                       </th>
-                   
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Min Investment
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Max Investment
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Investors
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {projectStages.map((stage, index) => {
-                     
-                      
-                      return (
-                        <tr key={index}>
-                          <td className="px-4 py-3 text-sm text-gray-900">
-                            {stage.stage}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900">
-                            {stage.count}
-                          </td>
-                        
-                        </tr>
-                      );
-                    })}
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {adminProjectsData.map((project, index) => (
+                      <tr key={index} className="hover:bg-gray-50">
+                        <td className="px-4 py-4 text-sm text-gray-900">
+                          <div className="font-medium">
+                            {project.title || "Untitled"}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {project.subtitle || ""}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                            {project.stage_of_project || "N/A"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <span className="inline-flex items-center gap-1">
+                            <AedIcon />{" "}
+                            {formatAmount(project.fund_raising_amount)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {loadingLimits[project.project_id] ? (
+                            <span className="text-gray-400">Loading...</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-medium text-green-700">
+                              <AedIcon className="size-3" />
+                              {formatAmount(
+                                investmentLimits[project.project_id]
+                                  ?.min_amount || 0
+                              )}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {loadingLimits[project.project_id] ? (
+                            <span className="text-gray-400">Loading...</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-medium text-red-700">
+                              <AedIcon className="size-3" />
+                              {formatAmount(
+                                investmentLimits[project.project_id]
+                                  ?.max_amount || 0
+                              )}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                          {project.investors?.length || 0}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() =>
+                                handleViewProject(project.project_id)
+                              }
+                              className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-1 rounded-lg transition-colors"
+                            >
+                              View
+                            </button>
+                            <button
+                              onClick={() => handleUpdateLimit(project)}
+                              className="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1"
+                            >
+                              <AedIcon />
+                              Update Limit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
+
+              {/* Projects Cards - Mobile */}
+              <div className="md:hidden space-y-4 mb-8">
+                {adminProjectsData.map((project, index) => (
+                  <div
+                    key={index}
+                    className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900">
+                          {project.title || "Untitled"}
+                        </h3>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {project.subtitle || ""}
+                        </p>
+                      </div>
+                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 ml-2">
+                        {project.stage_of_project || "N/A"}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 mb-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Fund Raising:</span>
+                        <span className="font-medium flex items-center gap-1">
+                          <AedIcon />{" "}
+                          {formatAmount(project.fund_raising_amount)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Min Investment:</span>
+                        {loadingLimits[project.project_id] ? (
+                          <span className="text-gray-400">Loading...</span>
+                        ) : (
+                          <span className="font-medium flex items-center gap-1 text-green-700">
+                            <AedIcon className="size-3" />
+                            {formatAmount(
+                              investmentLimits[project.project_id]
+                                ?.min_amount || 0
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Max Investment:</span>
+                        {loadingLimits[project.project_id] ? (
+                          <span className="text-gray-400">Loading...</span>
+                        ) : (
+                          <span className="font-medium flex items-center gap-1 text-red-700">
+                            <AedIcon className="size-3" />
+                            {formatAmount(
+                              investmentLimits[project.project_id]
+                                ?.max_amount || 0
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Investors:</span>
+                        <span className="font-medium">
+                          {project.investors?.length || 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 pt-3 border-t border-gray-100">
+                      <button
+                        onClick={() => handleViewProject(project.project_id)}
+                        className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium"
+                      >
+                        View
+                      </button>
+                      <button
+                        onClick={() => handleUpdateLimit(project)}
+                        className="flex-1 text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1 text-sm font-medium"
+                      >
+                        <FiDollarSign size={14} />
+                        Update Limit
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Investment Limit Update Modal */}
+        {showLimitModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl p-6 max-w-md w-full">
+              <h3 className="text-xl font-bold text-gray-800 mb-4">
+                Update Investment Limits
+              </h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Project:{" "}
+                <span className="font-semibold">
+                  {selectedProjectForLimit?.title}
+                </span>
+              </p>
+              <form onSubmit={handleLimitSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Minimum Amount (AED):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={limitFormData.min_amount}
+                    onChange={handleMinAmountChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                    placeholder="Enter minimum amount"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Maximum Amount (AED):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={limitFormData.max_amount}
+                    onChange={handleMaxAmountChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                    placeholder="Enter maximum amount"
+                  />
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowLimitModal(false);
+                      setLimitFormData({ min_amount: "", max_amount: "" });
+                      setSelectedProjectForLimit(null);
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                  >
+                    Update Limits
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Project Details Modal (keep existing modal) */}
+        {showProjectDetailsModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white rounded-xl p-6 max-w-4xl w-full my-8 max-h-[90vh] overflow-y-auto">
+              {loadingProjectDetails ? (
+                <div className="text-center py-12">
+                  <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                  <p className="text-gray-600">Loading project details...</p>
+                </div>
+              ) : selectedProjectDetails ? (
+                <>
+                  <div className="flex justify-between items-start mb-6">
+                    <h3 className="text-2xl font-bold text-gray-800">
+                      {selectedProjectDetails.title}
+                    </h3>
+                    <button
+                      onClick={() => {
+                        setShowProjectDetailsModal(false);
+                        setSelectedProjectDetails(null);
+                      }}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <FiX size={24} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-6">
+                    {/* Basic Info */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Subtitle:
+                        </label>
+                        <p className="text-gray-800">
+                          {selectedProjectDetails.subtitle || "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Category:
+                        </label>
+                        <p className="text-gray-800">
+                          {selectedProjectDetails.category || "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Stage:
+                        </label>
+                        <span className="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                          {selectedProjectDetails.stage_of_project || "N/A"}
+                        </span>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Fund Raising Amount:
+                        </label>
+                        <p className="text-gray-800 flex items-center gap-1">
+                          <AedIcon />{" "}
+                          {formatAmount(
+                            selectedProjectDetails.fund_raising_amount
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Location:
+                        </label>
+                        <p className="text-gray-800">
+                          {selectedProjectDetails.location || "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-gray-600">
+                          Profit Sharing:
+                        </label>
+                        <p className="text-gray-800">
+                          {selectedProjectDetails.profit_sharing || "N/A"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label className="text-sm font-semibold text-gray-600">
+                        Description:
+                      </label>
+                      <p className="text-gray-800 mt-2">
+                        {selectedProjectDetails.description || "N/A"}
+                      </p>
+                    </div>
+
+                    {/* Founder Info */}
+                    {selectedProjectDetails.founder && (
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <h4 className="font-semibold text-gray-800 mb-3">
+                          Founder Information
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-sm text-gray-600">
+                              Name:
+                            </label>
+                            <p className="text-gray-800 font-medium">
+                              {selectedProjectDetails.founder.full_name}
+                            </p>
+                          </div>
+                          <div>
+                            <label className="text-sm text-gray-600">
+                              Email:
+                            </label>
+                            <p className="text-gray-800">
+                              {selectedProjectDetails.founder.email}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Investors */}
+                    {selectedProjectDetails.investors &&
+                      selectedProjectDetails.investors.length > 0 && (
+                        <div className="bg-gray-50 rounded-lg p-4">
+                          <h4 className="font-semibold text-gray-800 mb-3">
+                            Investors ({selectedProjectDetails.investors.length}
+                            )
+                          </h4>
+                          <div className="space-y-3">
+                            {selectedProjectDetails.investors.map(
+                              (investor, idx) => (
+                                <div
+                                  key={idx}
+                                  className="bg-white p-3 rounded-lg border border-gray-200"
+                                >
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+                                    <div>
+                                      <label className="text-gray-600">
+                                        Name:
+                                      </label>
+                                      <p className="font-medium">
+                                        {investor.full_name}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <label className="text-gray-600">
+                                        Invested:
+                                      </label>
+                                      <p className="font-medium flex items-center gap-1">
+                                        <AedIcon />{" "}
+                                        {formatAmount(investor.amount_invested)}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <label className="text-gray-600">
+                                        Share:
+                                      </label>
+                                      <p className="font-medium">
+                                        {investor.share_percentage}%
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Social Links */}
+                    {(selectedProjectDetails.facebook_profile ||
+                      selectedProjectDetails.instagram_profile ||
+                      selectedProjectDetails.linkedin_profile) && (
+                      <div>
+                        <h4 className="font-semibold text-gray-800 mb-2">
+                          Social Links:
+                        </h4>
+                        <div className="flex gap-3 flex-wrap">
+                          {selectedProjectDetails.facebook_profile && (
+                            <a
+                              href={selectedProjectDetails.facebook_profile}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
+                            >
+                              Facebook
+                            </a>
+                          )}
+                          {selectedProjectDetails.instagram_profile && (
+                            <a
+                              href={selectedProjectDetails.instagram_profile}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
+                            >
+                              Instagram
+                            </a>
+                          )}
+                          {selectedProjectDetails.linkedin_profile && (
+                            <a
+                              href={selectedProjectDetails.linkedin_profile}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
+                            >
+                              LinkedIn
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-gray-200">
+                    <button
+                      onClick={() => {
+                        setShowProjectDetailsModal(false);
+                        setSelectedProjectDetails(null);
+                      }}
+                      className="w-full md:w-auto px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg transition-colors"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-gray-600">No project details available</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const GalleryManagement = () => {
+    const [uploading, setUploading] = useState(false);
+    const [galleryData, setGalleryData] = useState({
+      season: "",
+      episode: "",
+      event_name: "",
+      images: [], // This will store file objects
+    });
+
+    const handleInputChange = (field, value) => {
+      setGalleryData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    };
+
+    const handleImageSelect = (event, index) => {
+      const file = event.target.files[0]; // Get only the first file
+
+      if (!file) return;
+
+      // Validate file type
+      const validTypes = [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+      ];
+      if (!validTypes.includes(file.type)) {
+        alert("Please select only image files (JPEG, PNG, GIF, WebP)");
+        event.target.value = ""; // Reset input
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Please select files smaller than 5MB");
+        event.target.value = ""; // Reset input
+        return;
+      }
+
+      setGalleryData((prev) => {
+        const newImages = [...prev.images];
+        newImages[index] = file; // Replace the file at specific index
+        return {
+          ...prev,
+          images: newImages,
+        };
+      });
+    };
+
+    const addImageField = () => {
+      if (galleryData.images.length >= 5) {
+        alert("Maximum 5 images allowed");
+        return;
+      }
+
+      setGalleryData((prev) => ({
+        ...prev,
+        images: [...prev.images, null], // Add empty slot for new file
+      }));
+    };
+
+    const removeImageField = (index) => {
+      setGalleryData((prev) => ({
+        ...prev,
+        images: prev.images.filter((_, i) => i !== index),
+      }));
+    };
+    const handleUpload = async () => {
+      // Validation
+      if (!galleryData.season.trim()) {
+        alert("Please enter season");
+        return;
+      }
+      if (!galleryData.episode.trim()) {
+        alert("Please enter episode");
+        return;
+      }
+      if (!galleryData.event_name.trim()) {
+        alert("Please enter event name");
+        return;
+      }
+
+      // Filter out null values and check if we have at least one image
+      const validImages = galleryData.images.filter((img) => img !== null);
+      if (validImages.length === 0) {
+        alert("Please select at least one image");
+        return;
+      }
+
+      try {
+        setUploading(true);
+
+        // ✅ FIX: Create the data object exactly as your API expects
+        const uploadData = {
+          season: galleryData.season,
+          episode: galleryData.episode,
+          event_name: galleryData.event_name,
+          images: validImages, // This should be an array of File objects
+        };
+
+        console.log("📤 Sending to API:", {
+          season: uploadData.season,
+          episode: uploadData.episode,
+          event_name: uploadData.event_name,
+          images_count: uploadData.images.length,
+          images: uploadData.images.map((img) => ({
+            name: img.name,
+            size: img.size,
+            type: img.type,
+            isFile: img instanceof File,
+          })),
+        });
+
+        // ✅ FIX: Call the API with the object directly
+        // The API method will handle FormData creation internally
+        const response = await AuthApiService.uploadGalleryPhotos(uploadData);
+
+        if (response.status === true) {
+          alert("Gallery photos uploaded successfully!");
+          // Reset form
+          setGalleryData({
+            season: "",
+            episode: "",
+            event_name: "",
+            images: [],
+          });
+        } else {
+          alert(response.message || "Upload failed");
+        }
+      } catch (error) {
+        console.error("Upload failed:", error);
+        alert("Upload failed: " + (error.message || "Please try again"));
+      } finally {
+        setUploading(false);
+      }
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+                <FiImage className="mr-3 text-yellow-600" />
+                Gallery Management
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Upload event photos by season and episode (Max 5 images per
+                upload)
+              </p>
+            </div>
+          </div>
+
+          {/* Upload Form */}
+          <div className="bg-gray-50 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+              Upload New Photos
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Season *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Season 1, Winter 2024"
+                  value={galleryData.season}
+                  onChange={(e) => handleInputChange("season", e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Episode *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Episode 1, Launch Event"
+                  value={galleryData.episode}
+                  onChange={(e) => handleInputChange("episode", e.target.value)}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Name *
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="e.g., Product Launch, Investor Meet"
+                  value={galleryData.event_name}
+                  onChange={(e) =>
+                    handleInputChange("event_name", e.target.value)
+                  }
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Images * (Max 5 images)
+                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  image files (JPEG, PNG, GIF, WebP) size upto 5MB
+                </label>
+
+                {/* Dynamic File Inputs */}
+                <div className="space-y-3">
+                  {galleryData.images.map((file, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <input
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.gif,.webp"
+                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 cursor-pointer"
+                        onChange={(e) => handleImageSelect(e, index)}
+                        onClick={(e) => {
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeImageField(index)}
+                        className="p-3 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Remove this image"
+                      >
+                        <FiX size={20} />
+                      </button>
+                    </div>
+                  ))}
+
+                  {/* Add More Button - Only show if less than 5 images */}
+                  {galleryData.images.length < 5 && (
+                    <button
+                      type="button"
+                      onClick={addImageField}
+                      className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-yellow-500 hover:bg-yellow-50 transition-colors flex items-center justify-center gap-2 text-gray-600 hover:text-yellow-700"
+                    >
+                      <FiPlus size={20} />
+                      Add Image Field
+                    </button>
+                  )}
+
+                  {/* Image Count Info */}
+                  <p className="text-sm text-gray-500 text-center">
+                    {galleryData.images.filter((img) => img !== null).length} /
+                    5 images selected
+                  </p>
+                </div>
+              </div>
             </div>
 
-           {/* Recent Activity */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">
-              Recent Activity
-            </h3>
-            <div className="space-y-4">
-              {recentActivities.map((activity, index) => (
+            <button
+              onClick={handleUpload}
+              disabled={
+                uploading ||
+                galleryData.images.filter((img) => img !== null).length === 0
+              }
+              className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center w-full"
+            >
+              {uploading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <FiUpload className="mr-2" />
+                  Upload Photos (
+                  {galleryData.images.filter((img) => img !== null).length})
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+  // Dashboard Component
+  const Dashboard = () => {
+    const formatAmount = (amount) => {
+      if (!amount || amount === 0) return "0";
+      const numAmount =
+        typeof amount === "string"
+          ? parseFloat(amount.replace(/,/g, ""))
+          : amount;
+      return isNaN(numAmount) ? amount : numAmount.toLocaleString();
+    };
+
+    const calculateProgress = (raised, raising) => {
+      const raisedNum =
+        typeof raised === "string"
+          ? parseFloat(raised.replace(/,/g, ""))
+          : raised;
+      const raisingNum =
+        typeof raising === "string"
+          ? parseFloat(raising.replace(/,/g, ""))
+          : raising;
+
+      if (!raisingNum || raisingNum === 0) return 0;
+
+      const progress = (raisedNum / raisingNum) * 100;
+      return Math.min(Math.round(progress), 100); // Cap at 100%
+    };
+
+    return (
+      <div className="space-y-8">
+        {/* Welcome Header */}
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <h1 className="text-2xl font-bold text-gray-800 mb-2">
+            Welcome back, Admin! 👋
+          </h1>
+          <p className="text-gray-600">
+            Here's what's happening with your platform today.
+          </p>
+        </div>
+
+        {loadingDashboard ? (
+          <div className="text-center py-12">
+            <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading dashboard data...</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {dashboardStats.map((stat, index) => (
                 <div
                   key={index}
-                  className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
                 >
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-800">
-                      {activity.action}
-                    </p>
-                    <p className="text-sm text-gray-600">{activity.details}</p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {activity.time}
-                    </p>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="p-3 rounded-lg bg-yellow-100 text-yellow-600">
+                      {stat.icon}
+                    </div>
                   </div>
+                  <h3 className="text-2xl font-bold text-gray-800 mb-1">
+                    {stat.title === "Total Amount Raised" ? (
+                      <span className="inline-flex items-center gap-1">
+                        <AedIcon className="w-5 h-5" />
+                        {formatAmount(stat.value)}
+                      </span>
+                    ) : (
+                      stat.value
+                    )}
+                  </h3>
+                  <p className="text-gray-600 text-sm font-medium">
+                    {stat.title}
+                  </p>
+                  <p className="text-gray-500 text-xs mt-1">{stat.subtitle}</p>
                 </div>
               ))}
             </div>
-          </div>
-          </div>
 
-          {/* Active Projects Section */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-800">Active Projects</h2>
-             
-            </div>
-
-            {activeProjects.length === 0 ? (
-              <div className="text-center py-12">
-                <FiFolder className="mx-auto text-gray-400 text-5xl mb-4" />
-                <p className="text-gray-600">No active projects found</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Project Stages Table */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                  Project Stages
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Stage
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Count
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {projectStages.map((stage, index) => {
+                        return (
+                          <tr key={index}>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {stage.stage}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {stage.count}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            ) : (
-              <div className="space-y-6">
-                {activeProjects.slice(0, 3).map((project) => {
-                  const raised = project.status_data?.total_amount_raised || 0;
-                  const raising = project.status_data?.total_amount_raising || project.fund_raising_amount || 0;
-                  const progress = calculateProgress(raised, raising);
 
-                  return (
+              {/* Recent Activity */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                  Recent Activity
+                </h3>
+                <div className="space-y-4">
+                  {recentActivities.map((activity, index) => (
                     <div
-                      key={project.project_id}
-                      className="border border-gray-200 rounded-lg p-6 hover:border-yellow-300 transition-colors"
+                      key={index}
+                      className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
                     >
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                            {project.title}
-                          </h3>
-                          <p className="text-sm text-gray-600 mb-3">{project.subtitle}</p>
-                          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-                            <span className="flex items-center gap-1">
-                              Target: <strong className="flex items-center gap-1">
-                                <AedIcon className="w-3 h-3" />
-                                {formatAmount(raising)}
-                              </strong>
-                            </span>
-                            <span className="flex items-center gap-1">
-                              Raised: <strong className="flex items-center gap-1">
-                                <AedIcon className="w-3 h-3" />
-                                {formatAmount(raised)}
-                              </strong>
-                            </span>
-                            <span className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
-                              {project.stage_of_project}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-sm text-gray-500 ml-4">
-                          {project.category}
-                        </span>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="mb-4">
-                        <div className="flex justify-between text-sm text-gray-600 mb-2">
-                          <span>Progress</span>
-                          <span>{progress}%</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div
-                            className="bg-yellow-600 h-2 rounded-full transition-all duration-300"
-                            style={{ width: `${progress}%` }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4 text-sm text-gray-600">
-                          <span className="flex items-center gap-1">
-                            <FiUsers className="w-4 h-4" />
-                            {project.investors?.length || 0} Investors
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                         
-                          <button 
-                            onClick={() => setActiveSection("projects")}
-                            className="px-4 py-2 text-sm bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
-                          >
-                            Manage
-                          </button>
-                        </div>
+                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-800">
+                          {activity.action}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {activity.details}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {activity.time}
+                        </p>
                       </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  );
-};
+            </div>
+
+            {/* Active Projects Section */}
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-800">
+                  Active Projects
+                </h2>
+              </div>
+
+              {activeProjects.length === 0 ? (
+                <div className="text-center py-12">
+                  <FiFolder className="mx-auto text-gray-400 text-5xl mb-4" />
+                  <p className="text-gray-600">No active projects found</p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {activeProjects.slice(0, 3).map((project) => {
+                    const raised =
+                      project.status_data?.total_amount_raised || 0;
+                    const raising =
+                      project.status_data?.total_amount_raising ||
+                      project.fund_raising_amount ||
+                      0;
+                    const progress = calculateProgress(raised, raising);
+
+                    return (
+                      <div
+                        key={project.project_id}
+                        className="border border-gray-200 rounded-lg p-6 hover:border-yellow-300 transition-colors"
+                      >
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                              {project.title}
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-3">
+                              {project.subtitle}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                              <span className="flex items-center gap-1">
+                                Target:{" "}
+                                <strong className="flex items-center gap-1">
+                                  <AedIcon className="w-3 h-3" />
+                                  {formatAmount(raising)}
+                                </strong>
+                              </span>
+                              <span className="flex items-center gap-1">
+                                Raised:{" "}
+                                <strong className="flex items-center gap-1">
+                                  <AedIcon className="w-3 h-3" />
+                                  {formatAmount(raised)}
+                                </strong>
+                              </span>
+                              <span className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                                {project.stage_of_project}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="text-sm text-gray-500 ml-4">
+                            {project.category}
+                          </span>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="mb-4">
+                          <div className="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>Progress</span>
+                            <span>{progress}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div
+                              className="bg-yellow-600 h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${progress}%` }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-4 text-sm text-gray-600">
+                            <span className="flex items-center gap-1">
+                              <FiUsers className="w-4 h-4" />
+                              {project.investors?.length || 0} Investors
+                            </span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <button
+                              onClick={() => setActiveSection("projects")}
+                              className="px-4 py-2 text-sm bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
+                            >
+                              Manage
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
 
   // Default Section Component for other sections
   const DefaultSection = () => {
@@ -2925,9 +3592,13 @@ const GalleryManagement = () => {
                 <span className="flex-1 text-left font-medium text-sm">
                   {item.label}
                 </span>
-                {(item.id === 'kyc-aml' ? (pendingKyc + pendingAml) : item.badge) ? (
+                {(
+                  item.id === "kyc-aml" ? pendingKyc + pendingAml : item.badge
+                ) ? (
                   <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
-                    {item.id === 'kyc-aml' ? (pendingKyc + pendingAml) : item.badge}
+                    {item.id === "kyc-aml"
+                      ? pendingKyc + pendingAml
+                      : item.badge}
                   </span>
                 ) : null}
               </button>
@@ -2950,12 +3621,12 @@ const GalleryManagement = () => {
           {activeSection === "users" && <UsersManagement />}
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
-          {activeSection === "gallery" && <GalleryManagement />} 
-      
-          {activeSection === "chats" && <AdminChatDashboard />} {/* ✅ ADD THIS LINE */}
-{!["dashboard", "users", "projects", "gallery"].includes(activeSection) && (
-  <DefaultSection />
-)}
+          {activeSection === "gallery" && <GalleryManagement />}
+          {activeSection === "chats" && <AdminChatDashboard />}{" "}
+          {/* ✅ ADD THIS LINE */}
+          {!["dashboard", "users", "projects", "gallery", "chats"].includes(
+            activeSection
+          ) && <DefaultSection />}
         </main>
       </div>
     </div>

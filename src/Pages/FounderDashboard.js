@@ -31,6 +31,7 @@ import CreateProjectModal from "./CreateProjectModal";
 import FounderInvestorChat from "../components/FounderChat";
 import { MessageSquare } from "lucide-react";
 import AedIcon from "../components/AedIcon";
+import FounderToPlatformChat from "../components/FounderToPlatformChat";
 
 function FounderDashboard() {
   const [projects, setProjects] = useState([]);
@@ -45,7 +46,9 @@ function FounderDashboard() {
   const [user, setUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [showMessagesModal, setShowMessagesModal] = useState(false);
+  const [showPlatformChatModal, setShowPlatformChatModal] = useState(false);
+  const [showInvestorChatModal, setShowInvestorChatModal] = useState(false);
+  const [showChatMenu, setShowChatMenu] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -349,7 +352,6 @@ function FounderDashboard() {
                   {stats.totalFunding.toLocaleString()}
                 </p>
                 <p className="text-xs text-yellow-500 flex items-center mt-1">
-
                   +<AedIcon className="w-3 h-3 mx-1" /> 12.5K raised
                 </p>
               </div>
@@ -495,14 +497,15 @@ function FounderDashboard() {
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-gray-500">Status</span>
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${project.status === "active"
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            project.status === "active"
                               ? "bg-green-100 text-green-800"
                               : project.status === "draft"
-                                ? "bg-yellow-100 text-yellow-800"
-                                : project.status === "completed"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-gray-100 text-gray-800"
-                            }`}
+                              ? "bg-yellow-100 text-yellow-800"
+                              : project.status === "completed"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
                         >
                           {project.status?.charAt(0).toUpperCase() +
                             project.status?.slice(1) || "Draft"}
@@ -537,7 +540,7 @@ function FounderDashboard() {
                     {/* UPDATED: Project card actions with delete button */}
                     <div className="flex justify-between items-center pt-4 border-t border-gray-200">
                       <div className="flex space-x-2">
-                      <button
+                        <button
                           className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-300 group/delete"
                           onClick={(e) => handleDeleteProject(project, e)}
                         >
@@ -564,7 +567,6 @@ function FounderDashboard() {
                             className="group-hover/edit:scale-110"
                           /> */}
                         </button>
-                       
                       </div>
                       <button
                         className="flex items-center space-x-1 text-yellow-600 hover:text-yellow-700 font-medium text-sm group/action"
@@ -686,18 +688,19 @@ function FounderDashboard() {
               {/* Status Badge */}
               <div className="absolute -bottom-3 left-6">
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold shadow-lg ${selectedProject.status === "active"
+                  className={`px-3 py-1 rounded-full text-xs font-semibold shadow-lg ${
+                    selectedProject.status === "active"
                       ? "bg-green-500 text-white"
                       : selectedProject.status === "draft"
-                        ? "bg-yellow-500 text-white"
-                        : selectedProject.status === "completed"
-                          ? "bg-blue-500 text-white"
-                          : "bg-gray-500 text-white"
-                    }`}
+                      ? "bg-yellow-500 text-white"
+                      : selectedProject.status === "completed"
+                      ? "bg-blue-500 text-white"
+                      : "bg-gray-500 text-white"
+                  }`}
                 >
                   {selectedProject.status
                     ? selectedProject.status.charAt(0).toUpperCase() +
-                    selectedProject.status.slice(1)
+                      selectedProject.status.slice(1)
                     : "Draft"}
                 </span>
               </div>
@@ -799,12 +802,12 @@ function FounderDashboard() {
                       <p className="text-sm font-bold text-gray-900">
                         {selectedProject.created_at
                           ? new Date(
-                            selectedProject.created_at
-                          ).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })
+                              selectedProject.created_at
+                            ).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })
                           : "Not specified"}
                       </p>
                       <p className="text-xs text-purple-700">
@@ -869,92 +872,104 @@ function FounderDashboard() {
                   </div>
 
                   {/* Project Details Card */}
-                {/* Project Details Card */}
-<div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
-  <h3 className="font-semibold text-gray-900 mb-3 text-sm">
-    Project Details
-  </h3>
-  <div className="space-y-3">
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-gray-600 flex items-center">
-        <Tag size={12} className="mr-1" />
-        Category
-      </span>
-      <span className="text-xs font-medium text-gray-900 bg-gray-100 px-2 py-1 rounded">
-        {selectedProject.category ||
-          selectedProject.subCategory ||
-          "Not specified"}
-      </span>
-    </div>
+                  {/* Project Details Card */}
+                  <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
+                    <h3 className="font-semibold text-gray-900 mb-3 text-sm">
+                      Project Details
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-600 flex items-center">
+                          <Tag size={12} className="mr-1" />
+                          Category
+                        </span>
+                        <span className="text-xs font-medium text-gray-900 bg-gray-100 px-2 py-1 rounded">
+                          {selectedProject.category ||
+                            selectedProject.subCategory ||
+                            "Not specified"}
+                        </span>
+                      </div>
 
-    {/* FIXED: Share Value Section */}
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-600 flex items-center">
-          <AedIcon size={12} className="mr-1" />
-          Current Share Value
-        </span>
-        <span className="text-xs font-medium text-gray-900 flex items-center">
-          {selectedProject.share_value?.current ? (
-            <>
-              <AedIcon className="w-3 h-3 mr-1" />
-              {selectedProject.share_value.current}
-            </>
-          ) : (
-            "Not set"
-          )}
-        </span>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-600">After 1 Year</span>
-        <span className="text-xs font-medium text-gray-900 flex items-center">
-          {selectedProject.share_value?.current_after_1_year ? (
-            <>
-              <AedIcon className="w-3 h-3 mr-1" />
-              {selectedProject.share_value.current_after_1_year}
-            </>
-          ) : (
-            "Not set"
-          )}
-        </span>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-600">After 5 Years</span>
-        <span className="text-xs font-medium text-gray-900 flex items-center">
-          {selectedProject.share_value?.current_after_5_years ? (
-            <>
-              <AedIcon className="w-3 h-3 mr-1" />
-              {selectedProject.share_value.current_after_5_years}
-            </>
-          ) : (
-            "Not set"
-          )}
-        </span>
-      </div>
-    </div>
-    {/* END FIXED SECTION */}
+                      {/* FIXED: Share Value Section */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-gray-600 flex items-center">
+                            <AedIcon size={12} className="mr-1" />
+                            Current Share Value
+                          </span>
+                          <span className="text-xs font-medium text-gray-900 flex items-center">
+                            {selectedProject.share_value?.current ? (
+                              <>
+                                <AedIcon className="w-3 h-3 mr-1" />
+                                {selectedProject.share_value.current}
+                              </>
+                            ) : (
+                              "Not set"
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-gray-600">
+                            After 1 Year
+                          </span>
+                          <span className="text-xs font-medium text-gray-900 flex items-center">
+                            {selectedProject.share_value
+                              ?.current_after_1_year ? (
+                              <>
+                                <AedIcon className="w-3 h-3 mr-1" />
+                                {
+                                  selectedProject.share_value
+                                    .current_after_1_year
+                                }
+                              </>
+                            ) : (
+                              "Not set"
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-gray-600">
+                            After 5 Years
+                          </span>
+                          <span className="text-xs font-medium text-gray-900 flex items-center">
+                            {selectedProject.share_value
+                              ?.current_after_5_years ? (
+                              <>
+                                <AedIcon className="w-3 h-3 mr-1" />
+                                {
+                                  selectedProject.share_value
+                                    .current_after_5_years
+                                }
+                              </>
+                            ) : (
+                              "Not set"
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                      {/* END FIXED SECTION */}
 
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-gray-600 flex items-center">
-        <TrendingUp size={12} className="mr-1" />
-        Profit Sharing
-      </span>
-      <span className="text-xs font-medium text-gray-900">
-        {selectedProject.profit_sharing || "Not specified"}
-      </span>
-    </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-600 flex items-center">
+                          <TrendingUp size={12} className="mr-1" />
+                          Profit Sharing
+                        </span>
+                        <span className="text-xs font-medium text-gray-900">
+                          {selectedProject.profit_sharing || "Not specified"}
+                        </span>
+                      </div>
 
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-gray-600 flex items-center">
-        <MapPin size={12} className="mr-1" />
-        Location
-      </span>
-      <span className="text-xs font-medium text-gray-900">
-        {selectedProject.location || "Not specified"}
-      </span>
-    </div>
-  </div>
-</div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-600 flex items-center">
+                          <MapPin size={12} className="mr-1" />
+                          Location
+                        </span>
+                        <span className="text-xs font-medium text-gray-900">
+                          {selectedProject.location || "Not specified"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
                   {/* Performance Metrics */}
                   <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
@@ -1022,41 +1037,193 @@ function FounderDashboard() {
           </div>
         </div>
       )}
-      <button
-        onClick={() => setShowMessagesModal(true)}
-        className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-110 flex items-center justify-center z-50 group"
-        title="Open Messages"
-      >
-        <MessageSquare
-          size={24}
-          className="group-hover:scale-110 transition-transform"
-        />
-      </button>
+      <div className="fixed bottom-4 sm:bottom-6 md:bottom-8 right-4 sm:right-6 md:right-8 z-50">
+        {/* Backdrop when menu is open */}
+        {showChatMenu && (
+          <div
+            className="fixed inset-0 bg-black/20 backdrop-blur-sm -z-10"
+            onClick={() => setShowChatMenu(false)}
+          />
+        )}
 
-      {/* Messages Modal */}
-      {showMessagesModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-fade-in">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 text-white flex justify-between items-center flex-shrink-0">
-              <div className="flex items-center space-x-3">
-                <MessageSquare size={28} />
-                <div>
-                  <h2 className="text-2xl font-bold">Messages</h2>
-                  <p className="text-blue-100 text-sm">
+        {/* Chat Options - Expanded Menu */}
+        <div
+          className={`absolute bottom-16 sm:bottom-20 right-0 mb-2 sm:mb-4 transition-all duration-300 ease-out ${
+            showChatMenu
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-4 pointer-events-none"
+          }`}
+        >
+          <div className="flex flex-col gap-2 sm:gap-3">
+            {/* 🟡 Platform Chat Option */}
+            <button
+              onClick={() => {
+                setShowPlatformChatModal(true);
+                setShowChatMenu(false);
+              }}
+              className="group flex items-center gap-2 sm:gap-3 bg-white hover:bg-yellow-50 p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border-2 border-yellow-200 hover:border-yellow-400 min-w-[200px] sm:min-w-[240px]"
+            >
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-yellow-400/50 transition-shadow">
+                  <MessageSquare
+                    size={18}
+                    className="sm:w-5 sm:h-5 text-white"
+                  />
+                </div>
+                <span className="absolute -top-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 bg-yellow-600 text-white text-[10px] sm:text-xs font-bold rounded-full flex items-center justify-center border-2 border-white shadow-md">
+                  P
+                </span>
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <p className="font-bold text-gray-800 text-sm sm:text-base truncate">
+                  Platform Support
+                </p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">
+                  Chat with admin team
+                </p>
+              </div>
+              <ChevronRight
+                size={16}
+                className="sm:w-5 sm:h-5 text-yellow-600 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+              />
+            </button>
+
+            {/* 🔵 Investor Chat Option */}
+            <button
+              onClick={() => {
+                setShowInvestorChatModal(true);
+                setShowChatMenu(false);
+              }}
+              className="group flex items-center gap-2 sm:gap-3 bg-white hover:bg-blue-50 p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border-2 border-blue-200 hover:border-blue-400 min-w-[200px] sm:min-w-[240px]"
+            >
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-blue-400/50 transition-shadow">
+                  <Users size={18} className="sm:w-5 sm:h-5 text-white" />
+                </div>
+                <span className="absolute -top-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 bg-blue-600 text-white text-[10px] sm:text-xs font-bold rounded-full flex items-center justify-center border-2 border-white shadow-md">
+                  I
+                </span>
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <p className="font-bold text-gray-800 text-sm sm:text-base truncate">
+                  Investor Chat
+                </p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">
+                  Talk with investors
+                </p>
+              </div>
+              <ChevronRight
+                size={16}
+                className="sm:w-5 sm:h-5 text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Main Chat Toggle Button */}
+        <button
+          onClick={() => setShowChatMenu(!showChatMenu)}
+          className={`w-14 h-14 sm:w-16 sm:h-16 md:w-[72px] md:h-[72px] rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-110 flex items-center justify-center group relative ${
+            showChatMenu
+              ? "bg-gradient-to-br from-red-500 to-red-600 rotate-45"
+              : "bg-gradient-to-br from-purple-500 via-pink-500 to-purple-600"
+          }`}
+          title={showChatMenu ? "Close menu" : "Open chat menu"}
+        >
+          {/* Animated Icon */}
+          {showChatMenu ? (
+            <X
+              size={24}
+              className="sm:w-7 sm:h-7 md:w-8 md:h-8 text-white transition-transform group-hover:rotate-90"
+            />
+          ) : (
+            <MessageSquare
+              size={24}
+              className="sm:w-7 sm:h-7 md:w-8 md:h-8 text-white animate-pulse"
+            />
+          )}
+
+          {/* Notification Badge (Optional - for unread messages) */}
+
+          {/* Ripple Effect */}
+          <span className="absolute inset-0 rounded-full bg-white opacity-0 group-hover:opacity-20 transition-opacity"></span>
+        </button>
+
+        {/* Tooltip - Desktop Only */}
+        {!showChatMenu && (
+          <div className="hidden lg:block absolute bottom-full right-0 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            <div className="bg-gray-900 text-white text-xs sm:text-sm px-3 py-2 rounded-lg whitespace-nowrap shadow-xl">
+              Click to open chat options
+              <div className="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showPlatformChatModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 z-[100] animate-fade-in">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-7xl h-[95vh] sm:h-[90vh] overflow-hidden flex flex-col">
+            {/* Modal Header - Yellow Theme */}
+            <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 p-4 sm:p-6 text-white flex justify-between items-center flex-shrink-0">
+              <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                <MessageSquare
+                  size={24}
+                  className="sm:w-7 sm:h-7 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <h2 className="text-lg sm:text-xl md:text-2xl font-bold truncate">
+                    Platform Support
+                  </h2>
+                  <p className="text-yellow-100 text-xs sm:text-sm truncate">
+                    Chat with EternalShares team
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowPlatformChatModal(false)}
+                className="w-8 h-8 sm:w-10 sm:h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 flex-shrink-0 ml-2"
+              >
+                <X size={18} className="sm:w-5 sm:h-5" />
+              </button>
+            </div>
+
+            {/* Chat Component - Platform */}
+            <div className="flex-1 overflow-hidden">
+              <FounderToPlatformChat
+                currentUserEmail={user?.email}
+                currentUserName={user?.name || "Founder"}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🔵 Investor Chat Modal */}
+      {showInvestorChatModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 z-[100] animate-fade-in">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-7xl h-[95vh] sm:h-[90vh] overflow-hidden flex flex-col">
+            {/* Modal Header - Blue Theme */}
+            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 sm:p-6 text-white flex justify-between items-center flex-shrink-0">
+              <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                <Users size={24} className="sm:w-7 sm:h-7 flex-shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-lg sm:text-xl md:text-2xl font-bold truncate">
+                    Investor Messages
+                  </h2>
+                  <p className="text-blue-100 text-xs sm:text-sm truncate">
                     Chat with your investors
                   </p>
                 </div>
               </div>
               <button
-                onClick={() => setShowMessagesModal(false)}
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110"
+                onClick={() => setShowInvestorChatModal(false)}
+                className="w-8 h-8 sm:w-10 sm:h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 flex-shrink-0 ml-2"
               >
-                <X size={20} />
+                <X size={18} className="sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            {/* Chat Component */}
+            {/* Chat Component - Investor */}
             <div className="flex-1 overflow-hidden">
               <FounderInvestorChat
                 currentUserEmail={user?.email}
@@ -1082,7 +1249,6 @@ function FounderDashboard() {
         }
       `}</style>
     </div>
-    
   );
 }
 
