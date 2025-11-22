@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
+import InvestorToPlatformChat from "../components/InvestorPlatformChat";
 
 import {
   User,
@@ -7927,11 +7928,16 @@ const InvestorDashboard = () => {
             )}
 
             {/* EternalShares Messages Section */}
-            {activeTab === "eternal-messages" && (
-              <div className="lg:text-3xl font-semibold md:text-2xl text-xl   space-y-6 animate-fade-in flex items-center justify-center">
-                Coming soon...
-              </div>
-            )}
+          {activeTab === "eternal-messages" && (
+  <div className="space-y-6 animate-fade-in">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <InvestorToPlatformChat 
+        currentUserEmail={investor.email}
+        currentUserName={investor.name}
+      />
+    </div>
+  </div>
+)}
 
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
