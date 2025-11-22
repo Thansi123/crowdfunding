@@ -22,6 +22,7 @@ import {
   Users,
   BarChart3,
   Key,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
@@ -476,6 +477,23 @@ const InvestorDashboard = () => {
             }
           } catch {}
         }
+        if (!res.ok) {
+          // Retry swapping folder name agreements <-> ageements in case of backend typo/path change
+          const swapped = fileUrl.includes('/uploads/admin/agreements/')
+            ? fileUrl.replace('/uploads/admin/agreements/', '/uploads/admin/ageements/')
+            : fileUrl.includes('/uploads/admin/ageements/')
+            ? fileUrl.replace('/uploads/admin/ageements/', '/uploads/admin/agreements/')
+            : null;
+          if (swapped) {
+            try {
+              const res3 = await tryFetch(swapped);
+              if (res3.ok) {
+                res = res3;
+                fileUrl = swapped;
+              }
+            } catch {}
+          }
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
         // Ensure it's a PDF
@@ -538,6 +556,9 @@ const InvestorDashboard = () => {
     error: "",
     lastUpdated: null,
   });
+
+  const [docsState, setDocsState] = useState({ loading: false, data: null, error: "" });
+  const [docsProjectId, setDocsProjectId] = useState("");
 
   // Add this with your other state variables
   const [paymentData, setPaymentData] = useState({
@@ -1068,6 +1089,32 @@ const InvestorDashboard = () => {
       }
     }
   }, [activeTab, investments]);
+
+  useEffect(() => {
+    if (activeTab !== "documents" || !docsProjectId) return;
+    (async () => {
+      try {
+        setDocsState((p) => ({ ...p, loading: true, error: "" }));
+        const userData = sessionStorage.getItem("user");
+        let emailParam = undefined;
+        if (userData) {
+          try {
+            const parsed = JSON.parse(userData);
+            if (parsed && parsed.email) emailParam = parsed.email;
+          } catch {}
+        }
+        const resp = await AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId);
+        const data = resp || {};
+        if (emailParam && data.email && data.email !== emailParam) {
+          setDocsState({ loading: false, data: null, error: "Document scope mismatch from server. Please retry or contact support." });
+        } else {
+          setDocsState({ loading: false, data, error: "" });
+        }
+      } catch (e) {
+        setDocsState({ loading: false, data: null, error: e.message || "Failed to load documents" });
+      }
+    })();
+  }, [activeTab, docsProjectId]);
 
   // Fetch meetings when switching to Meetings tab
   useEffect(() => {
@@ -4445,8 +4492,218 @@ const InvestorDashboard = () => {
             {/* Document Session */}
 
             {activeTab === "documents" && (
-              <div className="lg:text-3xl font-semibold md:text-2xl text-xl   space-y-6 animate-fade-in flex items-center justify-center">
-                Coming soon...
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h2 className="text-2xl font-bold mb-1 text-gray-800">Documents & Financials</h2>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Project: <span className="font-semibold">
+                      {(() => {
+                        if (!docsProjectId) return "Select a project";
+                        const byApi = docsState.data?.project_name;
+                        if (byApi) return byApi;
+                        const proj = dashboardData.data?.projects?.find(p => p.project_id === docsProjectId);
+                        return proj?.title || proj?.project_name || docsProjectId;
+                      })()}
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Select Project</label>
+                      <select
+                        value={docsProjectId}
+                        onChange={(e) => setDocsProjectId(e.target.value)}
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                      >
+                        <option value="">Choose a project...</option>
+                        {investmentsData.data?.investments?.map((inv) => {
+                          const proj = dashboardData.data?.projects?.find(p => p.project_id === inv.project_id);
+                          const label =
+                            proj?.title ||
+                            proj?.project_name ||
+                            inv.project_name ||
+                            inv.project_title ||
+                            inv.project_id;
+                          return (
+                            <option key={inv.project_id} value={inv.project_id}>{label}</option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        onClick={() => {
+                          if (!docsProjectId) return;
+                          const userData = sessionStorage.getItem("user");
+                          let emailParam = undefined;
+                          if (userData) {
+                            try {
+                              const parsed = JSON.parse(userData);
+                              if (parsed && parsed.email) emailParam = parsed.email;
+                            } catch {}
+                          }
+                          setDocsState(s => ({...s, loading: true, error: ""}));
+                          AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId)
+                            .then((resp) => setDocsState({loading:false, data: resp || {}, error: ""}))
+                            .catch((e) => setDocsState({loading:false, data:null, error: e.message || "Failed to load"}));
+                        }}
+                        disabled={!docsProjectId || docsState.loading}
+                        className="w-full md:w-auto px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg disabled:bg-gray-400"
+                      >
+                        {docsState.loading ? 'Loading...' : 'Load'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {docsState.error && (
+                    <div className="text-red-600 text-sm mb-4">{docsState.error}</div>
+                  )}
+
+                  {!docsProjectId ? (
+                    <div className="text-gray-600">Select a project to view documents and financials.</div>
+                  ) : docsState.loading ? (
+                    <div className="text-gray-600">Loading...</div>
+                  ) : !docsState.data ? (
+                    <div className="text-gray-600">No data.</div>
+                  ) : (
+                    <div className="space-y-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-800 mb-3">Documents</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {[
+                            { k: "court_agreement_founder", label: "Court Agreement (Founder)" },
+                            { k: "court_agreement_investor", label: "Court Agreement (Investor)" },
+                            { k: "founder_agreement", label: "Founder Agreement" },
+                            { k: "investment_agreement", label: "Investment Agreement" },
+                            { k: "moa", label: "MOA" },
+                            { k: "trade_license", label: "Trade License" },
+                          ].map((it) => {
+                            const raw = docsState.data[it.k];
+                            let fileUrl = null;
+                            if (raw) {
+                              if (/^https?:\/\//i.test(raw) || raw.includes('/')) {
+                                fileUrl = getFileUrl(raw);
+                              } else {
+                                // Always use the authenticated viewer's email for path
+                                let viewerEmail = '';
+                                try {
+                                  const ud = sessionStorage.getItem('user');
+                                  if (ud) {
+                                    const parsed = JSON.parse(ud);
+                                    if (parsed?.email) viewerEmail = parsed.email;
+                                  }
+                                } catch {}
+                                const pid = docsState.data?.project_id || docsProjectId || '';
+                                const encoded = encodeURIComponent(raw);
+                                const encEmail = encodeURIComponent(viewerEmail);
+                                const encPid = encodeURIComponent(pid);
+                                // Build new storage path under uploads/admin/agreements
+                                fileUrl = `${AuthApiService.baseURL}/uploads/admin/agreements/${encEmail}/${encPid}/${encoded}`;
+                              }
+                            }
+                            let fileType = "image";
+                            if (fileUrl && /\.pdf($|\?)/i.test(fileUrl)) {
+                              fileType = "pdf";
+                            }
+                            return (
+                              <button
+                                key={it.k}
+                                type="button"
+                                disabled={!fileUrl}
+                                onClick={() => {
+                                  if (!fileUrl) return;
+                                  setBankStatementModal({
+                                    show: true,
+                                    fileUrl,
+                                    fileType,
+                                  });
+                                }}
+                                className={`flex items-center justify-between bg-white border rounded-lg px-4 py-3 text-left w-full transition shadow-sm ${
+                                  fileUrl
+                                    ? "border-gray-200 hover:border-yellow-300 hover:shadow-md cursor-pointer"
+                                    : "border-gray-100 cursor-not-allowed opacity-60"
+                                }`}
+                              >
+                                <span className="flex items-center gap-3">
+                                  {fileType === "pdf" ? (
+                                    <FileText className="text-red-500" size={18} />
+                                  ) : (
+                                    <ImageIcon className="text-blue-500" size={18} />
+                                  )}
+                                  <span className="text-sm text-gray-800 font-medium">{it.label}</span>
+                                </span>
+                                {fileUrl ? (
+                                  <span className="inline-flex items-center text-xs font-semibold text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-1 rounded-md">
+                                    View
+                                  </span>
+                                ) : (
+                                  <span className="text-xs text-gray-400">Not available</span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {Array.isArray(docsState.data.monthly_financials) && docsState.data.monthly_financials.length > 0 && (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-800 mb-2">Monthly Financials</h3>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                              <thead className="bg-gray-50">
+                                <tr>
+                                  <th className="px-3 py-2 text-left text-gray-600">Month</th>
+                                  <th className="px-3 py-2 text-right text-gray-600">Income</th>
+                                  <th className="px-3 py-2 text-right text-gray-600">Expense</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-200 bg-white">
+                                {docsState.data.monthly_financials.map((r, i) => (
+                                  <tr key={i}>
+                                    <td className="px-3 py-2 text-gray-900">{r.month || r.date || ''}</td>
+                                    <td className="px-3 py-2 text-right text-green-700">
+                                      <span className="inline-flex items-center justify-end">
+                                        <AedIcon className="w-3 h-3 mr-1" />
+                                        {Number(r.total_income || r.income || 0).toLocaleString()}
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-2 text-right text-red-700">
+                                      <span className="inline-flex items-center justify-end">
+                                        <AedIcon className="w-3 h-3 mr-1" />
+                                        {Number(r.total_expense || r.expense || 0).toLocaleString()}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {docsState.data.yearly_financials && (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-800 mb-2">Yearly Financials</h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-2 flex items-center justify-between">
+                              <span className="text-sm text-gray-700">Total Income</span>
+                              <span className="text-green-700 font-semibold inline-flex items-center">
+                                <AedIcon className="w-3 h-3 mr-1" />
+                                {Number(docsState.data.yearly_financials.total_income || 0).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center justify-between">
+                              <span className="text-sm text-gray-700">Total Expenses</span>
+                              <span className="text-red-700 font-semibold inline-flex items-center">
+                                <AedIcon className="w-3 h-3 mr-1" />
+                                {Number(docsState.data.yearly_financials.total_expense || 0).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -5250,11 +5507,15 @@ const InvestorDashboard = () => {
                                 .sort((a, b) =>
                                   String(a).localeCompare(String(b))
                                 )
-                                .map((pid) => (
-                                  <option key={pid} value={pid}>
-                                    {pid}
-                                  </option>
-                                ));
+                                .map((pid) => {
+                                  const proj = dashboardData.data?.projects?.find((p) => p.project_id === pid);
+                                  const label = proj?.title || proj?.project_name || pid;
+                                  return (
+                                    <option key={pid} value={pid}>
+                                      {label}
+                                    </option>
+                                  );
+                                });
                             })()}
                           </select>
                         </div>
@@ -5575,11 +5836,17 @@ const InvestorDashboard = () => {
                                 .sort((a, b) =>
                                   String(a).localeCompare(String(b))
                                 )
-                                .map((pid) => (
-                                  <option key={pid} value={pid}>
-                                    {pid}
-                                  </option>
-                                ));
+                                .map((pid) => {
+                                  const proj = dashboardData.data?.projects?.find(
+                                    (p) => p.project_id === pid
+                                  );
+                                  const label = proj?.title || proj?.project_name || pid;
+                                  return (
+                                    <option key={pid} value={pid}>
+                                      {label}
+                                    </option>
+                                  );
+                                });
                             })()}
                           </select>
                         </div>

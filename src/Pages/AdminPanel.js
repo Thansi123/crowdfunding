@@ -84,7 +84,7 @@ const [platformSummary, setPlatformSummary] = useState({
   // Replace the useEffect with this:
   useEffect(() => {
     const fetchProjects = async () => {
-      if (activeSection !== "projects") return;
+      if (activeSection !== "projects" && activeSection !== "documents") return;
 
       setLoadingProjects(true);
       try {
@@ -1541,6 +1541,331 @@ const UsersManagement = () => {
     </div>
   );
 };
+  const DocumentsManagement = () => {
+    const [agreements, setAgreements] = useState({
+      project_id: "",
+      email: "",
+      court_agreement_founder: null,
+      court_agreement_investor: null,
+      founder_agreement: null,
+      investment_agreement: null,
+    });
+    const [legal, setLegal] = useState({
+      project_id: "",
+      moa: null,
+      trade_license: null,
+    });
+    const [submitting, setSubmitting] = useState({ agreements: false, legal: false });
+    const [projectInvestors, setProjectInvestors] = useState([]);
+    const [fileErrors, setFileErrors] = useState({});
+    const [fileKeys, setFileKeys] = useState({});
+
+    const formatBytes = (bytes) => {
+      if (!bytes && bytes !== 0) return "";
+      const units = ["B", "KB", "MB", "GB"]; let i = 0; let n = bytes;
+      while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+      return `${n.toFixed( n < 10 ? 1 : 0)} ${units[i]}`;
+    };
+
+    const clearFile = (setter, field) => {
+      setter((p) => ({ ...p, [field]: null }));
+      setFileErrors((prev) => ({ ...prev, [field]: "" }));
+      setFileKeys((k) => ({ ...k, [field]: (k[field] || 0) + 1 }));
+    };
+
+    const onSelectFile = (setter, field) => (e) => {
+      const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+      const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
+      if (f && f.size > MAX_BYTES) {
+        setFileErrors((prev) => ({ ...prev, [field]: "File too large. Maximum allowed size is 15 MB." }));
+        // reset chosen file
+        try { e.target.value = ""; } catch {}
+        setter((p) => ({ ...p, [field]: null }));
+        return;
+      }
+      setFileErrors((prev) => ({ ...prev, [field]: "" }));
+      setter((p) => ({ ...p, [field]: f }));
+    };
+
+    useEffect(() => {
+      if (!agreements.project_id || !adminProjectsData) {
+        setProjectInvestors([]);
+        return;
+      }
+      const project = adminProjectsData.find(
+        (p) => (p.project_id || p.id) === agreements.project_id
+      );
+      const inv = (project && project.investors) || [];
+      // Deduplicate by email
+      const seen = new Set();
+      const unique = [];
+      inv.forEach((i) => {
+        const email = i.email || i.investor_email || "";
+        if (!email || seen.has(email)) return;
+        seen.add(email);
+        unique.push({
+          email,
+          name: i.full_name || i.name || email,
+        });
+      });
+      setProjectInvestors(unique);
+      // If currently selected email no longer belongs to this project, reset to "all"
+      if (
+        agreements.email &&
+        !unique.some((u) => u.email === agreements.email)
+      ) {
+        setAgreements((p) => ({ ...p, email: "" }));
+      }
+    }, [agreements.project_id, adminProjectsData]);
+
+    const submitAgreements = async () => {
+      if (!agreements.project_id) return alert("Select project");
+      if (!agreements.email) return alert("Select investor email");
+      try {
+        setSubmitting((p) => ({ ...p, agreements: true }));
+        const payload = new FormData();
+        payload.append("project_id", agreements.project_id);
+        payload.append("email", agreements.email);
+        if (agreements.court_agreement_founder) payload.append("court_agreement_founder", agreements.court_agreement_founder);
+        if (agreements.court_agreement_investor) payload.append("court_agreement_investor", agreements.court_agreement_investor);
+        if (agreements.founder_agreement) payload.append("founder_agreement", agreements.founder_agreement);
+        if (agreements.investment_agreement) payload.append("investment_agreement", agreements.investment_agreement);
+        const res = await AuthApiService.adminUploadAgreements(payload);
+        if (res?.status === false) throw new Error(res.message || "Failed");
+        alert(res?.message || "Agreements uploaded successfully");
+        setAgreements({ project_id: agreements.project_id, email: "", court_agreement_founder: null, court_agreement_investor: null, founder_agreement: null, investment_agreement: null });
+      } catch (e) {
+        alert(e.message || "Upload failed");
+      } finally {
+        setSubmitting((p) => ({ ...p, agreements: false }));
+      }
+    };
+
+    const submitLegal = async () => {
+      if (!legal.project_id) return alert("Select project");
+      try {
+        setSubmitting((p) => ({ ...p, legal: true }));
+        const payload = new FormData();
+        payload.append("project_id", legal.project_id);
+        if (legal.moa) payload.append("moa", legal.moa);
+        if (legal.trade_license) payload.append("trade_license", legal.trade_license);
+        const res = await AuthApiService.adminUploadLegalDocuments(payload);
+        if (res?.status === false) throw new Error(res.message || "Failed");
+        alert(res?.message || "Legal documents uploaded successfully");
+        setLegal({ project_id: legal.project_id, moa: null, trade_license: null });
+      } catch (e) {
+        alert(e.message || "Upload failed");
+      } finally {
+        setSubmitting((p) => ({ ...p, legal: false }));
+      }
+    };
+
+    const projectOptions = adminProjectsData || [];
+
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <FiFileText className="mr-3 text-yellow-600" /> Upload Agreements
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Project</label>
+              <select value={agreements.project_id} onChange={(e) => setAgreements((p) => ({ ...p, project_id: e.target.value }))} className="w-full p-3 border border-gray-300 rounded-lg">
+                <option value="">Select project</option>
+                {projectOptions.map((p) => (
+                  <option key={p.project_id || p.id} value={p.project_id || p.id}>{p.title || p.project_title || p.name || p.project_id}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Investor Email <span className="text-red-600">*</span></label>
+              <select
+                value={agreements.email}
+                onChange={(e) =>
+                  setAgreements((p) => ({ ...p, email: e.target.value }))
+                }
+                className="w-full p-3 border border-gray-300 rounded-lg bg-white"
+                disabled={!agreements.project_id}
+              >
+                <option value="" disabled>
+                  {agreements.project_id ? 'Select investor email' : 'Select a project first'}
+                </option>
+                {projectInvestors.map((inv) => (
+                  <option key={inv.email} value={inv.email}>
+                    {inv.name} ({inv.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Court Agreement (Founder)</label>
+              <input
+                key={fileKeys.court_agreement_founder || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setAgreements, 'court_agreement_founder')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.court_agreement_founder ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.court_agreement_founder}</p>
+              ) : null}
+              {agreements.court_agreement_founder && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {agreements.court_agreement_founder.name} • {formatBytes(agreements.court_agreement_founder.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setAgreements,'court_agreement_founder')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Court Agreement (Investor)</label>
+              <input
+                key={fileKeys.court_agreement_investor || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setAgreements, 'court_agreement_investor')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.court_agreement_investor ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.court_agreement_investor}</p>
+              ) : null}
+              {agreements.court_agreement_investor && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {agreements.court_agreement_investor.name} • {formatBytes(agreements.court_agreement_investor.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setAgreements,'court_agreement_investor')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Founder Agreement</label>
+              <input
+                key={fileKeys.founder_agreement || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setAgreements, 'founder_agreement')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.founder_agreement ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.founder_agreement}</p>
+              ) : null}
+              {agreements.founder_agreement && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {agreements.founder_agreement.name} • {formatBytes(agreements.founder_agreement.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setAgreements,'founder_agreement')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Investment Agreement</label>
+              <input
+                key={fileKeys.investment_agreement || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setAgreements, 'investment_agreement')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.investment_agreement ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.investment_agreement}</p>
+              ) : null}
+              {agreements.investment_agreement && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {agreements.investment_agreement.name} • {formatBytes(agreements.investment_agreement.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setAgreements,'investment_agreement')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+          </div>
+          <div className="mt-6">
+            <button onClick={submitAgreements} disabled={submitting.agreements || !agreements.project_id || !agreements.email} className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg">
+              {submitting.agreements ? 'Uploading...' : 'Upload Agreements'}
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+              <FiFileText className="mr-3 text-yellow-600" /> Upload Legal Documents
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Project</label>
+              <select value={legal.project_id} onChange={(e) => setLegal((p) => ({ ...p, project_id: e.target.value }))} className="w-full p-3 border border-gray-300 rounded-lg">
+                <option value="">Select project</option>
+                {projectOptions.map((p) => (
+                  <option key={p.project_id || p.id} value={p.project_id || p.id}>{p.title || p.project_title || p.name || p.project_id}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> MOA</label>
+              <input
+                key={fileKeys.moa || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setLegal, 'moa')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.moa ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.moa}</p>
+              ) : null}
+              {legal.moa && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {legal.moa.name} • {formatBytes(legal.moa.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setLegal,'moa')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Trade License</label>
+              <input
+                key={fileKeys.trade_license || 0}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onSelectFile(setLegal, 'trade_license')}
+                className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
+              />
+              {fileErrors.trade_license ? (
+                <p className="text-xs text-red-600 mt-1">{fileErrors.trade_license}</p>
+              ) : null}
+              {legal.trade_license && (
+                <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
+                  <span className="text-gray-700 truncate">
+                    {legal.trade_license.name} • {formatBytes(legal.trade_license.size)}
+                  </span>
+                  <button type="button" onClick={() => clearFile(setLegal,'trade_license')} className="text-red-600 hover:underline">Clear</button>
+                </div>
+              )}
+              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+            </div>
+          </div>
+          <div className="mt-6">
+            <button onClick={submitLegal} disabled={submitting.legal || !legal.project_id} className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg">
+              {submitting.legal ? 'Uploading...' : 'Upload Legal Documents'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // Projects Management Component
 const ProjectsManagement = () => {
@@ -2889,7 +3214,8 @@ const GalleryManagement = () => {
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
           {activeSection === "gallery" && <GalleryManagement />} 
-          {!["dashboard", "users", "projects","gallery"].includes(activeSection) && (
+          {activeSection === "documents" && <DocumentsManagement />}
+          {!["dashboard", "users", "projects","gallery","documents","kyc-aml"].includes(activeSection) && (
             <DefaultSection />
           )}
         </main>

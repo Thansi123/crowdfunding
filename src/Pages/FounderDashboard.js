@@ -46,6 +46,11 @@ function FounderDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [showMessagesModal, setShowMessagesModal] = useState(false);
+  const [dailyFinancials, setDailyFinancials] = useState([]);
+  const [loadingFinancials, setLoadingFinancials] = useState(false);
+  const [dailyForm, setDailyForm] = useState({ date: "", income: "", expense: "" });
+  const [submittingDaily, setSubmittingDaily] = useState(false);
+  const [collapsedMonths, setCollapsedMonths] = useState({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -57,6 +62,120 @@ function FounderDashboard() {
     const userData = sessionStorage.getItem("user");
     if (userData) {
       setUser(JSON.parse(userData));
+    }
+  };
+
+  // Helpers for monthly grouping in Daily Financials
+  const getDateOnly = (d) => {
+    if (!d) return null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return null;
+    return dt.toISOString().slice(0, 10);
+  };
+
+  const getMonthKey = (dateStr) => {
+    const d = getDateOnly(dateStr);
+    if (!d) return "Unknown";
+    // YYYY-MM
+    return d.slice(0, 7);
+  };
+
+  const formatMonthLabel = (monthKey) => {
+    if (!monthKey || monthKey === "Unknown") return "Unknown";
+    const [y, m] = monthKey.split("-");
+    const dt = new Date(Number(y), Number(m) - 1, 1);
+    return dt.toLocaleString("en-US", { month: "long", year: "numeric" });
+  };
+
+  const groupedByMonth = React.useMemo(() => {
+    const groups = {};
+    (dailyFinancials || []).forEach((row) => {
+      const key = getMonthKey(row.date || row.created_at);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(row);
+    });
+    // Sort months desc and entries desc by date
+    const monthKeys = Object.keys(groups).sort((a, b) => String(b).localeCompare(String(a)));
+    return monthKeys.map((mk) => {
+      const items = groups[mk].slice().sort((a, b) => {
+        const da = getDateOnly(a.date || a.created_at) || "";
+        const db = getDateOnly(b.date || b.created_at) || "";
+        return String(db).localeCompare(String(da));
+      });
+      const totals = items.reduce(
+        (acc, it) => {
+          acc.income += Number(it.income || 0);
+          acc.expense += Number(it.expense || 0);
+          return acc;
+        },
+        { income: 0, expense: 0 }
+      );
+      return { key: mk, label: formatMonthLabel(mk), items, totals };
+    });
+  }, [dailyFinancials]);
+
+  const overallTotals = React.useMemo(() => {
+    return (dailyFinancials || []).reduce(
+      (acc, it) => {
+        acc.income += Number(it.income || 0);
+        acc.expense += Number(it.expense || 0);
+        return acc;
+      },
+      { income: 0, expense: 0 }
+    );
+  }, [dailyFinancials]);
+
+  const toggleMonth = (mk) => {
+    setCollapsedMonths((p) => ({ ...p, [mk]: !p[mk] }));
+  };
+
+  useEffect(() => {
+    const fetchDaily = async () => {
+      if (!showProjectDetails || !selectedProject) return;
+      const pid = selectedProject.project_id || selectedProject.id;
+      if (!pid) return;
+      try {
+        setLoadingFinancials(true);
+        const res = await AuthApiService.founderGetDailyFinancials(pid);
+        const list = res?.financials || res?.data || res || [];
+        setDailyFinancials(Array.isArray(list) ? list : []);
+      } catch (e) {
+        console.error("Failed to load daily financials:", e);
+        setDailyFinancials([]);
+      } finally {
+        setLoadingFinancials(false);
+      }
+    };
+    fetchDaily();
+  }, [showProjectDetails, selectedProject]);
+
+  const handleDailyFormChange = (field, value) => {
+    setDailyForm((p) => ({ ...p, [field]: value }));
+  };
+
+  const submitDailyFinancial = async () => {
+    if (!selectedProject) return;
+    const pid = selectedProject.project_id || selectedProject.id;
+    if (!dailyForm.date) return alert("Please select a date");
+    try {
+      setSubmittingDaily(true);
+      const payload = {
+        date: dailyForm.date,
+        income: Number(dailyForm.income || 0),
+        expense: Number(dailyForm.expense || 0),
+        project_id: pid,
+      };
+      const res = await AuthApiService.founderAddFinancials(payload);
+      if (res?.status === false) throw new Error(res.message || "Failed");
+      const newDaily = res?.daily || payload;
+      setDailyFinancials((prev) => [newDaily, ...prev]);
+      setDailyForm({ date: "", income: "", expense: "" });
+      alert(res?.message || "Daily financials added successfully");
+    } catch (e) {
+      alert(e.message || "Failed to add daily financials");
+    } finally {
+      setSubmittingDaily(false);
     }
   };
 
@@ -808,7 +927,114 @@ function FounderDashboard() {
                       </p>
                     </div>
                   </div>
+                  {/* Daily Financials */}
+                <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-4 border border-gray-200">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-900 flex items-center text-base">
+                      <BarChart3 size={18} className="mr-2 text-yellow-600" />
+                      Daily Financials
+                    </h3>
+                    <div className="text-xs">
+                      <span className="mr-3 text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded">Income: <strong>{overallTotals.income.toLocaleString()}</strong></span>
+                      <span className="text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded">Expense: <strong>{overallTotals.expense.toLocaleString()}</strong></span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                    <input
+                      type="date"
+                      value={dailyForm.date}
+                      onChange={(e) => handleDailyFormChange("date", e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-lg"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Income (AED)"
+                      value={dailyForm.income}
+                      onChange={(e) => handleDailyFormChange("income", e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-lg"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Expense (AED)"
+                      value={dailyForm.expense}
+                      onChange={(e) => handleDailyFormChange("expense", e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="mb-4">
+                    <button
+                      onClick={submitDailyFinancial}
+                      disabled={submittingDaily}
+                      className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg text-sm"
+                    >
+                      {submittingDaily ? 'Saving...' : 'Add Entry'}
+                    </button>
+                  </div>
+                  {loadingFinancials ? (
+                    <div className="text-gray-600 text-sm">Loading daily records...</div>
+                  ) : dailyFinancials.length === 0 ? (
+                    <div className="text-gray-600 text-sm">No daily records yet.</div>
+                  ) : (
+                    <div className="space-y-3">
+                      {groupedByMonth.map((group) => (
+                        <div key={group.key} className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                          <button
+                            type="button"
+                            onClick={() => toggleMonth(group.key)}
+                            className="w-full flex items-center justify-between px-4 py-2 bg-gray-50 hover:bg-gray-100"
+                          >
+                            <span className="flex items-center gap-2 font-medium text-gray-800">
+                              <ChevronRight
+                                size={16}
+                                className={`${collapsedMonths[group.key] ? '' : 'rotate-90'} transition-transform text-gray-500`}
+                              />
+                              {group.label}
+                            </span>
+                            <span className="text-xs text-gray-600">
+                              <span className="mr-3 text-green-700">Income: <strong>{group.totals.income.toLocaleString()}</strong></span>
+                              <span className="text-red-700">Expense: <strong>{group.totals.expense.toLocaleString()}</strong></span>
+                            </span>
+                          </button>
+                          {!collapsedMonths[group.key] && (
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-sm table-fixed">
+                                <thead className="bg-gray-50">
+                                  <tr>
+                                    <th className="px-3 py-2 text-left text-gray-600 w-4/12">Date</th>
+                                    <th className="px-3 py-2 text-right text-gray-600 w-4/12">Income</th>
+                                    <th className="px-3 py-2 text-right text-gray-600 w-4/12">Expense</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 bg-white">
+                                  {group.items.map((row, idx) => (
+                                    <tr key={idx}>
+                                      <td className="px-3 py-2 text-gray-900 whitespace-nowrap">{(row.date || row.created_at || '').toString().slice(0,10)}</td>
+                                      <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">
+                                        <span className="inline-flex items-center justify-end">
+                                          <AedIcon className="w-3 h-3 mr-1" />
+                                          {`${Number(row.income || 0).toLocaleString()}`}
+                                        </span>
+                                      </td>
+                                      <td className="px-3 py-2 text-right text-red-700 whitespace-nowrap">
+                                        <span className="inline-flex items-center justify-end">
+                                          <AedIcon className="w-3 h-3 mr-1" />
+                                          {`${Number(row.expense || 0).toLocaleString()}`}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+                </div>
+
+                
 
                 {/* Sidebar - 1/3 width */}
                 <div className="space-y-4">
@@ -964,6 +1190,7 @@ function FounderDashboard() {
                 </div>
               </div>
             </div>
+            
 
             {/* Footer - Always Visible */}
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center flex-shrink-0">

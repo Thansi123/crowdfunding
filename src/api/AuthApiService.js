@@ -659,6 +659,161 @@ async getAvailableInvestmentLimit(email, projectId) {
     }
   }
 }
+
+  /**
+   * Investor: Get uploaded agreements and aggregated financials for a project
+   * GET /api/documents/investor/document?email=...&project_id=...
+   */
+  async getInvestorDocumentsAndFinancials(email, projectId) {
+    try {
+      if (!projectId) throw new Error('project_id is required');
+      const params = new URLSearchParams();
+      if (email) params.append('email', email);
+      params.append('project_id', projectId);
+
+      const endpoint = '/documents/investor/document';
+      const url = `${this.baseURL}${endpoint}?${params.toString()}`;
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-API-KEY': API_KEY,
+        ...this.getAuthHeaders(),
+      };
+
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Investor documents fetch failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getInvestorDocumentsAndFinancials failed:', e);
+      throw e;
+    }
+  }
+
+  /**
+   * Admin: Upload agreements for founder and investor
+   * POST /api/documents/admin/agreements (multipart/form-data)
+   * Fields: project_id (string, required), court_agreement_founder, court_agreement_investor, founder_agreement, investment_agreement (files)
+   */
+  async adminUploadAgreements(payload) {
+    try {
+      const endpoint = '/documents/admin/agreements';
+      const url = `${this.baseURL}${endpoint}`;
+
+      const form = payload instanceof FormData ? payload : new FormData();
+      if (!(payload instanceof FormData)) {
+        const { project_id, email, court_agreement_founder, court_agreement_investor, founder_agreement, investment_agreement } = payload || {};
+        if (!project_id) throw new Error('project_id is required');
+        form.append('project_id', project_id);
+        if (email) form.append('email', email);
+        if (court_agreement_founder) form.append('court_agreement_founder', court_agreement_founder);
+        if (court_agreement_investor) form.append('court_agreement_investor', court_agreement_investor);
+        if (founder_agreement) form.append('founder_agreement', founder_agreement);
+        if (investment_agreement) form.append('investment_agreement', investment_agreement);
+      }
+
+      const headers = { 'X-API-KEY': API_KEY, ...this.getAuthHeaders() };
+      delete headers['Content-Type'];
+
+      const res = await fetch(url, { method: 'POST', headers, body: form, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin agreements upload failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminUploadAgreements failed:', e);
+      throw e;
+    }
+  }
+
+  /**
+   * Admin: Upload legal documents (MOA, Trade License)
+   * POST /api/documents/admin/legal (multipart/form-data)
+   * Fields: project_id (string, required), moa (file), trade_license (file)
+   */
+  async adminUploadLegalDocuments(payload) {
+    try {
+      const endpoint = '/documents/admin/legal';
+      const url = `${this.baseURL}${endpoint}`;
+
+      const form = payload instanceof FormData ? payload : new FormData();
+      if (!(payload instanceof FormData)) {
+        const { project_id, moa, trade_license } = payload || {};
+        if (!project_id) throw new Error('project_id is required');
+        form.append('project_id', project_id);
+        if (moa) form.append('moa', moa);
+        if (trade_license) form.append('trade_license', trade_license);
+      }
+
+      const headers = { 'X-API-KEY': API_KEY, ...this.getAuthHeaders() };
+      delete headers['Content-Type'];
+
+      const res = await fetch(url, { method: 'POST', headers, body: form, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Admin legal upload failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ adminUploadLegalDocuments failed:', e);
+      throw e;
+    }
+  }
+
+  /**
+   * Founder: Get daily financials list for a project
+   * GET /api/documents/founder/daily-financials/{project_id}
+   */
+  async founderGetDailyFinancials(projectId) {
+    try {
+      if (!projectId) throw new Error('project_id is required');
+      const endpoint = `/documents/founder/daily-financials/${encodeURIComponent(projectId)}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY, ...this.getAuthHeaders() };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Founder daily financials fetch failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ founderGetDailyFinancials failed:', e);
+      throw e;
+    }
+  }
+
+  /**
+   * Founder: Add a daily financial record
+   * POST /api/documents/founder/financials
+   * Body: { date: 'YYYY-MM-DD', income: number, expense: number, project_id: string }
+   */
+  async founderAddFinancials({ date, income, expense, project_id }) {
+    try {
+      if (!project_id) throw new Error('project_id is required');
+      if (!date) throw new Error('date is required');
+      const endpoint = '/documents/founder/financials';
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { 'Content-Type': 'application/json', 'X-API-KEY': API_KEY, ...this.getAuthHeaders() };
+      const body = JSON.stringify({ date, income, expense, project_id });
+      const res = await fetch(url, { method: 'POST', headers, body, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Founder add financials failed with ${res.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ founderAddFinancials failed:', e);
+      throw e;
+    }
+  }
   /**
  * Get admin users overview with platform summary
  */
