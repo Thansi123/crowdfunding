@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle, X, Menu } from 'lucide-react';
+import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle, X, Menu, Download, FileText, File } from 'lucide-react';
 import AuthApiService from "../api/AuthApiService";
 
 const AdminChatDashboard = () => {
@@ -56,11 +56,13 @@ const FounderChatSection = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   
   const messagesContainerRef = useRef(null);
   const pollingIntervalRef = useRef(null);
   const lastMessageIdRef = useRef(null);
   const isInitialLoadRef = useRef(true);
+  const downloadMenuRef = useRef(null);
 
   const scrollToBottom = (behavior = 'smooth') => {
     if (messagesContainerRef.current) {
@@ -69,6 +71,234 @@ const FounderChatSection = () => {
         behavior: behavior
       });
     }
+  };
+
+  // Close download menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(event.target)) {
+        setShowDownloadMenu(false);
+      }
+    };
+
+    if (showDownloadMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDownloadMenu]);
+
+  const formatFullDateTime = (timestamp) => {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  };
+
+  // Download Functions for Founder Chat
+  const downloadChatAsTXT = () => {
+    if (!messages.length || !selectedFounder) return;
+
+    const founderName = selectedFounder.name;
+    
+    let txtContent = `Admin Chat History with Founder\n`;
+    txtContent += `Founder: ${founderName}\n`;
+    txtContent += `Email: ${selectedFounder.email}\n`;
+    txtContent += `Downloaded: ${new Date().toLocaleString()}\n`;
+    txtContent += `Total Messages: ${messages.length}\n`;
+    txtContent += `${'='.repeat(60)}\n\n`;
+
+    messages.forEach((msg, index) => {
+      const sender = msg.isFromAdmin ? 'Admin' : founderName;
+      const timestamp = formatFullDateTime(msg.sent_at);
+      
+      txtContent += `[${index + 1}] ${sender} - ${timestamp}\n`;
+      txtContent += `${msg.message}\n`;
+      txtContent += `${'-'.repeat(60)}\n\n`;
+    });
+
+    const blob = new Blob([txtContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `admin_founder_chat_${founderName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
+  };
+
+  const downloadChatAsHTML = () => {
+    if (!messages.length || !selectedFounder) return;
+
+    const founderName = selectedFounder.name;
+    
+    let htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Chat History - ${founderName}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        .header {
+            background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+        }
+        .header p {
+            margin: 5px 0;
+            opacity: 0.95;
+        }
+        .message {
+            background: white;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #e5e7eb;
+        }
+        .message.admin {
+            border-left-color: #eab308;
+            background: #fefce8;
+        }
+        .message.founder {
+            border-left-color: #3b82f6;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .sender {
+            font-weight: 600;
+            color: #374151;
+        }
+        .timestamp {
+            color: #6b7280;
+            font-size: 12px;
+        }
+        .message-content {
+            color: #1f2937;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .footer {
+            margin-top: 30px;
+            padding: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            border-top: 2px solid #e5e7eb;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💬 Admin Chat History</h1>
+        <p><strong>Founder:</strong> ${founderName}</p>
+        <p><strong>Email:</strong> ${selectedFounder.email}</p>
+        <p><strong>Downloaded:</strong> ${new Date().toLocaleString()}</p>
+    </div>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Messages</div>
+            <div class="stat-value">${messages.length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Admin Messages</div>
+            <div class="stat-value">${messages.filter(m => m.isFromAdmin).length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Founder Messages</div>
+            <div class="stat-value">${messages.filter(m => !m.isFromAdmin).length}</div>
+        </div>
+    </div>
+    
+    <div class="messages">
+        ${messages.map((msg, index) => `
+        <div class="message ${msg.isFromAdmin ? 'admin' : 'founder'}">
+            <div class="message-header">
+                <span class="sender">${msg.isFromAdmin ? '👤 Admin' : '🏢 ' + founderName}</span>
+                <span class="timestamp">${formatFullDateTime(msg.sent_at)}</span>
+            </div>
+            <div class="message-content">${msg.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        </div>
+        `).join('')}
+    </div>
+    
+    <div class="footer">
+        <p>This chat history was exported from the Admin Dashboard</p>
+        <p>Generated on ${new Date().toLocaleString()}</p>
+    </div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `admin_founder_chat_${founderName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
   };
 
   // Fetch founders list from API
@@ -86,7 +316,6 @@ const FounderChatSection = () => {
           country: founder.country,
           mobile: founder.mobile,
           created_at: founder.created_at,
-          // Add profile image placeholder for future use
           profileImage: null
         }));
         
@@ -103,7 +332,6 @@ const FounderChatSection = () => {
     }
   };
 
-  // Fetch messages for selected founder
   const fetchMessages = async (isInitialLoad = false) => {
     if (!selectedFounder) return;
     
@@ -149,7 +377,6 @@ const FounderChatSection = () => {
     }
   };
 
-  // Send message to founder
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedFounder) return;
 
@@ -199,8 +426,6 @@ const FounderChatSection = () => {
     isInitialLoadRef.current = true;
     lastMessageIdRef.current = null;
   };
-
-  
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -329,7 +554,6 @@ const FounderChatSection = () => {
                       <h3 className="font-semibold text-gray-800 truncate">
                         {founder.name}
                       </h3>
-                     
                       <p className="text-xs text-gray-400 mt-1">
                         {founder.country}
                       </p>
@@ -362,13 +586,58 @@ const FounderChatSection = () => {
                 </div>
               </div>
               
-              <button
-                onClick={() => fetchMessages(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg"
-                title="Refresh messages"
-              >
-                <RefreshCw size={18} className="text-gray-600" />
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Download Button */}
+                <div className="relative" ref={downloadMenuRef}>
+                  <button
+                    onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+                    className="p-2 hover:bg-gray-100 rounded-lg"
+                    title="Download chat history"
+                    disabled={loading || messages.length === 0}
+                  >
+                    <Download size={18} className="text-gray-600" />
+                  </button>
+                  
+                  {showDownloadMenu && messages.length > 0 && (
+                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                      <div className="px-3 py-2 border-b border-gray-100">
+                        <p className="text-xs font-semibold text-gray-700">Download Format</p>
+                        <p className="text-xs text-gray-500">{messages.length} messages</p>
+                      </div>
+                      
+                      <button
+                        onClick={downloadChatAsTXT}
+                        className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                      >
+                        <FileText size={16} className="text-gray-600" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">Text File</p>
+                          <p className="text-xs text-gray-500">Plain text format</p>
+                        </div>
+                      </button>
+                      
+                      <button
+                        onClick={downloadChatAsHTML}
+                        className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                      >
+                        <File size={16} className="text-gray-600" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">HTML File</p>
+                          <p className="text-xs text-gray-500">Formatted webpage</p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                
+                <button
+                  onClick={() => fetchMessages(false)}
+                  className="p-2 hover:bg-gray-100 rounded-lg"
+                  title="Refresh messages"
+                >
+                  <RefreshCw size={18} className="text-gray-600" />
+                </button>
+              </div>
             </div>
 
             {error && (
@@ -498,11 +767,13 @@ const InvestorChatSection = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   
   const messagesContainerRef = useRef(null);
   const pollingIntervalRef = useRef(null);
   const lastMessageIdRef = useRef(null);
   const isInitialLoadRef = useRef(true);
+  const downloadMenuRef = useRef(null);
 
   const scrollToBottom = (behavior = 'smooth') => {
     if (messagesContainerRef.current) {
@@ -511,6 +782,234 @@ const InvestorChatSection = () => {
         behavior: behavior
       });
     }
+  };
+
+  // Close download menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(event.target)) {
+        setShowDownloadMenu(false);
+      }
+    };
+
+    if (showDownloadMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDownloadMenu]);
+
+  const formatFullDateTime = (timestamp) => {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  };
+
+  // Download Functions for Investor Chat
+  const downloadChatAsTXT = () => {
+    if (!messages.length || !selectedInvestor) return;
+
+    const investorName = selectedInvestor.name;
+    
+    let txtContent = `Admin Chat History with Investor\n`;
+    txtContent += `Investor: ${investorName}\n`;
+    txtContent += `Email: ${selectedInvestor.email}\n`;
+    txtContent += `Downloaded: ${new Date().toLocaleString()}\n`;
+    txtContent += `Total Messages: ${messages.length}\n`;
+    txtContent += `${'='.repeat(60)}\n\n`;
+
+    messages.forEach((msg, index) => {
+      const sender = msg.isFromAdmin ? 'Admin' : investorName;
+      const timestamp = formatFullDateTime(msg.sent_at);
+      
+      txtContent += `[${index + 1}] ${sender} - ${timestamp}\n`;
+      txtContent += `${msg.message}\n`;
+      txtContent += `${'-'.repeat(60)}\n\n`;
+    });
+
+    const blob = new Blob([txtContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `admin_investor_chat_${investorName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
+  };
+
+  const downloadChatAsHTML = () => {
+    if (!messages.length || !selectedInvestor) return;
+
+    const investorName = selectedInvestor.name;
+    
+    let htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Chat History - ${investorName}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        .header {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+        }
+        .header p {
+            margin: 5px 0;
+            opacity: 0.95;
+        }
+        .message {
+            background: white;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #e5e7eb;
+        }
+        .message.admin {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .message.investor {
+            border-left-color: #10b981;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .sender {
+            font-weight: 600;
+            color: #374151;
+        }
+        .timestamp {
+            color: #6b7280;
+            font-size: 12px;
+        }
+        .message-content {
+            color: #1f2937;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .footer {
+            margin-top: 30px;
+            padding: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            border-top: 2px solid #e5e7eb;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💬 Admin Chat History</h1>
+        <p><strong>Investor:</strong> ${investorName}</p>
+        <p><strong>Email:</strong> ${selectedInvestor.email}</p>
+        <p><strong>Downloaded:</strong> ${new Date().toLocaleString()}</p>
+    </div>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Messages</div>
+            <div class="stat-value">${messages.length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Admin Messages</div>
+            <div class="stat-value">${messages.filter(m => m.isFromAdmin).length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Investor Messages</div>
+            <div class="stat-value">${messages.filter(m => !m.isFromAdmin).length}</div>
+        </div>
+    </div>
+    
+    <div class="messages">
+        ${messages.map((msg, index) => `
+        <div class="message ${msg.isFromAdmin ? 'admin' : 'investor'}">
+            <div class="message-header">
+                <span class="sender">${msg.isFromAdmin ? '👤 Admin' : '💼 ' + investorName}</span>
+                <span class="timestamp">${formatFullDateTime(msg.sent_at)}</span>
+            </div>
+            <div class="message-content">${msg.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        </div>
+        `).join('')}
+    </div>
+    
+    <div class="footer">
+        <p>This chat history was exported from the Admin Dashboard</p>
+        <p>Generated on ${new Date().toLocaleString()}</p>
+    </div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `admin_investor_chat_${investorName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
   };
 
   // Fetch investors list from API
@@ -528,7 +1027,6 @@ const InvestorChatSection = () => {
           country: investor.country,
           mobile: investor.mobile,
           created_at: investor.created_at,
-          // Add profile image placeholder for future use
           profileImage: null
         }));
         
@@ -545,7 +1043,6 @@ const InvestorChatSection = () => {
     }
   };
 
-  // Fetch messages for selected investor
   const fetchMessages = async (isInitialLoad = false) => {
     if (!selectedInvestor) return;
     
@@ -591,7 +1088,6 @@ const InvestorChatSection = () => {
     }
   };
 
-  // Send message to investor
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedInvestor) return;
 
@@ -642,7 +1138,6 @@ const InvestorChatSection = () => {
     lastMessageIdRef.current = null;
   };
 
-  
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -770,7 +1265,6 @@ const InvestorChatSection = () => {
                       <h3 className="font-semibold text-gray-800 truncate">
                         {investor.name}
                       </h3>
-                     
                       <p className="text-xs text-gray-400 mt-1">
                         {investor.country}
                       </p>
@@ -803,13 +1297,58 @@ const InvestorChatSection = () => {
                 </div>
               </div>
               
-              <button
-                onClick={() => fetchMessages(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg"
-                title="Refresh messages"
-              >
-                <RefreshCw size={18} className="text-gray-600" />
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Download Button */}
+                <div className="relative" ref={downloadMenuRef}>
+                  <button
+                    onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+                    className="p-2 hover:bg-gray-100 rounded-lg"
+                    title="Download chat history"
+                    disabled={loading || messages.length === 0}
+                  >
+                    <Download size={18} className="text-gray-600" />
+                  </button>
+                  
+                  {showDownloadMenu && messages.length > 0 && (
+                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                      <div className="px-3 py-2 border-b border-gray-100">
+                        <p className="text-xs font-semibold text-gray-700">Download Format</p>
+                        <p className="text-xs text-gray-500">{messages.length} messages</p>
+                      </div>
+                      
+                      <button
+                        onClick={downloadChatAsTXT}
+                        className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                      >
+                        <FileText size={16} className="text-gray-600" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">Text File</p>
+                          <p className="text-xs text-gray-500">Plain text format</p>
+                        </div>
+                      </button>
+                      
+                      <button
+                        onClick={downloadChatAsHTML}
+                        className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                      >
+                        <File size={16} className="text-gray-600" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">HTML File</p>
+                          <p className="text-xs text-gray-500">Formatted webpage</p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                
+                <button
+                  onClick={() => fetchMessages(false)}
+                  className="p-2 hover:bg-gray-100 rounded-lg"
+                  title="Refresh messages"
+                >
+                  <RefreshCw size={18} className="text-gray-600" />
+                </button>
+              </div>
             </div>
 
             {error && (

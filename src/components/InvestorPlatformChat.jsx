@@ -1,6 +1,6 @@
 // components/InvestorToPlatformChat.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle, X, ChevronDown, Menu } from 'lucide-react';
+import { Send, User, Building, RefreshCw, MessageSquare, CheckCheck, AlertCircle, X, ChevronDown, Menu, Download, FileText, File } from 'lucide-react';
 import AuthApiService from '../api/AuthApiService';
 
 const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
@@ -11,6 +11,7 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
   const [error, setError] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
@@ -19,6 +20,7 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
   const isInitialLoadRef = useRef(true);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef(null);
+  const downloadMenuRef = useRef(null);
 
   const scrollToBottom = (behavior = 'smooth') => {
     if (messagesContainerRef.current) {
@@ -51,6 +53,23 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
       }
     }, 100);
   };
+
+  // Close download menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(event.target)) {
+        setShowDownloadMenu(false);
+      }
+    };
+
+    if (showDownloadMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDownloadMenu]);
 
   // Fetch complete chat history for investor (no email parameter needed)
   const fetchChatHistory = async (isInitialLoad = false) => {
@@ -181,7 +200,237 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
     }
   };
 
+  const formatTime = (timestamp) => {
+    if (!timestamp) return '';
+    
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInHours = (now - date) / (1000 * 60 * 60);
 
+    if (diffInHours < 24) {
+      return date.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      });
+    } else if (diffInHours < 48) {
+      return 'Yesterday';
+    } else {
+      return date.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric' 
+      });
+    }
+  };
+
+  const formatFullDateTime = (timestamp) => {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  };
+
+  // Download Functions
+  const downloadChatAsTXT = () => {
+    if (!messages.length) return;
+
+    const investorName = currentUserName || 'Investor';
+    
+    let txtContent = `Chat History: Platform Support\n`;
+    txtContent += `Between: ${investorName} (Investor) and EternalShares Support (Platform)\n`;
+    txtContent += `Downloaded: ${new Date().toLocaleString()}\n`;
+    txtContent += `Total Messages: ${messages.length}\n`;
+    txtContent += `${'='.repeat(60)}\n\n`;
+
+    messages.forEach((msg, index) => {
+      const sender = msg.isFromInvestor ? investorName : 'EternalShares Support';
+      const timestamp = formatFullDateTime(msg.sent_at);
+      
+      txtContent += `[${index + 1}] ${sender} - ${timestamp}\n`;
+      txtContent += `${msg.message}\n`;
+      txtContent += `${'-'.repeat(60)}\n\n`;
+    });
+
+    const blob = new Blob([txtContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `platform_support_chat_${investorName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
+  };
+
+  const downloadChatAsHTML = () => {
+    if (!messages.length) return;
+
+    const investorName = currentUserName || 'Investor';
+    
+    let htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat History - Platform Support</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        .header {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+        }
+        .header p {
+            margin: 5px 0;
+            opacity: 0.95;
+        }
+        .message {
+            background: white;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #e5e7eb;
+        }
+        .message.investor {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .message.platform {
+            border-left-color: #10b981;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .sender {
+            font-weight: 600;
+            color: #374151;
+        }
+        .timestamp {
+            color: #6b7280;
+            font-size: 12px;
+        }
+        .message-content {
+            color: #1f2937;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .footer {
+            margin-top: 30px;
+            padding: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            border-top: 2px solid #e5e7eb;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💬 Platform Support Chat History</h1>
+        <p><strong>Between:</strong> ${investorName} (Investor) and EternalShares Support (Platform)</p>
+        <p><strong>Downloaded:</strong> ${new Date().toLocaleString()}</p>
+    </div>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Messages</div>
+            <div class="stat-value">${messages.length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Your Messages</div>
+            <div class="stat-value">${messages.filter(m => m.isFromInvestor).length}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Support Messages</div>
+            <div class="stat-value">${messages.filter(m => !m.isFromInvestor).length}</div>
+        </div>
+    </div>
+    
+    <div class="messages">
+        ${messages.map((msg, index) => `
+        <div class="message ${msg.isFromInvestor ? 'investor' : 'platform'}">
+            <div class="message-header">
+                <span class="sender">${msg.isFromInvestor ? '👤 ' + investorName : '🏢 EternalShares Support'}</span>
+                <span class="timestamp">${formatFullDateTime(msg.sent_at)}</span>
+            </div>
+            <div class="message-content">${msg.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        </div>
+        `).join('')}
+    </div>
+    
+    <div class="footer">
+        <p>This chat history was exported from the EternalShares Platform</p>
+        <p>Generated on ${new Date().toLocaleString()}</p>
+    </div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `platform_support_chat_${investorName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    setShowDownloadMenu(false);
+  };
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -354,14 +603,60 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
               </div>
             </div>
             
-            <button
-              onClick={handleRefresh}
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
-              title="Refresh messages"
-              disabled={loading}
-            >
-              <RefreshCw size={16} className={`sm:w-5 sm:h-5 text-gray-600 ${loading ? 'animate-spin' : ''}`} />
-            </button>
+            <div className="flex items-center gap-1 sm:gap-2">
+              {/* Download Button */}
+              <div className="relative" ref={downloadMenuRef}>
+                <button
+                  onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+                  className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                  title="Download chat history"
+                  disabled={loading || messages.length === 0}
+                >
+                  <Download size={16} className="sm:w-5 sm:h-5 text-gray-600" />
+                </button>
+                
+                {/* Download Dropdown Menu */}
+                {showDownloadMenu && messages.length > 0 && (
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                    <div className="px-3 py-2 border-b border-gray-100">
+                      <p className="text-xs font-semibold text-gray-700">Download Format</p>
+                      <p className="text-xs text-gray-500">{messages.length} messages</p>
+                    </div>
+                    
+                    <button
+                      onClick={downloadChatAsTXT}
+                      className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                    >
+                      <FileText size={16} className="text-gray-600" />
+                      <div>
+                        <p className="text-sm font-medium text-gray-800">Text File</p>
+                        <p className="text-xs text-gray-500">Plain text format</p>
+                      </div>
+                    </button>
+                    
+                    <button
+                      onClick={downloadChatAsHTML}
+                      className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-2"
+                    >
+                      <File size={16} className="text-gray-600" />
+                      <div>
+                        <p className="text-sm font-medium text-gray-800">HTML File</p>
+                        <p className="text-xs text-gray-500">Formatted webpage</p>
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </div>
+              
+              <button
+                onClick={handleRefresh}
+                className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                title="Refresh messages"
+                disabled={loading}
+              >
+                <RefreshCw size={16} className={`sm:w-5 sm:h-5 text-gray-600 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
           </div>
 
           {/* Error Banner */}
@@ -455,7 +750,11 @@ const InvestorToPlatformChat = ({ currentUserEmail, currentUserName }) => {
               "
             >
               <ChevronDown size={18} className="sm:w-5 sm:h-5" />
-          
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] sm:text-xs rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center font-bold">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
           )}
 
