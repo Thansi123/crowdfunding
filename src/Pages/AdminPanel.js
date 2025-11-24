@@ -1112,20 +1112,22 @@ const AdminPanel = () => {
                               >
                                 Reject
                               </button>
-                              <button
-                                onClick={() => openConfirm(email, "returned")}
-                                disabled={
-                                  !!actionLoading[email] ||
-                                  status === "returned"
-                                }
-                                className={`${
-                                  status === "returned"
-                                    ? "bg-indigo-600 text-white cursor-not-allowed"
-                                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white"
-                                } px-3 py-1 rounded-lg transition-colors`}
-                              >
-                                Return
-                              </button>
+                              {tab === "kyc" && (
+                                <button
+                                  onClick={() => openConfirm(email, "returned")}
+                                  disabled={
+                                    !!actionLoading[email] ||
+                                    status === "returned"
+                                  }
+                                  className={`${
+                                    status === "returned"
+                                      ? "bg-indigo-600 text-white cursor-not-allowed"
+                                      : "bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white"
+                                  } px-3 py-1 rounded-lg transition-colors`}
+                                >
+                                  Return
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
