@@ -4116,18 +4116,15 @@ async getPublicProjectDetails(projectId) {
  */
   async getInvestorDashboard() {
     try {
-      console.log("📊 Fetching investor dashboard...");
 
       const normalizedEndpoint = "/investor/dashboard";
       const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-      console.log("🔗 Dashboard Request URL:", fullUrl);
 
       // 🔥 CRITICAL FIX: Use getAuthHeaders() which includes the user token
       const authHeaders = this.getAuthHeaders();
       authHeaders["Content-Type"] = "application/json";
 
-      console.log("🔐 Auth headers being sent:", authHeaders);
 
       const response = await fetch(fullUrl, {
         method: "GET",
@@ -4138,7 +4135,6 @@ async getPublicProjectDetails(projectId) {
 
 
       const responseText = await response.text();
-      console.log("📦 Raw Dashboard Response:", responseText);
 
       let responseData;
       try {
@@ -4148,7 +4144,6 @@ async getPublicProjectDetails(projectId) {
         responseData = { message: responseText, raw: responseText };
       }
 
-      console.log("📊 Parsed Dashboard Response:", responseData);
 
       if (!response.ok) {
         throw new Error(
@@ -4212,14 +4207,9 @@ async getPublicProjectDetails(projectId) {
         credentials: "include",
       });
 
-      console.log(
-        "📡 Investments Response Status:",
-        response.status,
-        response.statusText
-      );
+     
 
       const responseText = await response.text();
-      console.log("📦 Raw Investments Response:", responseText);
 
       let responseData;
       try {
@@ -4229,7 +4219,6 @@ async getPublicProjectDetails(projectId) {
         responseData = { message: responseText, raw: responseText };
       }
 
-      console.log("📊 Parsed Investments Response:", responseData);
 
       if (!response.ok) {
         throw new Error(

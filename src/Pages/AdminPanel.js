@@ -1,4 +1,5 @@
 import AuthApiService from "../api/AuthApiService";
+import ProfileManagment from "../components/ProfileManagment";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   FiHome,
@@ -1852,6 +1853,7 @@ const AdminPanel = () => {
     { id: "dashboard", label: "Dashboard", icon: <FiHome /> },
     { id: "users", label: "Users Management", icon: <FiUsers /> },
     { id: "projects", label: "Projects Management", icon: <FiFolder /> },
+    { id: "profile", label: "profile management", icon: <FiCalendar /> },
     { id: "approvals", label: "Approvals", icon: <FiCheckSquare />, badge: 5 },
     { id: "kyc-aml", label: "KYC & AML", icon: <FiFileText />, badge: 2 },
     { id: "documents", label: "Documents", icon: <FiFileText /> },
@@ -3948,9 +3950,10 @@ const AdminPanel = () => {
           {activeSection === "kyc-aml" && <KycAmlSection />}
           {activeSection === "gallery" && <GalleryManagement />}
           {activeSection === "documents" && <DocumentsManagement />}
-          {activeSection === "chats" && <AdminChatDashboard />}{" "}
+          {activeSection === "chats" && <AdminChatDashboard />}
+          {activeSection==="profile" && <ProfileManagment/>}
           {/* ✅ ADD THIS LINE */}
-          {!["dashboard", "users", "projects", "gallery","documents","kyc-aml", "chats"].includes(
+          {!["dashboard", "users", "projects", "gallery","documents","kyc-aml","profile", "chats"].includes(
             activeSection
           ) && <DefaultSection />}
         </main>
