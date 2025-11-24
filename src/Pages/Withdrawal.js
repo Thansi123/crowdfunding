@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, Coins, AlertCircle, WifiOff } from "lucide-react";
 import AedIcon from "../components/AedIcon";
+import AuthApiService from "../api/AuthApiService";
 
 export default function Withdrawal() {
   const [email, setEmail] = useState("");
@@ -57,10 +58,10 @@ export default function Withdrawal() {
     // Strategy 1: Check user data first
     if (user.balance !== undefined) {
       setAvailableBalance(user.balance);
-      console.log("Balance from user data:", user.balance);
+      console.log("Profit from user data:", user.balance);
     } else if (user.availableBalance !== undefined) {
       setAvailableBalance(user.availableBalance);
-      console.log("Available balance from user data:", user.availableBalance);
+      console.log("Available profit from user data:", user.availableBalance);
     }
     
     // Strategy 2: Try API call if online
@@ -183,7 +184,7 @@ export default function Withdrawal() {
     throw new Error("All connection attempts failed. Please try again later.");
   };
 
-  // Fetch available balance with comprehensive fallbacks
+  // Fetch available profit with comprehensive fallbacks
   const fetchAvailableBalance = async () => {
     if (isLoading.balance) return;
     
@@ -191,38 +192,35 @@ export default function Withdrawal() {
     setBalanceError(false);
     
     try {
-      const data = await makeApiRequest('/balance', 'GET');
-      
-      if (data && typeof data.availableBalance !== 'undefined') {
-        setAvailableBalance(data.availableBalance);
-        // Update session storage with fresh data
-        updateUserBalanceInStorage(data.availableBalance);
-      } else if (data && typeof data.balance !== 'undefined') {
-        setAvailableBalance(data.balance);
-        updateUserBalanceInStorage(data.balance);
+      const emailFromSession = JSON.parse(sessionStorage.getItem("user") || '{}')?.email || email;
+      const data = await AuthApiService.getTotalProfit(emailFromSession);
+      const profitValue = typeof data.total_profit_all_projects !== 'undefined' ? data.total_profit_all_projects : (data.total_profit || data.available_profit);
+      if (typeof profitValue === 'number') {
+        setAvailableBalance(profitValue);
+        updateUserBalanceInStorage(profitValue);
       } else {
-        throw new Error("Unable to fetch balance information");
+        throw new Error("Unable to fetch profit information");
       }
       
     } catch (error) {
-      console.error("Balance fetch error:", error);
+      console.error("Profit fetch error:", error);
       setBalanceError(true);
       
       // Try to get balance from session storage as fallback
       const cachedBalance = getCachedBalance();
       if (cachedBalance !== null) {
         setAvailableBalance(cachedBalance);
-        toast.success("Using cached balance data");
+        toast.success("Using cached profit data");
         return;
       }
       
-      toast.error("Failed to load balance. Please check your connection.");
+      toast.error("Failed to load profit. Please check your connection.");
     } finally {
       setIsLoading(prev => ({ ...prev, balance: false }));
     }
   };
 
-  // Helper function to get cached balance
+  // Helper function to get cached profit
   const getCachedBalance = () => {
     try {
       const userData = sessionStorage.getItem("user");
@@ -232,7 +230,7 @@ export default function Withdrawal() {
         if (user.availableBalance !== undefined) return user.availableBalance;
       }
       
-      // Check if we have a separate balance storage
+      // Check if we have a separate profit storage
       const storedBalance = sessionStorage.getItem("lastKnownBalance");
       return storedBalance ? parseFloat(storedBalance) : null;
     } catch (error) {
@@ -240,7 +238,7 @@ export default function Withdrawal() {
     }
   };
 
-  // Helper function to update balance in storage
+  // Helper function to update profit in storage
   const updateUserBalanceInStorage = (newBalance) => {
     try {
       // Update user object in session storage
@@ -255,7 +253,7 @@ export default function Withdrawal() {
       // Also store separately for quick access
       sessionStorage.setItem("lastKnownBalance", newBalance.toString());
     } catch (error) {
-      console.error("Error updating balance in storage:", error);
+      console.error("Error updating profit in storage:", error);
     }
   };
 
@@ -267,7 +265,7 @@ export default function Withdrawal() {
     }
 
     if (availableBalance <= 0) {
-      toast.error("Insufficient balance for withdrawal.");
+      toast.error("Insufficient profit for withdrawal.");
       return;
     }
 
@@ -276,8 +274,13 @@ export default function Withdrawal() {
       return;
     }
 
+    if (parseFloat(amount) < 100) {
+      toast.error("Minimum withdrawal amount is 100");
+      return;
+    }
+
     if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available balance.");
+      toast.error("Withdrawal amount exceeds available profit.");
       return;
     }
 
@@ -411,7 +414,7 @@ export default function Withdrawal() {
     }
 
     if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available balance.");
+      toast.error("Withdrawal amount exceeds available profit.");
       return;
     }
 
@@ -470,6 +473,16 @@ export default function Withdrawal() {
     }).format(value);
   };
 
+  // Derived validation message for amount
+  const amountError = (() => {
+    if (amount === "" || amount === null || typeof amount === 'undefined') return "";
+    const val = parseFloat(amount);
+    if (Number.isNaN(val)) return "Enter a valid amount";
+    if (val < 100) return "Minimum withdrawal amount is 100";
+    if (val > availableBalance) return "Withdrawal amount exceeds available profit";
+    return "";
+  })();
+
   const handleRetryBalance = () => {
     if (isOnline) {
       fetchAvailableBalance();
@@ -490,12 +503,12 @@ export default function Withdrawal() {
         </div>
       )}
       
-      {/* Available Balance Display */}
+      {/* Available Profit Display */}
       <div className={`border rounded-lg p-4 mb-6 ${
         balanceError ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'
       }`}>
         <div className="flex justify-between items-center">
-          <span className="text-gray-700 font-medium">Available Balance:</span>
+          <span className="text-gray-700 font-medium">Available Profit:</span>
           <span className="text-2xl font-bold text-blue-700">
             {isLoading.balance ? "Loading..." : (<><AedIcon /> {formatCurrency(availableBalance)}</>)}
           </span>
@@ -505,7 +518,7 @@ export default function Withdrawal() {
           <div className="mt-2 flex items-center justify-between">
             <div className="flex items-center text-yellow-700 text-sm">
               <AlertCircle className="w-4 h-4 mr-1" />
-              {isOnline ? "Unable to update balance" : "Using cached data"}
+              {isOnline ? "Unable to update profit" : "Using cached data"}
             </div>
             {isOnline && (
               <button 
@@ -521,7 +534,7 @@ export default function Withdrawal() {
         {availableBalance <= 0 && !balanceError && (
           <p className="text-red-600 text-sm mt-2 flex items-center">
             <Shield className="w-4 h-4 mr-1" />
-            Insufficient balance for withdrawal
+            Insufficient profit for withdrawal
           </p>
         )}
       </div>
@@ -564,14 +577,17 @@ export default function Withdrawal() {
               <input
                 type="number"
                 step="0.01"
-                min="0.01"
+                min="100"
                 max={availableBalance}
-                className="w-full border border-gray-300 rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full border rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:border-transparent ${amountError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}`}
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
             </div>
+            {amountError && (
+              <p className="mt-2 text-sm text-red-600">{amountError}</p>
+            )}
             {/* <div className="flex justify-between mt-2 text-sm">
               <span className="text-gray-600">Min: $0.01</span>
               <span className="text-gray-600">Max: ${formatCurrency(availableBalance)}</span>
@@ -594,7 +610,7 @@ export default function Withdrawal() {
 
           <button
             onClick={sendOtp}
-            disabled={isLoading.sendOtp || !email || !amount || availableBalance <= 0 || parseFloat(amount) > availableBalance || !isOnline}
+            disabled={isLoading.sendOtp || !email || !amount || availableBalance <= 0 || parseFloat(amount) > availableBalance || parseFloat(amount) < 100 || !isOnline}
             className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors font-semibold"
           >
             {isLoading.sendOtp ? "Sending OTP..." : "Send OTP"}
@@ -602,7 +618,7 @@ export default function Withdrawal() {
 
           {availableBalance <= 0 && !balanceError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <p className="text-red-700 font-medium">Insufficient Balance</p>
+              <p className="text-red-700 font-medium">Insufficient Profit</p>
               <p className="text-red-600 text-sm">You need available funds to make a withdrawal.</p>
             </div>
           )}

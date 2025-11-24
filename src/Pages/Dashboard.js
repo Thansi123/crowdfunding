@@ -84,6 +84,76 @@ const InvestorDashboard = () => {
     return fullUrl;
   };
 
+  // Fetch withdrawn profit per project
+  const loadWithdrawnProfits = async (invList) => {
+    const list = invList || investments;
+    if (!list || list.length === 0) return;
+    setLoadingWithdrawnProfits(true);
+    try {
+      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
+      const results = await Promise.allSettled(
+        list.map((inv) => AuthApiService.getWithdrawnProfit(email, inv.projectId || inv.project_id))
+      );
+      const map = {};
+      results.forEach((r, idx) => {
+        const pid = list[idx].projectId || list[idx].project_id;
+        if (r.status === 'fulfilled') {
+          const val = typeof r.value.total_profit_withdrawn === 'number' ? r.value.total_profit_withdrawn : 0;
+          map[pid] = val;
+        } else {
+          map[pid] = 0;
+        }
+      });
+      setWithdrawnProfits(map);
+    } finally {
+      setLoadingWithdrawnProfits(false);
+    }
+  };
+
+  // Fetch total profit across all projects
+  const fetchTotalProfit = async () => {
+    try {
+      setTotalProfitLoading(true);
+      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
+      if (!email) return;
+      const res = await AuthApiService.getTotalProfit(email);
+      const val = typeof res.total_profit_all_projects === 'number'
+        ? res.total_profit_all_projects
+        : (typeof res.total_profit === 'number' ? res.total_profit : 0);
+      setTotalProfit(val);
+    } catch (e) {
+      console.warn('Failed to fetch total profit', e);
+    } finally {
+      setTotalProfitLoading(false);
+    }
+  };
+
+  // Fetch profit for each invested project
+  const loadProjectProfits = async (invList) => {
+    const list = invList || investments;
+    if (!list || list.length === 0) return;
+    setLoadingProjectProfits(true);
+    try {
+      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
+      const results = await Promise.allSettled(
+        list.map((inv) => AuthApiService.getProjectProfit(email, inv.projectId || inv.project_id))
+      );
+      const map = {};
+      results.forEach((r, idx) => {
+        const pid = list[idx].projectId || list[idx].project_id;
+        if (r.status === 'fulfilled') {
+          const val = typeof r.value.total_profit_earned === 'number' ? r.value.total_profit_earned : 0;
+          map[pid] = val;
+        } else {
+          map[pid] = 0;
+        }
+      });
+      setProjectProfits(map);
+    } finally {
+      setLoadingProjectProfits(false);
+    }
+  };
+
   // Normalize absolute backend URLs to relative in development (so CRA proxy handles CORS)
   const normalizeForDevUrl = (url) => {
     if (!url) return url;
@@ -610,6 +680,12 @@ const InvestorDashboard = () => {
 
   // Enhanced investments data with multiple projects
   const [investments, setInvestments] = useState([]);
+  const [projectProfits, setProjectProfits] = useState({});
+  const [loadingProjectProfits, setLoadingProjectProfits] = useState(false);
+  const [totalProfit, setTotalProfit] = useState(0);
+  const [totalProfitLoading, setTotalProfitLoading] = useState(false);
+  const [withdrawnProfits, setWithdrawnProfits] = useState({});
+  const [loadingWithdrawnProfits, setLoadingWithdrawnProfits] = useState(false);
 
   const [activeTab, setActiveTab] = useState("overview");
   // const [withdrawalData, setWithdrawalData] = useState({
@@ -808,10 +884,37 @@ const InvestorDashboard = () => {
             ? 'Verified'
             : statusStr === 'rejected'
               ? 'Rejected'
-              : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
-                ? 'Under Review'
-                : 'Not Submitted';
+              : statusStr === 'returned'
+                ? 'Returned'
+                : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
+                  ? 'Under Review'
+                  : 'Not Submitted';
         setInvestor((prev) => ({ ...prev, kycStatus: display }));
+      }
+
+      // If KYC was returned, prefill the form so the investor can just re-upload passport
+      if ((statusStr || '').toLowerCase() === 'returned') {
+        setKycData((prev) => ({
+          ...prev,
+          email: snapshot.email || prev.email,
+          passportNumber: snapshot.passportNumber || prev.passportNumber,
+          passportExpiry: snapshot.passportExpiry || prev.passportExpiry,
+          passportDoc: null, // force re-upload
+          bankAccountName: snapshot.bankAccountName || prev.bankAccountName,
+          bankAccountNumber: snapshot.bankAccountNumber || prev.bankAccountNumber,
+          bankName: snapshot.bankName || prev.bankName,
+          ibanNumber: snapshot.ibanNumber || prev.ibanNumber,
+          swiftCode: snapshot.swiftCode || prev.swiftCode,
+          ifscCode: snapshot.ifscCode || prev.ifscCode,
+          nomineeName: snapshot.nomineeName || prev.nomineeName,
+          nomineeDob: snapshot.nomineeDob || prev.nomineeDob,
+          nomineeMobile: snapshot.nomineeMobile || prev.nomineeMobile,
+          nomineeEmail: snapshot.nomineeEmail || prev.nomineeEmail,
+          nomineeAddress: snapshot.nomineeAddress || prev.nomineeAddress,
+          nomineeIdNumber: snapshot.nomineeIdNumber || prev.nomineeIdNumber,
+          nomineeIdDoc: null, // keep nominee doc unchanged unless investor re-uploads explicitly
+        }));
+        setKycStatus((prev) => ({ ...prev, message: 'Your KYC was returned. Please re-upload your passport document and resubmit.', success: false }));
       }
     } catch (e) {
       console.warn("Failed to load KYC from API:", e.message);
@@ -1092,7 +1195,7 @@ const InvestorDashboard = () => {
   }, [activeTab, investments]);
 
   useEffect(() => {
-    if (activeTab !== "documents" || !docsProjectId) return;
+    if ((activeTab !== "documents" && activeTab !== "financials") || !docsProjectId) return;
     (async () => {
       try {
         setDocsState((p) => ({ ...p, loading: true, error: "" }));
@@ -1887,6 +1990,25 @@ const InvestorDashboard = () => {
       // Update investments array
       setInvestments(newInvestments);
 
+      // Load per-project profits
+      try {
+        await loadProjectProfits(newInvestments);
+      } catch (e) {
+        console.warn('Failed to load project profits', e);
+      }
+
+      // Load withdrawn profits per project
+      try {
+        await loadWithdrawnProfits(newInvestments);
+      } catch (e) {
+        console.warn('Failed to load withdrawn profits', e);
+      }
+
+      // Load total profit for quick stats
+      try {
+        await fetchTotalProfit();
+      } catch {}
+
       // Update investor stats
       const totalInvested = newInvestments.reduce(
         (sum, inv) => sum + inv.amount,
@@ -2531,19 +2653,33 @@ const InvestorDashboard = () => {
 
     try {
       // Validate required fields
-      const requiredFields = [
-        kycData.passportNumber,
-        kycData.passportExpiry,
-        kycData.passportDoc,
-        kycData.bankAccountName,
-        kycData.bankAccountNumber,
-        kycData.bankName,
-        kycData.swiftCode,
-        kycData.nomineeName,
-        kycData.nomineeDob,
-        kycData.nomineeIdNumber,
-        kycData.nomineeIdDoc,
-      ];
+      const isReturned = (investor.kycStatus || "").toString().toLowerCase() === "returned";
+      const requiredFields = isReturned
+        ? [
+            kycData.passportNumber,
+            kycData.passportExpiry,
+            kycData.passportDoc, // must re-upload passport
+            kycData.bankAccountName,
+            kycData.bankAccountNumber,
+            kycData.bankName,
+            kycData.swiftCode,
+            kycData.nomineeName,
+            kycData.nomineeDob,
+            kycData.nomineeIdNumber,
+          ]
+        : [
+            kycData.passportNumber,
+            kycData.passportExpiry,
+            kycData.passportDoc,
+            kycData.bankAccountName,
+            kycData.bankAccountNumber,
+            kycData.bankName,
+            kycData.swiftCode,
+            kycData.nomineeName,
+            kycData.nomineeDob,
+            kycData.nomineeIdNumber,
+            kycData.nomineeIdDoc,
+          ];
 
 
 
@@ -2567,7 +2703,7 @@ const InvestorDashboard = () => {
         }
       }
 
-      // Validate file types for nominee ID document
+      // Validate file types for nominee ID document (only when provided or required)
       if (kycData.nomineeIdDoc) {
         const nomineeExt = kycData.nomineeIdDoc.name
           .split(".")
@@ -2847,6 +2983,7 @@ const InvestorDashboard = () => {
     { id: "aml", label: "AML Update", icon: Key },
     { id: "founder-messages", label: "Founder Messages", icon: Users },
     { id: "eternal-messages", label: "EternalShares Messages", icon: Building },
+    { id: "financials", label: "Financials", icon: BarChart3 },
     { id: "documents", label: "Documents", icon: FileText },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -2855,6 +2992,7 @@ const InvestorDashboard = () => {
   const kycRaw = (investor.kycStatus || "").toString().toLowerCase();
   const amlRaw = (amlServerStatus || "").toString().toLowerCase();
   const isRejected = kycRaw === "rejected" || amlRaw === "rejected";
+  const isKycReturned = kycRaw === "returned";
   const restrictedTabsSet = useMemo(
     () =>
       new Set([
@@ -2863,6 +3001,7 @@ const InvestorDashboard = () => {
         "investments",
         "meetings",
         "founder-messages",
+        "financials",
         "documents",
       ]),
     []
@@ -3617,6 +3756,34 @@ const InvestorDashboard = () => {
                                       </span>
                                     </div>
                                   )}
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Profit (AED):
+                                    </span>
+                                    <span className="font-semibold text-gray-800 inline-flex items-center">
+                                      <AedIcon />{" "}
+                                      {(() => {
+                                        const pid = projectDetails.data?.project?.project_id || projectDetails.selectedProjectId;
+                                        const val = projectProfits[pid];
+                                        if (typeof val === 'number') return val.toLocaleString();
+                                        return loadingProjectProfits ? 'Loading…' : '—';
+                                      })()}
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600">
+                                      Withdrawn (AED):
+                                    </span>
+                                    <span className="font-semibold text-gray-800 inline-flex items-center">
+                                      <AedIcon />{" "}
+                                      {(() => {
+                                        const pid = projectDetails.data?.project?.project_id || projectDetails.selectedProjectId;
+                                        const val = withdrawnProfits[pid];
+                                        if (typeof val === 'number') return val.toLocaleString();
+                                        return loadingWithdrawnProfits ? 'Loading…' : '—';
+                                      })()}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
 
@@ -4064,6 +4231,12 @@ const InvestorDashboard = () => {
                               Share %
                             </th>
                             <th className="text-left p-4 text-gray-600 font-semibold">
+                              Profit (AED)
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">
+                              Withdrawn (AED)
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">
                               Actions
                             </th>
                           </tr>
@@ -4103,6 +4276,22 @@ const InvestorDashboard = () => {
                                   </td>
                                   <td className="p-4 text-gray-700">
                                     {investment.total_share.toFixed(2)}%
+                                  </td>
+                                  <td className="p-4 text-gray-700">
+                                    {(() => {
+                                      const pid = investment.project_id;
+                                      const val = projectProfits[pid];
+                                      if (typeof val === 'number') return val.toLocaleString();
+                                      return loadingProjectProfits ? 'Loading…' : '—';
+                                    })()}
+                                  </td>
+                                  <td className="p-4 text-gray-700">
+                                    {(() => {
+                                      const pid = investment.project_id;
+                                      const val = withdrawnProfits[pid];
+                                      if (typeof val === 'number') return val.toLocaleString();
+                                      return loadingWithdrawnProfits ? 'Loading…' : '—';
+                                    })()}
                                   </td>
                                   <td className="p-4">
                                     <div className="flex space-x-2">
@@ -4495,7 +4684,7 @@ const InvestorDashboard = () => {
             {activeTab === "documents" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-1 text-gray-800">Documents & Financials</h2>
+                  <h2 className="text-2xl font-bold mb-1 text-gray-800">Documents</h2>
                   <p className="text-sm text-gray-600 mb-4">
                     Project: <span className="font-semibold">
                       {(() => {
@@ -4644,42 +4833,185 @@ const InvestorDashboard = () => {
                           })}
                         </div>
                       </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-                      {Array.isArray(docsState.data.monthly_financials) && docsState.data.monthly_financials.length > 0 && (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-800 mb-2">Monthly Financials</h3>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                              <thead className="bg-gray-50">
-                                <tr>
-                                  <th className="px-3 py-2 text-left text-gray-600">Month</th>
-                                  <th className="px-3 py-2 text-right text-gray-600">Income</th>
-                                  <th className="px-3 py-2 text-right text-gray-600">Expense</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-200 bg-white">
-                                {docsState.data.monthly_financials.map((r, i) => (
-                                  <tr key={i}>
-                                    <td className="px-3 py-2 text-gray-900">{r.month || r.date || ''}</td>
-                                    <td className="px-3 py-2 text-right text-green-700">
-                                      <span className="inline-flex items-center justify-end">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        {Number(r.total_income || r.income || 0).toLocaleString()}
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-right text-red-700">
-                                      <span className="inline-flex items-center justify-end">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        {Number(r.total_expense || r.expense || 0).toLocaleString()}
-                                      </span>
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
+            {/* Financials Section */}
+            {activeTab === "financials" && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center justify-between mb-1">
+                    <h2 className="text-2xl font-bold text-gray-800">Financials</h2>
+                    {(() => {
+                      const list = Array.isArray(docsState.data?.monthly_financials) ? docsState.data.monthly_financials : [];
+                      const totals = list.reduce((acc, r) => {
+                        acc.income += Number(r.total_income || r.income || 0);
+                        acc.expense += Number(r.total_expense || r.expense || 0);
+                        return acc;
+                      }, { income: 0, expense: 0 });
+                      return (
+                        <div className="text-xs">
+                          <span className="mr-3 text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded inline-flex items-center">
+                            <AedIcon className="w-3 h-3 mr-1" />
+                            Income: <strong className="ml-1">{totals.income.toLocaleString()}</strong>
+                          </span>
+                          <span className="text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded inline-flex items-center">
+                            <AedIcon className="w-3 h-3 mr-1" />
+                            Expense: <strong className="ml-1">{totals.expense.toLocaleString()}</strong>
+                          </span>
                         </div>
-                      )}
+                      );
+                    })()}
+                  </div>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Project: <span className="font-semibold">
+                      {(() => {
+                        if (!docsProjectId) return "Select a project";
+                        const byApi = docsState.data?.project_name;
+                        if (byApi) return byApi;
+                        const proj = dashboardData.data?.projects?.find(p => p.project_id === docsProjectId);
+                        return proj?.title || proj?.project_name || docsProjectId;
+                      })()}
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Select Project</label>
+                      <select
+                        value={docsProjectId}
+                        onChange={(e) => setDocsProjectId(e.target.value)}
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                      >
+                        <option value="">Choose a project...</option>
+                        {investmentsData.data?.investments?.map((inv) => {
+                          const proj = dashboardData.data?.projects?.find(p => p.project_id === inv.project_id);
+                          const label =
+                            proj?.title ||
+                            proj?.project_name ||
+                            inv.project_name ||
+                            inv.project_title ||
+                            inv.project_id;
+                          return (
+                            <option key={inv.project_id} value={inv.project_id}>{label}</option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        onClick={() => {
+                          if (!docsProjectId) return;
+                          const userData = sessionStorage.getItem("user");
+                          let emailParam = undefined;
+                          if (userData) {
+                            try {
+                              const parsed = JSON.parse(userData);
+                              if (parsed && parsed.email) emailParam = parsed.email;
+                            } catch {}
+                          }
+                          setDocsState(s => ({...s, loading: true, error: ""}));
+                          AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId)
+                            .then((resp) => setDocsState({loading:false, data: resp || {}, error: ""}))
+                            .catch((e) => setDocsState({loading:false, data:null, error: e.message || "Failed to load"}));
+                        }}
+                        disabled={!docsProjectId || docsState.loading}
+                        className="w-full md:w-auto px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg disabled:bg-gray-400"
+                      >
+                        {docsState.loading ? 'Loading...' : 'Load'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {docsState.error && (
+                    <div className="text-red-600 text-sm mb-4">{docsState.error}</div>
+                  )}
+
+                  {!docsProjectId ? (
+                    <div className="text-gray-600">Select a project to view financials.</div>
+                  ) : docsState.loading ? (
+                    <div className="text-gray-600">Loading...</div>
+                  ) : !docsState.data ? (
+                    <div className="text-gray-600">No data.</div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Monthly collapsible groups */}
+                      {(() => {
+                        const list = Array.isArray(docsState.data.monthly_financials) ? docsState.data.monthly_financials : [];
+                        if (list.length === 0) return null;
+                        // Group by provided month label, fallback to date YYYY-MM
+                        const groups = new Map();
+                        list.forEach((r) => {
+                          const raw = r.month || r.date || '';
+                          let key = raw;
+                          if (!key) {
+                            key = '';
+                          }
+                          if (!groups.has(key)) groups.set(key, []);
+                          groups.get(key).push(r);
+                        });
+                        // Render each group as collapsible
+                        return (
+                          <div className="space-y-3">
+                            {[...groups.entries()].map(([label, items], gi) => {
+                              const totals = items.reduce((acc, it) => {
+                                acc.income += Number(it.total_income || it.income || 0);
+                                acc.expense += Number(it.total_expense || it.expense || 0);
+                                return acc;
+                              }, { income: 0, expense: 0 });
+                              return (
+                                <details key={gi} open className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                  <summary className="w-full cursor-pointer list-none flex items-center justify-between px-4 py-2 bg-gray-50 hover:bg-gray-100">
+                                    <span className="font-medium text-gray-800">{label || 'Unknown'}</span>
+                                    <span className="text-xs text-gray-600">
+                                      <span className="mr-3 text-green-700 inline-flex items-center">
+                                        <AedIcon className="w-3 h-3 mr-1" />
+                                        Income: <strong className="ml-1">{totals.income.toLocaleString()}</strong>
+                                      </span>
+                                      <span className="text-red-700 inline-flex items-center">
+                                        <AedIcon className="w-3 h-3 mr-1" />
+                                        Expense: <strong className="ml-1">{totals.expense.toLocaleString()}</strong>
+                                      </span>
+                                    </span>
+                                  </summary>
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full text-sm table-fixed">
+                                      <thead className="bg-gray-50">
+                                        <tr>
+                                          <th className="px-3 py-2 text-left text-gray-600 w-4/12">Date</th>
+                                          <th className="px-3 py-2 text-right text-gray-600 w-4/12">Income</th>
+                                          <th className="px-3 py-2 text-right text-gray-600 w-4/12">Expense</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-gray-200 bg-white">
+                                        {items.map((r, i) => (
+                                          <tr key={i}>
+                                            <td className="px-3 py-2 text-gray-900 whitespace-nowrap">{(r.date || r.month || '').toString().slice(0,10) || label}</td>
+                                            <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">
+                                              <span className="inline-flex items-center justify-end">
+                                                <AedIcon className="w-3 h-3 mr-1" />
+                                                {Number(r.total_income || r.income || 0).toLocaleString()}
+                                              </span>
+                                            </td>
+                                            <td className="px-3 py-2 text-right text-red-700 whitespace-nowrap">
+                                              <span className="inline-flex items-center justify-end">
+                                                <AedIcon className="w-3 h-3 mr-1" />
+                                                {Number(r.total_expense || r.expense || 0).toLocaleString()}
+                                              </span>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </details>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
 
                       {docsState.data.yearly_financials && (
                         <div>
@@ -5394,14 +5726,12 @@ const InvestorDashboard = () => {
                   <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="bg-green-50 p-4 rounded-lg border border-green-200">
                       <div className="text-green-800 font-semibold">
-                        Available Balance
+                        Available Profit
                       </div>
                       <div className="text-2xl font-bold text-green-600">
                         <span className="inline-flex items-center">
                           <AedIcon />{" "}
-                          {investments
-                            .reduce((sum, inv) => sum + (inv.netProfit || 0), 0)
-                            .toLocaleString()}
+                          {totalProfitLoading ? 'Loading…' : totalProfit.toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -6079,6 +6409,12 @@ const InvestorDashboard = () => {
                       </span>
                     </h3>
 
+                    {investor.kycStatus === 'Returned' && (
+                      <div className="p-3 rounded-lg mb-4 bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Your KYC was returned by the admin. Please re-upload your Passport document and submit again.
+                      </div>
+                    )}
+
                     {otpModal.show && (
                       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                         <div className="bg-white rounded-xl p-6 w-full max-w-sm">
@@ -6155,8 +6491,13 @@ const InvestorDashboard = () => {
                       </div>
                     )}
 
-                    {submittedKyc ? (
+                    {(submittedKyc && investor.kycStatus !== 'Returned') ? (
                       <div>
+                        {(investor.kycStatus === 'Returned') && (
+                          <div className="p-3 rounded-lg mb-4 bg-amber-50 text-amber-700 border border-amber-200">
+                            Your KYC was returned by the admin. Please re-upload your Passport document and submit again.
+                          </div>
+                        )}
                         {kycStatus.message && (
                           <div
                             className={`p-3 rounded-lg mb-4 ${
@@ -6853,6 +7194,7 @@ const InvestorDashboard = () => {
                                 placeholder="Account Holder Name"
                                 required
                                 value={kycData.bankAccountName}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6871,6 +7213,7 @@ const InvestorDashboard = () => {
                                 placeholder="123456789"
                                 required
                                 value={kycData.bankAccountNumber}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6889,6 +7232,7 @@ const InvestorDashboard = () => {
                                 placeholder="e.g., Emirates NBD"
                                 required
                                 value={kycData.bankName}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6907,6 +7251,7 @@ const InvestorDashboard = () => {
                                 placeholder="EBILAEAD"
                                 required
                                 value={kycData.swiftCode}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6924,6 +7269,7 @@ const InvestorDashboard = () => {
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="AE07 0331 2345 6789 0123 456"
                                 value={kycData.ibanNumber}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6941,6 +7287,7 @@ const InvestorDashboard = () => {
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="SBIN0000123"
                                 value={kycData.ifscCode}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -6973,6 +7320,7 @@ const InvestorDashboard = () => {
                                   placeholder="Full Name of Nominee"
                                   required
                                   value={kycData.nomineeName}
+                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -6991,6 +7339,7 @@ const InvestorDashboard = () => {
                                   placeholder="DD/MM/YYYY"
                                   required
                                   value={kycData.nomineeDob}
+                                  disabled={isKycReturned}
                                   onChange={(e) => {
                                     const v = e.target.value || "";
                                     const [y = "", m = "", d = ""] =
@@ -7017,6 +7366,7 @@ const InvestorDashboard = () => {
                                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                   placeholder="+971 50 123 4567"
                                   value={kycData.nomineeMobile}
+                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7034,6 +7384,7 @@ const InvestorDashboard = () => {
                                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                   placeholder="nominee@example.com"
                                   value={kycData.nomineeEmail}
+                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7052,6 +7403,7 @@ const InvestorDashboard = () => {
                                 placeholder="Full address of nominee"
                                 rows="3"
                                 value={kycData.nomineeAddress}
+                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7071,6 +7423,7 @@ const InvestorDashboard = () => {
                                   placeholder="ID Card Number"
                                   required
                                   value={kycData.nomineeIdNumber}
+                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7087,7 +7440,8 @@ const InvestorDashboard = () => {
                                   type="file"
                                   accept=".pdf,.jpg,.jpeg,.webp"
                                   className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
-                                  required
+                                  required={!isKycReturned}
+                                  disabled={isKycReturned}
                                   onChange={(e) => {
                                     const f =
                                       e.target.files && e.target.files[0]

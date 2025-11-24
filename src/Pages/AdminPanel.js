@@ -359,6 +359,7 @@ const AdminPanel = () => {
     const mapStatus = (s) => {
       const v = (s || "").toString().toLowerCase();
       if (v === "verified" || v === "approved") return "approved";
+      if (v === "returned") return "returned";
       if (v === "submitted" || v === "pending" || v === "under review")
         return "pending";
       if (v === "rejected") return "rejected";
@@ -970,6 +971,7 @@ const AdminPanel = () => {
                 <option value="status-pending">Pending first</option>
                 <option value="status-approved">Approved first</option>
                 <option value="status-rejected">Rejected first</option>
+                <option value="status-returned">Returned first</option>
               </select>
               <button
                 onClick={tab === "kyc" ? loadKyc : loadAml}
@@ -1058,6 +1060,8 @@ const AdminPanel = () => {
                                   ? "bg-green-100 text-green-800"
                                   : status === "rejected"
                                   ? "bg-red-100 text-red-800"
+                                  : status === "returned"
+                                  ? "bg-indigo-100 text-indigo-800"
                                   : "bg-yellow-100 text-yellow-800"
                               }`}
                             >
@@ -1065,6 +1069,8 @@ const AdminPanel = () => {
                                 ? "approved"
                                 : status === "rejected"
                                 ? "rejected"
+                                : status === "returned"
+                                ? "returned"
                                 : "pending"}
                             </span>
                           </td>
@@ -1105,6 +1111,20 @@ const AdminPanel = () => {
                               >
                                 Reject
                               </button>
+                              <button
+                                onClick={() => openConfirm(email, "returned")}
+                                disabled={
+                                  !!actionLoading[email] ||
+                                  status === "returned"
+                                }
+                                className={`${
+                                  status === "returned"
+                                    ? "bg-indigo-600 text-white cursor-not-allowed"
+                                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white"
+                                } px-3 py-1 rounded-lg transition-colors`}
+                              >
+                                Return
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1137,7 +1157,9 @@ const AdminPanel = () => {
                     className={
                       confirmModal.target === "approved"
                         ? "text-green-700 font-semibold"
-                        : "text-red-700 font-semibold"
+                        : confirmModal.target === "rejected"
+                        ? "text-red-700 font-semibold"
+                        : "text-indigo-700 font-semibold"
                     }
                   >
                     {confirmModal.target}
@@ -1157,7 +1179,9 @@ const AdminPanel = () => {
                     className={`px-4 py-2 rounded-lg text-sm text-white ${
                       confirmModal.target === "approved"
                         ? "bg-green-600 hover:bg-green-700"
-                        : "bg-red-600 hover:bg-red-700"
+                        : confirmModal.target === "rejected"
+                        ? "bg-red-600 hover:bg-red-700"
+                        : "bg-indigo-600 hover:bg-indigo-700"
                     } disabled:opacity-70`}
                   >
                     {confirmModal.loading ? "Updating..." : "Confirm"}
@@ -1280,6 +1304,8 @@ const AdminPanel = () => {
                               ? "bg-green-100 text-green-800"
                               : st === "rejected"
                               ? "bg-red-100 text-red-800"
+                              : st === "returned"
+                              ? "bg-indigo-100 text-indigo-800"
                               : "bg-yellow-100 text-yellow-800";
                           return (
                             <span
@@ -1289,6 +1315,8 @@ const AdminPanel = () => {
                                 ? "approved"
                                 : st === "rejected"
                                 ? "rejected"
+                                : st === "returned"
+                                ? "returned"
                                 : "pending"}
                             </span>
                           );
@@ -1548,6 +1576,12 @@ const AdminPanel = () => {
                       >
                         Reject
                       </button>
+                      <button
+                    onClick={() => updateStatus(kycDetails?.kyc?.email || kycDetails?.email || "", "returned")}
+                    className="px-3 py-2 rounded-lg text-sm bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white"
+                  >
+                    Return
+                  </button>
                     </div>
                   </div>
                 ) : (
