@@ -23,6 +23,7 @@ import {
   Users,
   BarChart3,
   Key,
+  ChevronRight,
   Image as ImageIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -4962,9 +4963,12 @@ const InvestorDashboard = () => {
                                 return acc;
                               }, { income: 0, expense: 0 });
                               return (
-                                <details key={gi} open className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                <details key={gi} open className="group border border-gray-200 rounded-lg overflow-hidden bg-white">
                                   <summary className="w-full cursor-pointer list-none flex items-center justify-between px-4 py-2 bg-gray-50 hover:bg-gray-100">
-                                    <span className="font-medium text-gray-800">{label || 'Unknown'}</span>
+                                    <span className="flex items-center gap-2 font-medium text-gray-800">
+                                      <ChevronRight size={16} className="text-gray-500 transition-transform group-open:rotate-90" />
+                                      {label || 'Unknown'}
+                                    </span>
                                     <span className="text-xs text-gray-600">
                                       <span className="mr-3 text-green-700 inline-flex items-center">
                                         <AedIcon className="w-3 h-3 mr-1" />
@@ -4976,7 +4980,7 @@ const InvestorDashboard = () => {
                                       </span>
                                     </span>
                                   </summary>
-                                  <div className="overflow-x-auto">
+                                  <div className="overflow-x-auto bg-gradient-to-br from-yellow-50 to-amber-50">
                                     <table className="w-full text-sm table-fixed">
                                       <thead className="bg-gray-50">
                                         <tr>
@@ -6402,6 +6406,8 @@ const InvestorDashboard = () => {
                             ? "text-green-600"
                             : investor.kycStatus === "Under Review"
                             ? "text-yellow-600"
+                            : investor.kycStatus === "Returned"
+                            ? "text-indigo-700"
                             : "text-red-600"
                         }
                       >
@@ -6494,7 +6500,7 @@ const InvestorDashboard = () => {
                     {(submittedKyc && investor.kycStatus !== 'Returned') ? (
                       <div>
                         {(investor.kycStatus === 'Returned') && (
-                          <div className="p-3 rounded-lg mb-4 bg-amber-50 text-amber-700 border border-amber-200">
+                          <div className="p-3 rounded-lg mb-4 bg-indigo-50 text-indigo-700 border border-indigo-200">
                             Your KYC was returned by the admin. Please re-upload your Passport document and submit again.
                           </div>
                         )}
