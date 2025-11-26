@@ -4795,6 +4795,7 @@ const InvestorDashboard = () => {
                             if (fileUrl && /\.pdf($|\?)/i.test(fileUrl)) {
                               fileType = "pdf";
                             }
+                            const fileName = fileUrl ? decodeURIComponent((fileUrl.split("/").pop() || "").split("?")[0]) : "";
                             return (
                               <button
                                 key={it.k}
@@ -4820,7 +4821,12 @@ const InvestorDashboard = () => {
                                   ) : (
                                     <ImageIcon className="text-blue-500" size={18} />
                                   )}
-                                  <span className="text-sm text-gray-800 font-medium">{it.label}</span>
+                                  <span className="text-sm text-gray-800 font-medium">
+                                    {it.label}
+                                    {fileUrl ? (
+                                      <span className="block text-xs text-gray-500 truncate max-w-[180px]">{fileName}</span>
+                                    ) : null}
+                                  </span>
                                 </span>
                                 {fileUrl ? (
                                   <span className="inline-flex items-center text-xs font-semibold text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-1 rounded-md">
@@ -9723,17 +9729,42 @@ const InvestorDashboard = () => {
                         </a>
                       </div>
                     ) : (
-                      <iframe
-                        src={pdfPreview.url || undefined}
-                        className="w-full h-full border-0"
-                        title="PDF Document Viewer"
-                        onError={() =>
-                          setPdfPreview((p) => ({
-                            ...p,
-                            error: "Render error",
-                          }))
-                        }
-                      />
+                      <>
+                        <object
+                          data={pdfPreview.url || undefined}
+                          type="application/pdf"
+                          className="w-full h-full"
+                        >
+                          <iframe
+                            title="PDF Document Viewer"
+                            src={pdfPreview.url || undefined}
+                            className="w-full h-full border-0"
+                            onError={() =>
+                              setPdfPreview((p) => ({
+                                ...p,
+                                error: "Render error",
+                              }))
+                            }
+                          />
+                        </object>
+                        <div className="flex items-center justify-end gap-3 p-3 bg-gray-50 border-t">
+                          <a
+                            href={bankStatementModal.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                          >
+                            Open in New Tab
+                          </a>
+                          <a
+                            href={bankStatementModal.fileUrl}
+                            download
+                            className="px-3 py-2 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
