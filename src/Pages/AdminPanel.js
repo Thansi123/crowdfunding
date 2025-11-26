@@ -43,12 +43,7 @@ const AdminPanel = () => {
   // Projects Management State
   const [adminProjectsData, setAdminProjectsData] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
-  const [selectedProjectForLimit, setSelectedProjectForLimit] = useState(null);
-  const [showLimitModal, setShowLimitModal] = useState(false);
-  const [limitFormData, setLimitFormData] = useState({
-    min_amount: "",
-    max_amount: "",
-  });
+
   const [showProjectDetailsModal, setShowProjectDetailsModal] = useState(false);
   const [selectedProjectDetails, setSelectedProjectDetails] = useState(null);
   const [loadingProjectDetails, setLoadingProjectDetails] = useState(false);
@@ -1725,51 +1720,6 @@ const AdminPanel = () => {
     }
   };
 
-  const handleSetLimit = useCallback((project) => {
-    setSelectedProjectForLimit(project);
-    setShowLimitModal(true);
-  }, []);
-
-  const handleLimitSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      const result = await AuthApiService.setInvestmentLimit({
-        project_id: selectedProjectForLimit.project_id,
-        min_amount: parseFloat(limitFormData.min_amount),
-        max_amount: parseFloat(limitFormData.max_amount),
-      });
-
-      if (result.status) {
-        alert("Investment limit set successfully!");
-        setShowLimitModal(false);
-        setLimitFormData({ min_amount: "", max_amount: "" });
-        setSelectedProjectForLimit(null);
-      } else {
-        alert(result.message || "Failed to set investment limit");
-      }
-    } catch (error) {
-      console.error("Failed to set investment limit:", error);
-      alert(
-        error.message || "Failed to set investment limit. Please try again."
-      );
-    }
-  };
-
-  const handleMinAmountChange = useCallback((e) => {
-    const value = e.target.value;
-    if (value === "" || /^\d*\.?\d*$/.test(value)) {
-      setLimitFormData((prev) => ({ ...prev, min_amount: value }));
-    }
-  }, []);
-
-  const handleMaxAmountChange = useCallback((e) => {
-    const value = e.target.value;
-    if (value === "" || /^\d*\.?\d*$/.test(value)) {
-      setLimitFormData((prev) => ({ ...prev, max_amount: value }));
-    }
-  }, []);
-
   const handleViewProject = async (projectId) => {
     setLoadingProjectDetails(true);
     setShowProjectDetailsModal(true);
@@ -2024,12 +1974,7 @@ const AdminPanel = () => {
                 <FiFilter className="mr-2" />
                 Filter Users
               </h3>
-              <div className="flex gap-3">
-                <button className="border border-gray-300 hover:border-gray-400 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex items-center text-sm md:text-base">
-                  <FiDownload className="mr-2" />
-                  Export
-                </button>
-              </div>
+        
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2244,23 +2189,23 @@ const AdminPanel = () => {
                       </div>
                     </div>
 
-                  <div className="flex gap-2 pt-3 border-t border-gray-100">
-                    <button className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
-                      View
-                    </button>
-                    <button className="flex-1 text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
-                      Delete
-                    </button>
+                    <div className="flex gap-2 pt-3 border-t border-gray-100">
+                      <button className="flex-1 text-yellow-600 hover:text-yellow-900 bg-yellow-50 hover:bg-yellow-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                        View
+                      </button>
+                      <button className="flex-1 text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
   const DocumentsManagement = () => {
     const [agreements, setAgreements] = useState({
       project_id: "",
@@ -2275,16 +2220,24 @@ const AdminPanel = () => {
       moa: null,
       trade_license: null,
     });
-    const [submitting, setSubmitting] = useState({ agreements: false, legal: false });
+    const [submitting, setSubmitting] = useState({
+      agreements: false,
+      legal: false,
+    });
     const [projectInvestors, setProjectInvestors] = useState([]);
     const [fileErrors, setFileErrors] = useState({});
     const [fileKeys, setFileKeys] = useState({});
 
     const formatBytes = (bytes) => {
       if (!bytes && bytes !== 0) return "";
-      const units = ["B", "KB", "MB", "GB"]; let i = 0; let n = bytes;
-      while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
-      return `${n.toFixed( n < 10 ? 1 : 0)} ${units[i]}`;
+      const units = ["B", "KB", "MB", "GB"];
+      let i = 0;
+      let n = bytes;
+      while (n >= 1024 && i < units.length - 1) {
+        n /= 1024;
+        i++;
+      }
+      return `${n.toFixed(n < 10 ? 1 : 0)} ${units[i]}`;
     };
 
     const clearFile = (setter, field) => {
@@ -2297,9 +2250,14 @@ const AdminPanel = () => {
       const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
       const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
       if (f && f.size > MAX_BYTES) {
-        setFileErrors((prev) => ({ ...prev, [field]: "File too large. Maximum allowed size is 15 MB." }));
+        setFileErrors((prev) => ({
+          ...prev,
+          [field]: "File too large. Maximum allowed size is 15 MB.",
+        }));
         // reset chosen file
-        try { e.target.value = ""; } catch {}
+        try {
+          e.target.value = "";
+        } catch {}
         setter((p) => ({ ...p, [field]: null }));
         return;
       }
@@ -2346,14 +2304,34 @@ const AdminPanel = () => {
         const payload = new FormData();
         payload.append("project_id", agreements.project_id);
         payload.append("email", agreements.email);
-        if (agreements.court_agreement_founder) payload.append("court_agreement_founder", agreements.court_agreement_founder);
-        if (agreements.court_agreement_investor) payload.append("court_agreement_investor", agreements.court_agreement_investor);
-        if (agreements.founder_agreement) payload.append("founder_agreement", agreements.founder_agreement);
-        if (agreements.investment_agreement) payload.append("investment_agreement", agreements.investment_agreement);
+        if (agreements.court_agreement_founder)
+          payload.append(
+            "court_agreement_founder",
+            agreements.court_agreement_founder
+          );
+        if (agreements.court_agreement_investor)
+          payload.append(
+            "court_agreement_investor",
+            agreements.court_agreement_investor
+          );
+        if (agreements.founder_agreement)
+          payload.append("founder_agreement", agreements.founder_agreement);
+        if (agreements.investment_agreement)
+          payload.append(
+            "investment_agreement",
+            agreements.investment_agreement
+          );
         const res = await AuthApiService.adminUploadAgreements(payload);
         if (res?.status === false) throw new Error(res.message || "Failed");
         alert(res?.message || "Agreements uploaded successfully");
-        setAgreements({ project_id: agreements.project_id, email: "", court_agreement_founder: null, court_agreement_investor: null, founder_agreement: null, investment_agreement: null });
+        setAgreements({
+          project_id: agreements.project_id,
+          email: "",
+          court_agreement_founder: null,
+          court_agreement_investor: null,
+          founder_agreement: null,
+          investment_agreement: null,
+        });
       } catch (e) {
         alert(e.message || "Upload failed");
       } finally {
@@ -2368,11 +2346,16 @@ const AdminPanel = () => {
         const payload = new FormData();
         payload.append("project_id", legal.project_id);
         if (legal.moa) payload.append("moa", legal.moa);
-        if (legal.trade_license) payload.append("trade_license", legal.trade_license);
+        if (legal.trade_license)
+          payload.append("trade_license", legal.trade_license);
         const res = await AuthApiService.adminUploadLegalDocuments(payload);
         if (res?.status === false) throw new Error(res.message || "Failed");
         alert(res?.message || "Legal documents uploaded successfully");
-        setLegal({ project_id: legal.project_id, moa: null, trade_license: null });
+        setLegal({
+          project_id: legal.project_id,
+          moa: null,
+          trade_license: null,
+        });
       } catch (e) {
         alert(e.message || "Upload failed");
       } finally {
@@ -2392,16 +2375,31 @@ const AdminPanel = () => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Project</label>
-              <select value={agreements.project_id} onChange={(e) => setAgreements((p) => ({ ...p, project_id: e.target.value }))} className="w-full p-3 border border-gray-300 rounded-lg">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Project
+              </label>
+              <select
+                value={agreements.project_id}
+                onChange={(e) =>
+                  setAgreements((p) => ({ ...p, project_id: e.target.value }))
+                }
+                className="w-full p-3 border border-gray-300 rounded-lg"
+              >
                 <option value="">Select project</option>
                 {projectOptions.map((p) => (
-                  <option key={p.project_id || p.id} value={p.project_id || p.id}>{p.title || p.project_title || p.name || p.project_id}</option>
+                  <option
+                    key={p.project_id || p.id}
+                    value={p.project_id || p.id}
+                  >
+                    {p.title || p.project_title || p.name || p.project_id}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Investor Email <span className="text-red-600">*</span></label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Investor Email <span className="text-red-600">*</span>
+              </label>
               <select
                 value={agreements.email}
                 onChange={(e) =>
@@ -2411,7 +2409,9 @@ const AdminPanel = () => {
                 disabled={!agreements.project_id}
               >
                 <option value="" disabled>
-                  {agreements.project_id ? 'Select investor email' : 'Select a project first'}
+                  {agreements.project_id
+                    ? "Select investor email"
+                    : "Select a project first"}
                 </option>
                 {projectInvestors.map((inv) => (
                   <option key={inv.email} value={inv.email}>
@@ -2421,97 +2421,173 @@ const AdminPanel = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Court Agreement (Founder)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> Court Agreement
+                (Founder)
+              </label>
               <input
                 key={fileKeys.court_agreement_founder || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setAgreements, 'court_agreement_founder')}
+                onChange={onSelectFile(
+                  setAgreements,
+                  "court_agreement_founder"
+                )}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.court_agreement_founder ? (
-                <p className="text-xs text-red-600 mt-1">{fileErrors.court_agreement_founder}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  {fileErrors.court_agreement_founder}
+                </p>
               ) : null}
               {agreements.court_agreement_founder && (
                 <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
                   <span className="text-gray-700 truncate">
-                    {agreements.court_agreement_founder.name} • {formatBytes(agreements.court_agreement_founder.size)}
+                    {agreements.court_agreement_founder.name} •{" "}
+                    {formatBytes(agreements.court_agreement_founder.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setAgreements,'court_agreement_founder')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      clearFile(setAgreements, "court_agreement_founder")
+                    }
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Court Agreement (Investor)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> Court Agreement
+                (Investor)
+              </label>
               <input
                 key={fileKeys.court_agreement_investor || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setAgreements, 'court_agreement_investor')}
+                onChange={onSelectFile(
+                  setAgreements,
+                  "court_agreement_investor"
+                )}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.court_agreement_investor ? (
-                <p className="text-xs text-red-600 mt-1">{fileErrors.court_agreement_investor}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  {fileErrors.court_agreement_investor}
+                </p>
               ) : null}
               {agreements.court_agreement_investor && (
                 <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
                   <span className="text-gray-700 truncate">
-                    {agreements.court_agreement_investor.name} • {formatBytes(agreements.court_agreement_investor.size)}
+                    {agreements.court_agreement_investor.name} •{" "}
+                    {formatBytes(agreements.court_agreement_investor.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setAgreements,'court_agreement_investor')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      clearFile(setAgreements, "court_agreement_investor")
+                    }
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Founder Agreement</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> Founder Agreement
+              </label>
               <input
                 key={fileKeys.founder_agreement || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setAgreements, 'founder_agreement')}
+                onChange={onSelectFile(setAgreements, "founder_agreement")}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.founder_agreement ? (
-                <p className="text-xs text-red-600 mt-1">{fileErrors.founder_agreement}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  {fileErrors.founder_agreement}
+                </p>
               ) : null}
               {agreements.founder_agreement && (
                 <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
                   <span className="text-gray-700 truncate">
-                    {agreements.founder_agreement.name} • {formatBytes(agreements.founder_agreement.size)}
+                    {agreements.founder_agreement.name} •{" "}
+                    {formatBytes(agreements.founder_agreement.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setAgreements,'founder_agreement')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      clearFile(setAgreements, "founder_agreement")
+                    }
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Investment Agreement</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> Investment Agreement
+              </label>
               <input
                 key={fileKeys.investment_agreement || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setAgreements, 'investment_agreement')}
+                onChange={onSelectFile(setAgreements, "investment_agreement")}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.investment_agreement ? (
-                <p className="text-xs text-red-600 mt-1">{fileErrors.investment_agreement}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  {fileErrors.investment_agreement}
+                </p>
               ) : null}
               {agreements.investment_agreement && (
                 <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
                   <span className="text-gray-700 truncate">
-                    {agreements.investment_agreement.name} • {formatBytes(agreements.investment_agreement.size)}
+                    {agreements.investment_agreement.name} •{" "}
+                    {formatBytes(agreements.investment_agreement.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setAgreements,'investment_agreement')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      clearFile(setAgreements, "investment_agreement")
+                    }
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
           </div>
           <div className="mt-6">
-            <button onClick={submitAgreements} disabled={submitting.agreements || !agreements.project_id || !agreements.email} className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg">
-              {submitting.agreements ? 'Uploading...' : 'Upload Agreements'}
+            <button
+              onClick={submitAgreements}
+              disabled={
+                submitting.agreements ||
+                !agreements.project_id ||
+                !agreements.email
+              }
+              className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg"
+            >
+              {submitting.agreements ? "Uploading..." : "Upload Agreements"}
             </button>
           </div>
         </div>
@@ -2519,26 +2595,42 @@ const AdminPanel = () => {
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-              <FiFileText className="mr-3 text-yellow-600" /> Upload Legal Documents
+              <FiFileText className="mr-3 text-yellow-600" /> Upload Legal
+              Documents
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Project</label>
-              <select value={legal.project_id} onChange={(e) => setLegal((p) => ({ ...p, project_id: e.target.value }))} className="w-full p-3 border border-gray-300 rounded-lg">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Project
+              </label>
+              <select
+                value={legal.project_id}
+                onChange={(e) =>
+                  setLegal((p) => ({ ...p, project_id: e.target.value }))
+                }
+                className="w-full p-3 border border-gray-300 rounded-lg"
+              >
                 <option value="">Select project</option>
                 {projectOptions.map((p) => (
-                  <option key={p.project_id || p.id} value={p.project_id || p.id}>{p.title || p.project_title || p.name || p.project_id}</option>
+                  <option
+                    key={p.project_id || p.id}
+                    value={p.project_id || p.id}
+                  >
+                    {p.title || p.project_title || p.name || p.project_id}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> MOA</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> MOA
+              </label>
               <input
                 key={fileKeys.moa || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setLegal, 'moa')}
+                onChange={onSelectFile(setLegal, "moa")}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.moa ? (
@@ -2549,37 +2641,62 @@ const AdminPanel = () => {
                   <span className="text-gray-700 truncate">
                     {legal.moa.name} • {formatBytes(legal.moa.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setLegal,'moa')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() => clearFile(setLegal, "moa")}
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2"><FiFileText className="text-gray-500" /> Trade License</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <FiFileText className="text-gray-500" /> Trade License
+              </label>
               <input
                 key={fileKeys.trade_license || 0}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={onSelectFile(setLegal, 'trade_license')}
+                onChange={onSelectFile(setLegal, "trade_license")}
                 className="w-full p-3 border border-yellow-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 file:mr-3 file:rounded-md file:border-0 file:bg-yellow-600 file:text-white file:px-4 file:py-2 hover:file:bg-yellow-700"
               />
               {fileErrors.trade_license ? (
-                <p className="text-xs text-red-600 mt-1">{fileErrors.trade_license}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  {fileErrors.trade_license}
+                </p>
               ) : null}
               {legal.trade_license && (
                 <div className="mt-2 flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md p-2">
                   <span className="text-gray-700 truncate">
-                    {legal.trade_license.name} • {formatBytes(legal.trade_license.size)}
+                    {legal.trade_license.name} •{" "}
+                    {formatBytes(legal.trade_license.size)}
                   </span>
-                  <button type="button" onClick={() => clearFile(setLegal,'trade_license')} className="text-red-600 hover:underline">Clear</button>
+                  <button
+                    type="button"
+                    onClick={() => clearFile(setLegal, "trade_license")}
+                    className="text-red-600 hover:underline"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              <p className="text-[11px] text-gray-500 mt-1">Accepted: PDF/JPG/PNG • Max 15 MB</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Accepted: PDF/JPG/PNG • Max 15 MB
+              </p>
             </div>
           </div>
           <div className="mt-6">
-            <button onClick={submitLegal} disabled={submitting.legal || !legal.project_id} className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg">
-              {submitting.legal ? 'Uploading...' : 'Upload Legal Documents'}
+            <button
+              onClick={submitLegal}
+              disabled={submitting.legal || !legal.project_id}
+              className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg"
+            >
+              {submitting.legal ? "Uploading..." : "Upload Legal Documents"}
             </button>
           </div>
         </div>
@@ -2587,15 +2704,37 @@ const AdminPanel = () => {
     );
   };
 
-  // Projects Management Component
+  // ✅ COMPLETE FIX - ProjectsManagement Component with Internal State Management
+
   const ProjectsManagement = () => {
     const [investmentLimits, setInvestmentLimits] = React.useState({});
     const [loadingLimits, setLoadingLimits] = React.useState({});
+    const [initialLoadDone, setInitialLoadDone] = React.useState(false);
+    const [selectedProjectForLimit, setSelectedProjectForLimit] =
+      React.useState(null);
+    const [showLimitModal, setShowLimitModal] = React.useState(false);
+    const [limitFormData, setLimitFormData] = React.useState({
+      min_amount: "",
+      max_amount: "",
+    });
 
-    // Fetch investment limits for all projects
+    const handleMinAmountChange = React.useCallback((e) => {
+      const value = e.target.value;
+      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+        setLimitFormData((prev) => ({ ...prev, min_amount: value }));
+      }
+    }, []);
+
+    const handleMaxAmountChange = React.useCallback((e) => {
+      const value = e.target.value;
+      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+        setLimitFormData((prev) => ({ ...prev, max_amount: value }));
+      }
+    }, []);
+
     React.useEffect(() => {
       const fetchInvestmentLimits = async () => {
-        if (adminProjectsData.length === 0) return;
+        if (adminProjectsData.length === 0 || initialLoadDone) return;
 
         const limits = {};
         const loading = {};
@@ -2609,15 +2748,21 @@ const AdminPanel = () => {
               project.project_id
             );
 
-            if (limitData && limitData.status) {
+            if (limitData && limitData.limits_set === true) {
               limits[project.project_id] = {
                 min_amount: limitData.min_amount || 0,
                 max_amount: limitData.max_amount || 0,
+                limits_set: true,
+                message: limitData.message || "",
               };
             } else {
               limits[project.project_id] = {
-                min_amount: 0,
-                max_amount: 0,
+                min_amount: null,
+                max_amount: null,
+                limits_set: false,
+                message:
+                  limitData?.message ||
+                  "Investment limit not set for this project",
               };
             }
           } catch (error) {
@@ -2626,8 +2771,10 @@ const AdminPanel = () => {
               error
             );
             limits[project.project_id] = {
-              min_amount: 0,
-              max_amount: 0,
+              min_amount: null,
+              max_amount: null,
+              limits_set: false,
+              message: "Failed to load limit",
             };
           } finally {
             loading[project.project_id] = false;
@@ -2636,73 +2783,82 @@ const AdminPanel = () => {
 
         setInvestmentLimits(limits);
         setLoadingLimits(loading);
+        setInitialLoadDone(true);
       };
 
       fetchInvestmentLimits();
-    }, [adminProjectsData]);
+    }, []);
 
-    const handleUpdateLimit = async (project) => {
-      setSelectedProjectForLimit(project);
+    const handleUpdateLimit = React.useCallback(
+      (project) => {
+        setSelectedProjectForLimit(project);
 
-      // Pre-fill form with existing limits
-      const existingLimits = investmentLimits[project.project_id];
-      if (existingLimits) {
-        setLimitFormData({
-          min_amount: existingLimits.min_amount.toString(),
-          max_amount: existingLimits.max_amount.toString(),
-        });
-      } else {
-        setLimitFormData({ min_amount: "", max_amount: "" });
-      }
-
-      setShowLimitModal(true);
-    };
-
-    const handleLimitSubmit = async (e) => {
-      e.preventDefault();
-
-      try {
-        const result = await AuthApiService.updateInvestmentLimit({
-          project_id: selectedProjectForLimit.project_id,
-          min_amount: parseFloat(limitFormData.min_amount),
-          max_amount: parseFloat(limitFormData.max_amount),
-        });
-
-        if (result.status) {
-          alert("Investment limit updated successfully!");
-
-          // Update local state
-          setInvestmentLimits((prev) => ({
-            ...prev,
-            [selectedProjectForLimit.project_id]: {
-              min_amount: parseFloat(limitFormData.min_amount),
-              max_amount: parseFloat(limitFormData.max_amount),
-            },
-          }));
-
-          setShowLimitModal(false);
-          setLimitFormData({ min_amount: "", max_amount: "" });
-          setSelectedProjectForLimit(null);
+        const existingLimits = investmentLimits[project.project_id];
+        if (existingLimits && existingLimits.limits_set) {
+          setLimitFormData({
+            min_amount: existingLimits.min_amount?.toString() || "",
+            max_amount: existingLimits.max_amount?.toString() || "",
+          });
         } else {
-          alert(result.message || "Failed to update investment limit");
+          setLimitFormData({ min_amount: "", max_amount: "" });
         }
-      } catch (error) {
-        console.error("Failed to update investment limit:", error);
-        alert(
-          error.message ||
-            "Failed to update investment limit. Please try again."
-        );
-      }
-    };
 
-    const formatAmount = (amount) => {
+        setShowLimitModal(true);
+      },
+      [investmentLimits]
+    );
+
+    const handleLimitSubmit = React.useCallback(
+      async (e) => {
+        e.preventDefault();
+
+        if (!selectedProjectForLimit) return;
+
+        try {
+          const result = await AuthApiService.updateInvestmentLimit({
+            project_id: selectedProjectForLimit.project_id,
+            min_amount: parseFloat(limitFormData.min_amount),
+            max_amount: parseFloat(limitFormData.max_amount),
+          });
+
+          if (result.status) {
+            alert("Investment limit updated successfully!");
+
+            setInvestmentLimits((prev) => ({
+              ...prev,
+              [selectedProjectForLimit.project_id]: {
+                min_amount: parseFloat(limitFormData.min_amount),
+                max_amount: parseFloat(limitFormData.max_amount),
+                limits_set: true,
+                message: result.message || "",
+              },
+            }));
+
+            setShowLimitModal(false);
+            setLimitFormData({ min_amount: "", max_amount: "" });
+            setSelectedProjectForLimit(null);
+          } else {
+            alert(result.message || "Failed to update investment limit");
+          }
+        } catch (error) {
+          console.error("Failed to update investment limit:", error);
+          alert(
+            error.message ||
+              "Failed to update investment limit. Please try again."
+          );
+        }
+      },
+      [selectedProjectForLimit, limitFormData]
+    );
+
+    const formatAmount = React.useCallback((amount) => {
       if (!amount) return "N/A";
       const numAmount =
         typeof amount === "string"
           ? parseFloat(amount.replace(/,/g, ""))
           : amount;
       return isNaN(numAmount) ? amount : numAmount.toLocaleString();
-    };
+    }, []);
 
     return (
       <div className="space-y-6">
@@ -2728,7 +2884,7 @@ const AdminPanel = () => {
             </div>
           ) : (
             <>
-              {/* Projects Table - Desktop */}
+              {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto mb-8">
                 <table className="w-full table-auto">
                   <thead className="bg-gray-50">
@@ -2757,8 +2913,8 @@ const AdminPanel = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {adminProjectsData.map((project, index) => (
-                      <tr key={index} className="hover:bg-gray-50">
+                    {adminProjectsData.map((project) => (
+                      <tr key={project.project_id} className="hover:bg-gray-50">
                         <td className="px-4 py-4 text-sm text-gray-900">
                           <div className="font-medium">
                             {project.title || "Untitled"}
@@ -2774,33 +2930,42 @@ const AdminPanel = () => {
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
                           <span className="inline-flex items-center gap-1">
-                            <AedIcon />{" "}
-                            {formatAmount(project.fund_raising_amount)}
+                            AED {formatAmount(project.fund_raising_amount)}
                           </span>
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
                           {loadingLimits[project.project_id] ? (
                             <span className="text-gray-400">Loading...</span>
-                          ) : (
+                          ) : investmentLimits[project.project_id]
+                              ?.limits_set ? (
                             <span className="inline-flex items-center gap-1 font-medium text-green-700">
-                              <AedIcon className="size-3" />
+                              AED{" "}
                               {formatAmount(
                                 investmentLimits[project.project_id]
                                   ?.min_amount || 0
                               )}
+                            </span>
+                          ) : (
+                            <span className="text-gray-500 text-xs italic">
+                              Not Set
                             </span>
                           )}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
                           {loadingLimits[project.project_id] ? (
                             <span className="text-gray-400">Loading...</span>
-                          ) : (
+                          ) : investmentLimits[project.project_id]
+                              ?.limits_set ? (
                             <span className="inline-flex items-center gap-1 font-medium text-red-700">
-                              <AedIcon className="size-3" />
+                              AED{" "}
                               {formatAmount(
                                 investmentLimits[project.project_id]
                                   ?.max_amount || 0
                               )}
+                            </span>
+                          ) : (
+                            <span className="text-gray-500 text-xs italic">
+                              Not Set
                             </span>
                           )}
                         </td>
@@ -2821,8 +2986,11 @@ const AdminPanel = () => {
                               onClick={() => handleUpdateLimit(project)}
                               className="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition-colors flex items-center gap-1"
                             >
-                              <AedIcon />
-                              Update Limit
+                              <FiDollarSign size={14} />
+                              {investmentLimits[project.project_id]?.limits_set
+                                ? "Update"
+                                : "Set"}{" "}
+                              Limit
                             </button>
                           </div>
                         </td>
@@ -2832,11 +3000,11 @@ const AdminPanel = () => {
                 </table>
               </div>
 
-              {/* Projects Cards - Mobile */}
+              {/* Mobile Cards */}
               <div className="md:hidden space-y-4 mb-8">
-                {adminProjectsData.map((project, index) => (
+                {adminProjectsData.map((project) => (
                   <div
-                    key={index}
+                    key={project.project_id}
                     className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
                   >
                     <div className="flex justify-between items-start mb-3">
@@ -2857,21 +3025,24 @@ const AdminPanel = () => {
                       <div className="flex justify-between">
                         <span className="text-gray-600">Fund Raising:</span>
                         <span className="font-medium flex items-center gap-1">
-                          <AedIcon />{" "}
-                          {formatAmount(project.fund_raising_amount)}
+                          AED {formatAmount(project.fund_raising_amount)}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Min Investment:</span>
                         {loadingLimits[project.project_id] ? (
                           <span className="text-gray-400">Loading...</span>
-                        ) : (
+                        ) : investmentLimits[project.project_id]?.limits_set ? (
                           <span className="font-medium flex items-center gap-1 text-green-700">
-                            <AedIcon className="size-3" />
+                            AED{" "}
                             {formatAmount(
                               investmentLimits[project.project_id]
                                 ?.min_amount || 0
                             )}
+                          </span>
+                        ) : (
+                          <span className="text-gray-500 text-xs italic">
+                            Not Set
                           </span>
                         )}
                       </div>
@@ -2879,13 +3050,17 @@ const AdminPanel = () => {
                         <span className="text-gray-600">Max Investment:</span>
                         {loadingLimits[project.project_id] ? (
                           <span className="text-gray-400">Loading...</span>
-                        ) : (
+                        ) : investmentLimits[project.project_id]?.limits_set ? (
                           <span className="font-medium flex items-center gap-1 text-red-700">
-                            <AedIcon className="size-3" />
+                            AED{" "}
                             {formatAmount(
                               investmentLimits[project.project_id]
                                 ?.max_amount || 0
                             )}
+                          </span>
+                        ) : (
+                          <span className="text-gray-500 text-xs italic">
+                            Not Set
                           </span>
                         )}
                       </div>
@@ -2909,7 +3084,10 @@ const AdminPanel = () => {
                         className="flex-1 text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1 text-sm font-medium"
                       >
                         <FiDollarSign size={14} />
-                        Update Limit
+                        {investmentLimits[project.project_id]?.limits_set
+                          ? "Update"
+                          : "Set"}{" "}
+                        Limit
                       </button>
                     </div>
                   </div>
@@ -2919,19 +3097,48 @@ const AdminPanel = () => {
           )}
         </div>
 
-        {/* Investment Limit Update Modal */}
-        {showLimitModal && (
+        {/* ✅ MODAL - Using memoized callbacks */}
+        {showLimitModal && selectedProjectForLimit && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl p-6 max-w-md w-full">
               <h3 className="text-xl font-bold text-gray-800 mb-4">
-                Update Investment Limits
+                {investmentLimits[selectedProjectForLimit.project_id]
+                  ?.limits_set
+                  ? "Update Investment Limits"
+                  : "Set Investment Limits"}
               </h3>
               <p className="text-sm text-gray-600 mb-4">
                 Project:{" "}
                 <span className="font-semibold">
-                  {selectedProjectForLimit?.title}
+                  {selectedProjectForLimit.title}
                 </span>
               </p>
+
+              {investmentLimits[selectedProjectForLimit.project_id]
+                ?.limits_set && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                  <p className="text-xs text-blue-800 font-medium mb-2">
+                    Current Limits:
+                  </p>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-blue-700">
+                      Min: AED{" "}
+                      {formatAmount(
+                        investmentLimits[selectedProjectForLimit.project_id]
+                          ?.min_amount
+                      )}
+                    </span>
+                    <span className="text-blue-700">
+                      Max: AED{" "}
+                      {formatAmount(
+                        investmentLimits[selectedProjectForLimit.project_id]
+                          ?.max_amount
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <form onSubmit={handleLimitSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -2944,6 +3151,7 @@ const AdminPanel = () => {
                     onChange={handleMinAmountChange}
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
                     placeholder="Enter minimum amount"
+                    autoComplete="off"
                   />
                 </div>
                 <div>
@@ -2957,6 +3165,7 @@ const AdminPanel = () => {
                     onChange={handleMaxAmountChange}
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
                     placeholder="Enter maximum amount"
+                    autoComplete="off"
                   />
                 </div>
                 <div className="flex gap-3 pt-4">
@@ -2982,243 +3191,9 @@ const AdminPanel = () => {
             </div>
           </div>
         )}
-
-        {/* Project Details Modal (keep existing modal) */}
-        {showProjectDetailsModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-            <div className="bg-white rounded-xl p-6 max-w-4xl w-full my-8 max-h-[90vh] overflow-y-auto">
-              {loadingProjectDetails ? (
-                <div className="text-center py-12">
-                  <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                  <p className="text-gray-600">Loading project details...</p>
-                </div>
-              ) : selectedProjectDetails ? (
-                <>
-                  <div className="flex justify-between items-start mb-6">
-                    <h3 className="text-2xl font-bold text-gray-800">
-                      {selectedProjectDetails.title}
-                    </h3>
-                    <button
-                      onClick={() => {
-                        setShowProjectDetailsModal(false);
-                        setSelectedProjectDetails(null);
-                      }}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      <FiX size={24} />
-                    </button>
-                  </div>
-
-                  <div className="space-y-6">
-                    {/* Basic Info */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Subtitle:
-                        </label>
-                        <p className="text-gray-800">
-                          {selectedProjectDetails.subtitle || "N/A"}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Category:
-                        </label>
-                        <p className="text-gray-800">
-                          {selectedProjectDetails.category || "N/A"}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Stage:
-                        </label>
-                        <span className="inline-flex px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                          {selectedProjectDetails.stage_of_project || "N/A"}
-                        </span>
-                      </div>
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Fund Raising Amount:
-                        </label>
-                        <p className="text-gray-800 flex items-center gap-1">
-                          <AedIcon />{" "}
-                          {formatAmount(
-                            selectedProjectDetails.fund_raising_amount
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Location:
-                        </label>
-                        <p className="text-gray-800">
-                          {selectedProjectDetails.location || "N/A"}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-semibold text-gray-600">
-                          Profit Sharing:
-                        </label>
-                        <p className="text-gray-800">
-                          {selectedProjectDetails.profit_sharing || "N/A"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Description */}
-                    <div>
-                      <label className="text-sm font-semibold text-gray-600">
-                        Description:
-                      </label>
-                      <p className="text-gray-800 mt-2">
-                        {selectedProjectDetails.description || "N/A"}
-                      </p>
-                    </div>
-
-                    {/* Founder Info */}
-                    {selectedProjectDetails.founder && (
-                      <div className="bg-gray-50 rounded-lg p-4">
-                        <h4 className="font-semibold text-gray-800 mb-3">
-                          Founder Information
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-sm text-gray-600">
-                              Name:
-                            </label>
-                            <p className="text-gray-800 font-medium">
-                              {selectedProjectDetails.founder.full_name}
-                            </p>
-                          </div>
-                          <div>
-                            <label className="text-sm text-gray-600">
-                              Email:
-                            </label>
-                            <p className="text-gray-800">
-                              {selectedProjectDetails.founder.email}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Investors */}
-                    {selectedProjectDetails.investors &&
-                      selectedProjectDetails.investors.length > 0 && (
-                        <div className="bg-gray-50 rounded-lg p-4">
-                          <h4 className="font-semibold text-gray-800 mb-3">
-                            Investors ({selectedProjectDetails.investors.length}
-                            )
-                          </h4>
-                          <div className="space-y-3">
-                            {selectedProjectDetails.investors.map(
-                              (investor, idx) => (
-                                <div
-                                  key={idx}
-                                  className="bg-white p-3 rounded-lg border border-gray-200"
-                                >
-                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                                    <div>
-                                      <label className="text-gray-600">
-                                        Name:
-                                      </label>
-                                      <p className="font-medium">
-                                        {investor.full_name}
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <label className="text-gray-600">
-                                        Invested:
-                                      </label>
-                                      <p className="font-medium flex items-center gap-1">
-                                        <AedIcon />{" "}
-                                        {formatAmount(investor.amount_invested)}
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <label className="text-gray-600">
-                                        Share:
-                                      </label>
-                                      <p className="font-medium">
-                                        {investor.share_percentage}%
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                    {/* Social Links */}
-                    {(selectedProjectDetails.facebook_profile ||
-                      selectedProjectDetails.instagram_profile ||
-                      selectedProjectDetails.linkedin_profile) && (
-                      <div>
-                        <h4 className="font-semibold text-gray-800 mb-2">
-                          Social Links:
-                        </h4>
-                        <div className="flex gap-3 flex-wrap">
-                          {selectedProjectDetails.facebook_profile && (
-                            <a
-                              href={selectedProjectDetails.facebook_profile}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                            >
-                              Facebook
-                            </a>
-                          )}
-                          {selectedProjectDetails.instagram_profile && (
-                            <a
-                              href={selectedProjectDetails.instagram_profile}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                            >
-                              Instagram
-                            </a>
-                          )}
-                          {selectedProjectDetails.linkedin_profile && (
-                            <a
-                              href={selectedProjectDetails.linkedin_profile}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-white rounded-md py-1 px-2 hover:underline text-sm bg-yellow-500"
-                            >
-                              LinkedIn
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-gray-200">
-                    <button
-                      onClick={() => {
-                        setShowProjectDetailsModal(false);
-                        setSelectedProjectDetails(null);
-                      }}
-                      className="w-full md:w-auto px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg transition-colors"
-                    >
-                      Close
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center py-12">
-                  <p className="text-gray-600">No project details available</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     );
   };
-
   const GalleryManagement = () => {
     const [uploading, setUploading] = useState(false);
     const [galleryData, setGalleryData] = useState({
@@ -3951,11 +3926,18 @@ const AdminPanel = () => {
           {activeSection === "gallery" && <GalleryManagement />}
           {activeSection === "documents" && <DocumentsManagement />}
           {activeSection === "chats" && <AdminChatDashboard />}
-          {activeSection==="profile" && <ProfileManagment/>}
+          {activeSection === "profile" && <ProfileManagment />}
           {/* ✅ ADD THIS LINE */}
-          {!["dashboard", "users", "projects", "gallery","documents","kyc-aml","profile", "chats"].includes(
-            activeSection
-          ) && <DefaultSection />}
+          {![
+            "dashboard",
+            "users",
+            "projects",
+            "gallery",
+            "documents",
+            "kyc-aml",
+            "profile",
+            "chats",
+          ].includes(activeSection) && <DefaultSection />}
         </main>
       </div>
     </div>

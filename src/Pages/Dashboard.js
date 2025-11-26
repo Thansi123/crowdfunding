@@ -480,10 +480,16 @@ const InvestorDashboard = () => {
         }
         if (!res.ok) {
           // Retry swapping folder name agreements <-> ageements in case of backend typo/path change
-          const swapped = fileUrl.includes('/uploads/admin/agreements/')
-            ? fileUrl.replace('/uploads/admin/agreements/', '/uploads/admin/ageements/')
-            : fileUrl.includes('/uploads/admin/ageements/')
-            ? fileUrl.replace('/uploads/admin/ageements/', '/uploads/admin/agreements/')
+          const swapped = fileUrl.includes("/uploads/admin/agreements/")
+            ? fileUrl.replace(
+                "/uploads/admin/agreements/",
+                "/uploads/admin/ageements/"
+              )
+            : fileUrl.includes("/uploads/admin/ageements/")
+            ? fileUrl.replace(
+                "/uploads/admin/ageements/",
+                "/uploads/admin/agreements/"
+              )
             : null;
           if (swapped) {
             try {
@@ -558,7 +564,11 @@ const InvestorDashboard = () => {
     lastUpdated: null,
   });
 
-  const [docsState, setDocsState] = useState({ loading: false, data: null, error: "" });
+  const [docsState, setDocsState] = useState({
+    loading: false,
+    data: null,
+    error: "",
+  });
   const [docsProjectId, setDocsProjectId] = useState("");
 
   // Add this with your other state variables
@@ -804,13 +814,14 @@ const InvestorDashboard = () => {
 
       if (statusStr) {
         const display =
-          statusStr === 'verified' || statusStr === 'approved'
-            ? 'Verified'
-            : statusStr === 'rejected'
-              ? 'Rejected'
-              : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
-                ? 'Under Review'
-                : 'Not Submitted';
+          statusStr === "verified" || statusStr === "approved"
+            ? "Verified"
+            : statusStr === "rejected"
+            ? "Rejected"
+            : (statusStr === "submitted" || statusStr === "pending") &&
+              hasServerSubmitted
+            ? "Under Review"
+            : "Not Submitted";
         setInvestor((prev) => ({ ...prev, kycStatus: display }));
       }
     } catch (e) {
@@ -994,55 +1005,60 @@ const InvestorDashboard = () => {
             project.project_id
           );
 
-          if (limitData && limitData.status) {
-            limits[project.project_id] = {
-              min_amount: parseFloat(limitData.min_amount) || 100,
-              max_amount: parseFloat(limitData.max_amount) || 1000000,
-            };
-          } else {
-            limits[project.project_id] = {
-              min_amount: 100,
-              max_amount: 1000000,
-            };
-          }
+          // Store the limit data (including limits_set flag)
+          limits[project.project_id] = {
+            limits_set: limitData.limits_set,
+            min_amount: limitData.min_amount,
+            max_amount: limitData.max_amount,
+            message: limitData.message,
+          };
 
-          // Fetch available limit for this investor
-          availLoading[project.project_id] = true;
-          setLoadingAvailableLimits({ ...availLoading });
+          // Fetch available limit only if limits are set
+          if (limitData.limits_set) {
+            availLoading[project.project_id] = true;
+            setLoadingAvailableLimits({ ...availLoading });
 
-          try {
-            const availLimitData =
-              await AuthApiService.getAvailableInvestmentLimit(
-                investor.email,
-                project.project_id
+            try {
+              const availLimitData =
+                await AuthApiService.getAvailableInvestmentLimit(
+                  investor.email,
+                  project.project_id
+                );
+
+              if (
+                availLimitData &&
+                availLimitData.available_limit !== undefined
+              ) {
+                availLimits[project.project_id] = {
+                  available_limit:
+                    parseFloat(availLimitData.available_limit) || 0,
+                  total_limit: parseFloat(availLimitData.total_limit) || 0,
+                  total_amount_invested:
+                    parseFloat(availLimitData.total_amount_invested) || 0,
+                };
+              } else {
+                // Default if no existing investment
+                availLimits[project.project_id] = {
+                  available_limit: limitData.max_amount,
+                  total_limit: limitData.max_amount,
+                  total_amount_invested: 0,
+                };
+              }
+            } catch (availError) {
+              console.warn(
+                `Available limit not found for ${project.project_id}, using defaults`
               );
-
-            if (
-              availLimitData &&
-              availLimitData.available_limit !== undefined
-            ) {
               availLimits[project.project_id] = {
-                available_limit:
-                  parseFloat(availLimitData.available_limit) || 0,
-                total_limit: parseFloat(availLimitData.total_limit) || 0,
-                total_amount_invested:
-                  parseFloat(availLimitData.total_amount_invested) || 0,
-              };
-            } else {
-              // Default if no existing investment
-              availLimits[project.project_id] = {
-                available_limit: limits[project.project_id].max_amount,
-                total_limit: limits[project.project_id].max_amount,
+                available_limit: limitData.max_amount,
+                total_limit: limitData.max_amount,
                 total_amount_invested: 0,
               };
             }
-          } catch (availError) {
-            console.warn(
-              `Available limit not found for ${project.project_id}, using defaults`
-            );
+          } else {
+            // If limits not set, set available limits to null
             availLimits[project.project_id] = {
-              available_limit: limits[project.project_id].max_amount,
-              total_limit: limits[project.project_id].max_amount,
+              available_limit: null,
+              total_limit: null,
               total_amount_invested: 0,
             };
           }
@@ -1052,12 +1068,14 @@ const InvestorDashboard = () => {
             error
           );
           limits[project.project_id] = {
-            min_amount: 100,
-            max_amount: 1000000,
+            limits_set: false,
+            min_amount: null,
+            max_amount: null,
+            message: "Investment limit not set for this project",
           };
           availLimits[project.project_id] = {
-            available_limit: 1000000,
-            total_limit: 1000000,
+            available_limit: null,
+            total_limit: null,
             total_amount_invested: 0,
           };
         } finally {
@@ -1104,15 +1122,27 @@ const InvestorDashboard = () => {
             if (parsed && parsed.email) emailParam = parsed.email;
           } catch {}
         }
-        const resp = await AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId);
+        const resp = await AuthApiService.getInvestorDocumentsAndFinancials(
+          emailParam,
+          docsProjectId
+        );
         const data = resp || {};
         if (emailParam && data.email && data.email !== emailParam) {
-          setDocsState({ loading: false, data: null, error: "Document scope mismatch from server. Please retry or contact support." });
+          setDocsState({
+            loading: false,
+            data: null,
+            error:
+              "Document scope mismatch from server. Please retry or contact support.",
+          });
         } else {
           setDocsState({ loading: false, data, error: "" });
         }
       } catch (e) {
-        setDocsState({ loading: false, data: null, error: e.message || "Failed to load documents" });
+        setDocsState({
+          loading: false,
+          data: null,
+          error: e.message || "Failed to load documents",
+        });
       }
     })();
   }, [activeTab, docsProjectId]);
@@ -2545,8 +2575,6 @@ const InvestorDashboard = () => {
         kycData.nomineeIdDoc,
       ];
 
-
-
       if (requiredFields.some((field) => !field)) {
         throw new Error(
           "Please fill all required fields and upload all required documents."
@@ -3043,7 +3071,10 @@ const InvestorDashboard = () => {
                 <div className="flex items-center gap-3">
                   <X className="text-red-600 flex-shrink-0" size={20} />
                   <p className="text-red-800 font-medium">
-                    Your invested amount will be refunded to the same card/payment method you used within 5 to 7 working days. If you don't receive it within that time, please contact support.
+                    Your invested amount will be refunded to the same
+                    card/payment method you used within 5 to 7 working days. If
+                    you don't receive it within that time, please contact
+                    support.
                   </p>
                 </div>
                 <div className="sm:ml-auto flex gap-2">
@@ -3054,10 +3085,12 @@ const InvestorDashboard = () => {
                     Contact Support
                   </Link>
                   <button
-                    onClick={() => setActiveTab(kycRaw === 'rejected' ? 'kyc' : 'aml')}
+                    onClick={() =>
+                      setActiveTab(kycRaw === "rejected" ? "kyc" : "aml")
+                    }
                     className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-semibold transition-colors"
                   >
-                    Review {kycRaw === 'rejected' ? 'KYC' : 'AML'}
+                    Review {kycRaw === "rejected" ? "KYC" : "AML"}
                   </button>
                 </div>
               </div>
@@ -4495,21 +4528,30 @@ const InvestorDashboard = () => {
             {activeTab === "documents" && (
               <div className="space-y-6 animate-fade-in">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-1 text-gray-800">Documents & Financials</h2>
+                  <h2 className="text-2xl font-bold mb-1 text-gray-800">
+                    Documents & Financials
+                  </h2>
                   <p className="text-sm text-gray-600 mb-4">
-                    Project: <span className="font-semibold">
+                    Project:{" "}
+                    <span className="font-semibold">
                       {(() => {
                         if (!docsProjectId) return "Select a project";
                         const byApi = docsState.data?.project_name;
                         if (byApi) return byApi;
-                        const proj = dashboardData.data?.projects?.find(p => p.project_id === docsProjectId);
-                        return proj?.title || proj?.project_name || docsProjectId;
+                        const proj = dashboardData.data?.projects?.find(
+                          (p) => p.project_id === docsProjectId
+                        );
+                        return (
+                          proj?.title || proj?.project_name || docsProjectId
+                        );
                       })()}
                     </span>
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                     <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Select Project</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Select Project
+                      </label>
                       <select
                         value={docsProjectId}
                         onChange={(e) => setDocsProjectId(e.target.value)}
@@ -4517,7 +4559,9 @@ const InvestorDashboard = () => {
                       >
                         <option value="">Choose a project...</option>
                         {investmentsData.data?.investments?.map((inv) => {
-                          const proj = dashboardData.data?.projects?.find(p => p.project_id === inv.project_id);
+                          const proj = dashboardData.data?.projects?.find(
+                            (p) => p.project_id === inv.project_id
+                          );
                           const label =
                             proj?.title ||
                             proj?.project_name ||
@@ -4525,7 +4569,9 @@ const InvestorDashboard = () => {
                             inv.project_title ||
                             inv.project_id;
                           return (
-                            <option key={inv.project_id} value={inv.project_id}>{label}</option>
+                            <option key={inv.project_id} value={inv.project_id}>
+                              {label}
+                            </option>
                           );
                         })}
                       </select>
@@ -4539,28 +4585,52 @@ const InvestorDashboard = () => {
                           if (userData) {
                             try {
                               const parsed = JSON.parse(userData);
-                              if (parsed && parsed.email) emailParam = parsed.email;
+                              if (parsed && parsed.email)
+                                emailParam = parsed.email;
                             } catch {}
                           }
-                          setDocsState(s => ({...s, loading: true, error: ""}));
-                          AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId)
-                            .then((resp) => setDocsState({loading:false, data: resp || {}, error: ""}))
-                            .catch((e) => setDocsState({loading:false, data:null, error: e.message || "Failed to load"}));
+                          setDocsState((s) => ({
+                            ...s,
+                            loading: true,
+                            error: "",
+                          }));
+                          AuthApiService.getInvestorDocumentsAndFinancials(
+                            emailParam,
+                            docsProjectId
+                          )
+                            .then((resp) =>
+                              setDocsState({
+                                loading: false,
+                                data: resp || {},
+                                error: "",
+                              })
+                            )
+                            .catch((e) =>
+                              setDocsState({
+                                loading: false,
+                                data: null,
+                                error: e.message || "Failed to load",
+                              })
+                            );
                         }}
                         disabled={!docsProjectId || docsState.loading}
                         className="w-full md:w-auto px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg disabled:bg-gray-400"
                       >
-                        {docsState.loading ? 'Loading...' : 'Load'}
+                        {docsState.loading ? "Loading..." : "Load"}
                       </button>
                     </div>
                   </div>
 
                   {docsState.error && (
-                    <div className="text-red-600 text-sm mb-4">{docsState.error}</div>
+                    <div className="text-red-600 text-sm mb-4">
+                      {docsState.error}
+                    </div>
                   )}
 
                   {!docsProjectId ? (
-                    <div className="text-gray-600">Select a project to view documents and financials.</div>
+                    <div className="text-gray-600">
+                      Select a project to view documents and financials.
+                    </div>
                   ) : docsState.loading ? (
                     <div className="text-gray-600">Loading...</div>
                   ) : !docsState.data ? (
@@ -4568,34 +4638,56 @@ const InvestorDashboard = () => {
                   ) : (
                     <div className="space-y-6">
                       <div>
-                        <h3 className="text-lg font-semibold text-gray-800 mb-3">Documents</h3>
+                        <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                          Documents
+                        </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {[
-                            { k: "court_agreement_founder", label: "Court Agreement (Founder)" },
-                            { k: "court_agreement_investor", label: "Court Agreement (Investor)" },
-                            { k: "founder_agreement", label: "Founder Agreement" },
-                            { k: "investment_agreement", label: "Investment Agreement" },
+                            {
+                              k: "court_agreement_founder",
+                              label: "Court Agreement (Founder)",
+                            },
+                            {
+                              k: "court_agreement_investor",
+                              label: "Court Agreement (Investor)",
+                            },
+                            {
+                              k: "founder_agreement",
+                              label: "Founder Agreement",
+                            },
+                            {
+                              k: "investment_agreement",
+                              label: "Investment Agreement",
+                            },
                             { k: "moa", label: "MOA" },
                             { k: "trade_license", label: "Trade License" },
                           ].map((it) => {
                             const raw = docsState.data[it.k];
                             let fileUrl = null;
                             if (raw) {
-                              if (/^https?:\/\//i.test(raw) || raw.includes('/')) {
+                              if (
+                                /^https?:\/\//i.test(raw) ||
+                                raw.includes("/")
+                              ) {
                                 fileUrl = getFileUrl(raw);
                               } else {
                                 // Always use the authenticated viewer's email for path
-                                let viewerEmail = '';
+                                let viewerEmail = "";
                                 try {
-                                  const ud = sessionStorage.getItem('user');
+                                  const ud = sessionStorage.getItem("user");
                                   if (ud) {
                                     const parsed = JSON.parse(ud);
-                                    if (parsed?.email) viewerEmail = parsed.email;
+                                    if (parsed?.email)
+                                      viewerEmail = parsed.email;
                                   }
                                 } catch {}
-                                const pid = docsState.data?.project_id || docsProjectId || '';
+                                const pid =
+                                  docsState.data?.project_id ||
+                                  docsProjectId ||
+                                  "";
                                 const encoded = encodeURIComponent(raw);
-                                const encEmail = encodeURIComponent(viewerEmail);
+                                const encEmail =
+                                  encodeURIComponent(viewerEmail);
                                 const encPid = encodeURIComponent(pid);
                                 // Build new storage path under uploads/admin/agreements
                                 fileUrl = `${AuthApiService.baseURL}/uploads/admin/agreements/${encEmail}/${encPid}/${encoded}`;
@@ -4626,18 +4718,28 @@ const InvestorDashboard = () => {
                               >
                                 <span className="flex items-center gap-3">
                                   {fileType === "pdf" ? (
-                                    <FileText className="text-red-500" size={18} />
+                                    <FileText
+                                      className="text-red-500"
+                                      size={18}
+                                    />
                                   ) : (
-                                    <ImageIcon className="text-blue-500" size={18} />
+                                    <ImageIcon
+                                      className="text-blue-500"
+                                      size={18}
+                                    />
                                   )}
-                                  <span className="text-sm text-gray-800 font-medium">{it.label}</span>
+                                  <span className="text-sm text-gray-800 font-medium">
+                                    {it.label}
+                                  </span>
                                 </span>
                                 {fileUrl ? (
                                   <span className="inline-flex items-center text-xs font-semibold text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-1 rounded-md">
                                     View
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-gray-400">Not available</span>
+                                  <span className="text-xs text-gray-400">
+                                    Not available
+                                  </span>
                                 )}
                               </button>
                             );
@@ -4645,58 +4747,87 @@ const InvestorDashboard = () => {
                         </div>
                       </div>
 
-                      {Array.isArray(docsState.data.monthly_financials) && docsState.data.monthly_financials.length > 0 && (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-800 mb-2">Monthly Financials</h3>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                              <thead className="bg-gray-50">
-                                <tr>
-                                  <th className="px-3 py-2 text-left text-gray-600">Month</th>
-                                  <th className="px-3 py-2 text-right text-gray-600">Income</th>
-                                  <th className="px-3 py-2 text-right text-gray-600">Expense</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-200 bg-white">
-                                {docsState.data.monthly_financials.map((r, i) => (
-                                  <tr key={i}>
-                                    <td className="px-3 py-2 text-gray-900">{r.month || r.date || ''}</td>
-                                    <td className="px-3 py-2 text-right text-green-700">
-                                      <span className="inline-flex items-center justify-end">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        {Number(r.total_income || r.income || 0).toLocaleString()}
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-right text-red-700">
-                                      <span className="inline-flex items-center justify-end">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        {Number(r.total_expense || r.expense || 0).toLocaleString()}
-                                      </span>
-                                    </td>
+                      {Array.isArray(docsState.data.monthly_financials) &&
+                        docsState.data.monthly_financials.length > 0 && (
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                              Monthly Financials
+                            </h3>
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-sm">
+                                <thead className="bg-gray-50">
+                                  <tr>
+                                    <th className="px-3 py-2 text-left text-gray-600">
+                                      Month
+                                    </th>
+                                    <th className="px-3 py-2 text-right text-gray-600">
+                                      Income
+                                    </th>
+                                    <th className="px-3 py-2 text-right text-gray-600">
+                                      Expense
+                                    </th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 bg-white">
+                                  {docsState.data.monthly_financials.map(
+                                    (r, i) => (
+                                      <tr key={i}>
+                                        <td className="px-3 py-2 text-gray-900">
+                                          {r.month || r.date || ""}
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-green-700">
+                                          <span className="inline-flex items-center justify-end">
+                                            <AedIcon className="w-3 h-3 mr-1" />
+                                            {Number(
+                                              r.total_income || r.income || 0
+                                            ).toLocaleString()}
+                                          </span>
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-red-700">
+                                          <span className="inline-flex items-center justify-end">
+                                            <AedIcon className="w-3 h-3 mr-1" />
+                                            {Number(
+                                              r.total_expense || r.expense || 0
+                                            ).toLocaleString()}
+                                          </span>
+                                        </td>
+                                      </tr>
+                                    )
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
 
                       {docsState.data.yearly_financials && (
                         <div>
-                          <h3 className="text-lg font-semibold text-gray-800 mb-2">Yearly Financials</h3>
+                          <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                            Yearly Financials
+                          </h3>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-2 flex items-center justify-between">
-                              <span className="text-sm text-gray-700">Total Income</span>
+                              <span className="text-sm text-gray-700">
+                                Total Income
+                              </span>
                               <span className="text-green-700 font-semibold inline-flex items-center">
                                 <AedIcon className="w-3 h-3 mr-1" />
-                                {Number(docsState.data.yearly_financials.total_income || 0).toLocaleString()}
+                                {Number(
+                                  docsState.data.yearly_financials
+                                    .total_income || 0
+                                ).toLocaleString()}
                               </span>
                             </div>
                             <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center justify-between">
-                              <span className="text-sm text-gray-700">Total Expenses</span>
+                              <span className="text-sm text-gray-700">
+                                Total Expenses
+                              </span>
                               <span className="text-red-700 font-semibold inline-flex items-center">
                                 <AedIcon className="w-3 h-3 mr-1" />
-                                {Number(docsState.data.yearly_financials.total_expense || 0).toLocaleString()}
+                                {Number(
+                                  docsState.data.yearly_financials
+                                    .total_expense || 0
+                                ).toLocaleString()}
                               </span>
                             </div>
                           </div>
@@ -5509,8 +5640,12 @@ const InvestorDashboard = () => {
                                   String(a).localeCompare(String(b))
                                 )
                                 .map((pid) => {
-                                  const proj = dashboardData.data?.projects?.find((p) => p.project_id === pid);
-                                  const label = proj?.title || proj?.project_name || pid;
+                                  const proj =
+                                    dashboardData.data?.projects?.find(
+                                      (p) => p.project_id === pid
+                                    );
+                                  const label =
+                                    proj?.title || proj?.project_name || pid;
                                   return (
                                     <option key={pid} value={pid}>
                                       {label}
@@ -5838,10 +5973,12 @@ const InvestorDashboard = () => {
                                   String(a).localeCompare(String(b))
                                 )
                                 .map((pid) => {
-                                  const proj = dashboardData.data?.projects?.find(
-                                    (p) => p.project_id === pid
-                                  );
-                                  const label = proj?.title || proj?.project_name || pid;
+                                  const proj =
+                                    dashboardData.data?.projects?.find(
+                                      (p) => p.project_id === pid
+                                    );
+                                  const label =
+                                    proj?.title || proj?.project_name || pid;
                                   return (
                                     <option key={pid} value={pid}>
                                       {label}
@@ -6839,8 +6976,13 @@ const InvestorDashboard = () => {
                             Bank Account Details
                           </h4>
                           <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
-                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
-                            <p className="text-green-800 text-sm font-medium">Your profits will come in this bank.</p>
+                            <CheckCircle
+                              className="text-green-600 flex-shrink-0"
+                              size={18}
+                            />
+                            <p className="text-green-800 text-sm font-medium">
+                              Your profits will come in this bank.
+                            </p>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -6958,8 +7100,14 @@ const InvestorDashboard = () => {
                             Nominee Details
                           </h4>
                           <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
-                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
-                            <p className="text-green-800 text-sm font-medium">If anything happens to you , the money goes to your nominee(the person you choose).</p>
+                            <CheckCircle
+                              className="text-green-600 flex-shrink-0"
+                              size={18}
+                            />
+                            <p className="text-green-800 text-sm font-medium">
+                              If anything happens to you , the money goes to
+                              your nominee(the person you choose).
+                            </p>
                           </div>
                           <div className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -7545,14 +7693,23 @@ const InvestorDashboard = () => {
                             )}
                           </div>
 
-                          {(() => { 
-                            const raw = (amlServerStatus || '').toString().toLowerCase();
-                            const isPending = raw === 'pending' || raw === 'submitted' || raw === 'under review';
+                          {(() => {
+                            const raw = (amlServerStatus || "")
+                              .toString()
+                              .toLowerCase();
+                            const isPending =
+                              raw === "pending" ||
+                              raw === "submitted" ||
+                              raw === "under review";
                             return isPending ? (
                               <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
-                                <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
+                                <CheckCircle
+                                  className="text-green-600 flex-shrink-0"
+                                  size={24}
+                                />
                                 <p className="text-green-800 font-medium">
-                                  Your AML verification has been submitted successfully and is under review.
+                                  Your AML verification has been submitted
+                                  successfully and is under review.
                                 </p>
                               </div>
                             ) : null;
@@ -7928,16 +8085,16 @@ const InvestorDashboard = () => {
             )}
 
             {/* EternalShares Messages Section */}
-          {activeTab === "eternal-messages" && (
-  <div className="space-y-6 animate-fade-in">
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <InvestorToPlatformChat 
-        currentUserEmail={investor.email}
-        currentUserName={investor.name}
-      />
-    </div>
-  </div>
-)}
+            {activeTab === "eternal-messages" && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <InvestorToPlatformChat
+                    currentUserEmail={investor.email}
+                    currentUserName={investor.name}
+                  />
+                </div>
+              </div>
+            )}
 
             {activeTab === "investments" && (
               <div className="space-y-6 animate-fade-in">
@@ -8096,6 +8253,23 @@ const InvestorDashboard = () => {
                                   Loading investment limits...
                                 </div>
                               </div>
+                            ) : !limits.limits_set ? (
+                              <div className="p-4 bg-blue-50 border-b border-blue-200">
+                                <div className="text-sm font-semibold text-blue-800 mb-2 flex items-center gap-2">
+                                  <Key size={16} />
+                                  Investment Limits
+                                </div>
+                                <div className="bg-white rounded-lg p-3 border border-blue-200 text-center">
+                                  <p className="text-sm text-blue-700 font-medium">
+                                    {limits.message ||
+                                      "Investment limits not set for this project yet"}
+                                  </p>
+                                  <p className="text-xs text-blue-600 mt-2">
+                                    Please contact admin to set investment
+                                    limits
+                                  </p>
+                                </div>
+                              </div>
                             ) : (
                               <div className="p-4 bg-yellow-50 border-b border-yellow-200">
                                 <div className="text-sm font-semibold text-yellow-800 mb-2 flex items-center gap-2">
@@ -8109,7 +8283,7 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-sm font-bold text-green-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-3 h-3" />
-                                      {limits.min_amount.toLocaleString()}
+                                      {limits.min_amount?.toLocaleString() || 0}
                                     </div>
                                   </div>
                                   <div className="bg-white rounded-lg p-2 text-center border border-yellow-200">
@@ -8118,7 +8292,7 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-sm font-bold text-red-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-3 h-3" />
-                                      {limits.max_amount.toLocaleString()}
+                                      {limits.max_amount?.toLocaleString() || 0}
                                     </div>
                                   </div>
                                 </div>
@@ -8132,7 +8306,8 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-lg font-bold text-blue-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-4 h-4" />
-                                      {availLimit.available_limit.toLocaleString()}
+                                      {availLimit.available_limit?.toLocaleString() ||
+                                        0}
                                     </div>
                                   </div>
                                   {availLimit.total_amount_invested > 0 && (
@@ -8147,7 +8322,6 @@ const InvestorDashboard = () => {
                                 </div>
                               </div>
                             )}
-
                             {/* Existing Investment (if any) */}
                             {existingInvestment && (
                               <div className="p-4 bg-blue-50 border-b border-blue-200">
@@ -8264,6 +8438,16 @@ const InvestorDashboard = () => {
                                       [project.project_id]: null,
                                     }));
 
+                                    // Check if limits are set
+                                    if (!limits.limits_set) {
+                                      setInvestmentErrors((prev) => ({
+                                        ...prev,
+                                        [project.project_id]:
+                                          "Investment limits not set for this project. Please contact admin.",
+                                      }));
+                                      return;
+                                    }
+
                                     // KYC gating
                                     if (
                                       investor.kycStatus !== "Verified" &&
@@ -8294,7 +8478,7 @@ const InvestorDashboard = () => {
                                       return;
                                     }
 
-                                    // Validate against investment limits (project-level)
+                                    // Validate against investment limits
                                     if (numericAmount < limits.min_amount) {
                                       setInvestmentErrors((prev) => ({
                                         ...prev,
@@ -8313,8 +8497,9 @@ const InvestorDashboard = () => {
                                       return;
                                     }
 
-                                    // NEW: Validate against available limit (investor-specific)
+                                    // Validate against available limit
                                     if (
+                                      availLimit.available_limit !== null &&
                                       numericAmount > availLimit.available_limit
                                     ) {
                                       setInvestmentErrors((prev) => ({
@@ -8338,38 +8523,52 @@ const InvestorDashboard = () => {
                                         : "initial",
                                     });
                                   }}
-                                  className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                                  disabled={!limits.limits_set}
+                                  className={`px-4 py-2 text-white text-sm rounded-lg font-medium transition-colors ${
+                                    !limits.limits_set
+                                      ? "bg-gray-400 cursor-not-allowed"
+                                      : "bg-blue-600 hover:bg-blue-700"
+                                  }`}
                                 >
                                   {existingInvestment ? "Add" : "Invest"}
                                 </button>
                               </div>
 
                               {/* Error Message - Red Alert Box */}
-                              {investmentErrors[project.project_id] ? (
-                                <div className="mt-3 p-3 bg-red-50 border-2 border-red-500 rounded-lg animate-shake">
-                                  <div className="flex items-start gap-2">
-                                    <X
-                                      size={16}
-                                      className="text-red-600 flex-shrink-0 mt-0.5"
-                                    />
-                                    <p className="text-sm text-red-700 font-medium">
-                                      {investmentErrors[project.project_id]}
-                                    </p>
+                              <div className="mt-3 min-h-[60px]">
+                                {investmentErrors[project.project_id] ? (
+                                  <div className="p-3 bg-red-50 border-2 border-red-500 rounded-lg animate-shake">
+                                    <div className="flex items-start gap-2">
+                                      <X
+                                        size={16}
+                                        className="text-red-600 flex-shrink-0 mt-0.5"
+                                      />
+                                      <p className="text-sm text-red-700 font-medium">
+                                        {investmentErrors[project.project_id]}
+                                      </p>
+                                    </div>
                                   </div>
-                                </div>
-                              ) : (
-                                <div className="mt-2 space-y-1">
-                                  <p className="text-xs text-gray-500">
-                                    Project range: AED{" "}
-                                    {limits.min_amount.toLocaleString()} -{" "}
-                                    {limits.max_amount.toLocaleString()}
+                                ) : limits.limits_set ? (
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-gray-500">
+                                      Project range: AED{" "}
+                                      {limits.min_amount?.toLocaleString() || 0}{" "}
+                                      -{" "}
+                                      {limits.max_amount?.toLocaleString() || 0}
+                                    </p>
+                                    {availLimit.available_limit !== null && (
+                                      <p className="text-xs text-blue-600 font-medium">
+                                        Your available: AED{" "}
+                                        {availLimit.available_limit.toLocaleString()}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-gray-500 text-center">
+                                    Awaiting limit configuration
                                   </p>
-                                  <p className="text-xs text-blue-600 font-medium">
-                                    Your available: AED{" "}
-                                    {availLimit.available_limit.toLocaleString()}
-                                  </p>
-                                </div>
-                              )}
+                                )}
+                              </div>
                             </div>
                           </div>
                         );

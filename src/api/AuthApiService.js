@@ -616,6 +616,106 @@ async adminGetInvestors() {
     }
   }
   
+
+async getAdminInvestorStats(email) {
+  try {
+
+    if (!email) {
+      throw new Error('Email is required');
+    }
+
+    const normalizedEndpoint = '/admin/investor/investment-stats';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?email=${encodeURIComponent(email)}`;
+
+
+    const headers = {
+      ...this.getAuthHeaders(),
+      'Content-Type': 'application/json',
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Admin Investor Stats response is not JSON');
+      responseData = { message: responseText };
+    }
+
+
+    if (response.status === 400) {
+      throw new Error(responseData.message || 'Missing email parameter');
+    }
+
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Investor not found');
+    }
+
+    if (response.status === 401) {
+      throw new Error('Unauthorized. Please log in as admin.');
+    }
+
+    if (response.status === 403) {
+      throw new Error('Access forbidden. Admin privileges required.');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Admin investor stats request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch investor statistics');
+    }
+
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch admin investor stats:', error);
+
+    if (
+      error.message.includes('Missing email') ||
+      error.message.includes('400')
+    ) {
+      throw new Error('Email address is required to fetch investor statistics.');
+    } else if (
+      error.message.includes('Investor not found') ||
+      error.message.includes('404')
+    ) {
+      throw new Error('No investor found with this email address.');
+    } else if (
+      error.message.includes('Unauthorized') ||
+      error.message.includes('401')
+    ) {
+      throw new Error('Please log in as admin to access investor statistics.');
+    } else if (
+      error.message.includes('forbidden') ||
+      error.message.includes('403')
+    ) {
+      throw new Error('You do not have permission to view investor statistics.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to load investor statistics. Please try again.'
+      );
+    }
+  }
+}
  
 
   // Add this method to AuthApiService.js (around line 1500, near other investment-related methods)
@@ -4952,20 +5052,45 @@ async getInvestorReceivedFromPlatform() {
  */
 async setInvestmentLimit(limitData) {
   try {
-    console.log('💰 Setting investment limit...', limitData);
-
     const payload = {
       project_id: limitData.project_id,
       min_amount: parseFloat(limitData.min_amount),
       max_amount: parseFloat(limitData.max_amount)
     };
 
-    console.log('📝 Investment limit payload:', payload);
 
-    const response = await this.makeRequest('/investment-limit/set', payload);
+    const normalizedEndpoint = '/investment-limit/set';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('✅ Investment limit set successfully');
-    return response;
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: headers,
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+
+    const responseText = await response.text();
+    let responseData;
+    
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Set limit response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(responseData.message || `HTTP ${response.status}: Failed to set limit`);
+    }
+
+    return responseData;
+
   } catch (error) {
     console.error('❌ Failed to set investment limit:', error);
 
@@ -4988,12 +5113,10 @@ async setInvestmentLimit(limitData) {
  */
 async getAllProjects() {
   try {
-    console.log('📋 Fetching all projects (Admin)...');
 
     const normalizedEndpoint = '/projects/all';
     const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
 
-    console.log('🔗 All Projects Request URL:', fullUrl);
 
     const headers = {
       'Content-Type': 'application/json',
@@ -5007,10 +5130,8 @@ async getAllProjects() {
       credentials: 'include',
     });
 
-    console.log('📡 All Projects Response Status:', response.status, response.statusText);
 
     const responseText = await response.text();
-    console.log('📦 Raw All Projects Response:', responseText);
 
     let responseData;
     try {
@@ -5020,7 +5141,6 @@ async getAllProjects() {
       responseData = { message: responseText, raw: responseText };
     }
 
-    console.log('📊 Parsed All Projects Response:', responseData);
 
     // Handle specific response codes
     if (response.status === 401) {
@@ -5043,12 +5163,10 @@ async getAllProjects() {
       throw new Error(responseData.message || 'Failed to fetch all projects');
     }
 
-    console.log(`✅ Found ${responseData.count || responseData.projects?.length || 0} projects`);
     return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch all projects:', error);
 
-    // Provide user-friendly error messages
     if (error.message.includes('Unauthorized') || error.message.includes('401')) {
       throw new Error('Please log in as admin to access all projects.');
     } else if (error.message.includes('forbidden') || error.message.includes('403')) {
@@ -5074,18 +5192,18 @@ async getAllProjects() {
  * Get investment limit for a project
  * GET /api/investment-limit/get?project_id={project_id}
  */
+/**
+ * Get investment limit for a project
+ * GET /api/investment-limit/get?project_id={project_id}
+ */
 async getInvestmentLimit(projectId) {
   try {
-    console.log('💰 Fetching investment limit for project:', projectId);
-
     if (!projectId) {
       throw new Error('Project ID is required');
     }
 
     const normalizedEndpoint = '/investment-limit/get';
-    const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${encodeURIComponent(projectId)}`;
-
-    console.log('🔗 Investment Limit GET URL:', fullUrl);
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?project_id=${projectId}`;
 
     const headers = {
       'Content-Type': 'application/json',
@@ -5099,8 +5217,6 @@ async getInvestmentLimit(projectId) {
       credentials: 'include',
     });
 
-    console.log('📡 Investment Limit Response Status:', response.status);
-
     const responseText = await response.text();
     let responseData;
 
@@ -5111,38 +5227,38 @@ async getInvestmentLimit(projectId) {
       responseData = { message: responseText };
     }
 
-    console.log('📊 Parsed Investment Limit Response:', responseData);
-
-    if (!response.ok) {
-      throw new Error(
-        responseData.message ||
-        `Investment limit request failed with status ${response.status}`
-      );
+    // Handle "limit not set" responses (both 200 and 404)
+    if (
+      !response.ok || 
+      responseData.status === false ||
+      (responseData.message && responseData.message.toLowerCase().includes('not set'))
+    ) {
+      return { 
+        limits_set: false,
+        min_amount: null,
+        max_amount: null,
+        message: responseData.message || 'Investment limit not set for this project'
+      };
     }
 
-    if (responseData.status === false) {
-      throw new Error(responseData.message || 'Failed to fetch investment limit');
-    }
+    // Successful response with limits
+    return {
+      limits_set: true,
+      min_amount: parseFloat(responseData.min_amount) || null,
+      max_amount: parseFloat(responseData.max_amount) || null,
+      status: responseData.status
+    };
 
-    console.log('✅ Investment limit fetched successfully');
-    return responseData;
   } catch (error) {
     console.error('❌ Failed to fetch investment limit:', error);
-
-    if (error.message.includes('Project not found') || error.message.includes('404')) {
-      throw new Error('Investment limit not found for this project.');
-    } else if (
-      error.message.includes('NetworkError') ||
-      error.message.includes('Failed to fetch')
-    ) {
-      throw new Error(
-        'Network connection failed. Please check your internet connection.'
-      );
-    } else {
-      throw new Error(
-        error.message || 'Failed to load investment limit. Please try again.'
-      );
-    }
+    
+    // Network errors - return as "not set" instead of throwing
+    return {
+      limits_set: false,
+      min_amount: null,
+      max_amount: null,
+      message: 'Investment limit not set for this project'
+    };
   }
 }
 
