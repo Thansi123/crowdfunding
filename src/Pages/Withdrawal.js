@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, Coins, AlertCircle, WifiOff } from "lucide-react";
 import AedIcon from "../components/AedIcon";
+import AuthApiService from "../api/AuthApiService";
 
 export default function Withdrawal() {
   const [email, setEmail] = useState("");
@@ -57,10 +58,10 @@ export default function Withdrawal() {
     // Strategy 1: Check user data first
     if (user.balance !== undefined) {
       setAvailableBalance(user.balance);
-      console.log("Balance from user data:", user.balance);
+      console.log("Profit from user data:", user.balance);
     } else if (user.availableBalance !== undefined) {
       setAvailableBalance(user.availableBalance);
-      console.log("Available balance from user data:", user.availableBalance);
+      console.log("Available profit from user data:", user.availableBalance);
     }
     
     // Strategy 2: Try API call if online
@@ -86,7 +87,7 @@ export default function Withdrawal() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Enhanced API request with multiple retry strategies
+  // Enhanced API request (always include credentials for session-based auth)
   const makeApiRequest = async (endpoint, method = 'GET', body = null, retries = 2) => {
     // Check network connectivity first
     if (!isOnline) {
@@ -94,6 +95,9 @@ export default function Withdrawal() {
     }
 
     const token = sessionStorage.getItem('token');
+    const userEmail = (() => {
+      try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }
+    })();
     
     const headers = {
       "Content-Type": "application/json",
@@ -107,10 +111,13 @@ export default function Withdrawal() {
       headers["Authorization"] = `Bearer ${token}`;
     }
 
-    // Try different strategies for CORS
+    if (userEmail) {
+      headers["X-User-Email"] = userEmail;
+    }
+
+    // Always include credentials for cookie-based session
     const tryStrategies = [
-      { mode: 'cors', credentials: 'omit' },
-      { mode: 'no-cors', credentials: 'omit' }
+      { mode: 'cors', credentials: 'include' }
     ];
 
     for (let attempt = 0; attempt <= retries; attempt++) {
@@ -138,12 +145,7 @@ export default function Withdrawal() {
 
           console.log(`Response Status: ${response.status}`);
 
-          // Handle no-cors mode (response will be opaque)
-          if (strategy.mode === 'no-cors') {
-            if (response.type === 'opaque') {
-              throw new Error("CORS restrictions prevent this request. Please contact support.");
-            }
-          }
+          // no 'no-cors' handling needed
 
           if (response.status === 401 || response.status === 403) {
             throw new Error("Authentication failed. Please log in again.");
@@ -183,7 +185,7 @@ export default function Withdrawal() {
     throw new Error("All connection attempts failed. Please try again later.");
   };
 
-  // Fetch available balance with comprehensive fallbacks
+  // Fetch available profit with comprehensive fallbacks
   const fetchAvailableBalance = async () => {
     if (isLoading.balance) return;
     
@@ -191,38 +193,35 @@ export default function Withdrawal() {
     setBalanceError(false);
     
     try {
-      const data = await makeApiRequest('/balance', 'GET');
-      
-      if (data && typeof data.availableBalance !== 'undefined') {
-        setAvailableBalance(data.availableBalance);
-        // Update session storage with fresh data
-        updateUserBalanceInStorage(data.availableBalance);
-      } else if (data && typeof data.balance !== 'undefined') {
-        setAvailableBalance(data.balance);
-        updateUserBalanceInStorage(data.balance);
+      const emailFromSession = JSON.parse(sessionStorage.getItem("user") || '{}')?.email || email;
+      const data = await AuthApiService.getTotalProfit(emailFromSession);
+      const profitValue = typeof data.total_profit_all_projects !== 'undefined' ? data.total_profit_all_projects : (data.total_profit || data.available_profit);
+      if (typeof profitValue === 'number') {
+        setAvailableBalance(profitValue);
+        updateUserBalanceInStorage(profitValue);
       } else {
-        throw new Error("Unable to fetch balance information");
+        throw new Error("Unable to fetch profit information");
       }
       
     } catch (error) {
-      console.error("Balance fetch error:", error);
+      console.error("Profit fetch error:", error);
       setBalanceError(true);
       
       // Try to get balance from session storage as fallback
       const cachedBalance = getCachedBalance();
       if (cachedBalance !== null) {
         setAvailableBalance(cachedBalance);
-        toast.success("Using cached balance data");
+        toast.success("Using cached profit data");
         return;
       }
       
-      toast.error("Failed to load balance. Please check your connection.");
+      toast.error("Failed to load profit. Please check your connection.");
     } finally {
       setIsLoading(prev => ({ ...prev, balance: false }));
     }
   };
 
-  // Helper function to get cached balance
+  // Helper function to get cached profit
   const getCachedBalance = () => {
     try {
       const userData = sessionStorage.getItem("user");
@@ -232,7 +231,7 @@ export default function Withdrawal() {
         if (user.availableBalance !== undefined) return user.availableBalance;
       }
       
-      // Check if we have a separate balance storage
+      // Check if we have a separate profit storage
       const storedBalance = sessionStorage.getItem("lastKnownBalance");
       return storedBalance ? parseFloat(storedBalance) : null;
     } catch (error) {
@@ -240,7 +239,7 @@ export default function Withdrawal() {
     }
   };
 
-  // Helper function to update balance in storage
+  // Helper function to update profit in storage
   const updateUserBalanceInStorage = (newBalance) => {
     try {
       // Update user object in session storage
@@ -255,7 +254,7 @@ export default function Withdrawal() {
       // Also store separately for quick access
       sessionStorage.setItem("lastKnownBalance", newBalance.toString());
     } catch (error) {
-      console.error("Error updating balance in storage:", error);
+      console.error("Error updating profit in storage:", error);
     }
   };
 
@@ -267,7 +266,7 @@ export default function Withdrawal() {
     }
 
     if (availableBalance <= 0) {
-      toast.error("Insufficient balance for withdrawal.");
+      toast.error("Insufficient profit for withdrawal.");
       return;
     }
 
@@ -276,8 +275,13 @@ export default function Withdrawal() {
       return;
     }
 
+    if (parseFloat(amount) < 100) {
+      toast.error("Minimum withdrawal amount is 100");
+      return;
+    }
+
     if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available balance.");
+      toast.error("Withdrawal amount exceeds available profit.");
       return;
     }
 
@@ -298,7 +302,7 @@ export default function Withdrawal() {
         toast.success("OTP sent! Check your email.");
         setIsOtpSent(true);
         setOtp("");
-        setTimeLeft(300);
+        setTimeLeft(120);
       } else {
         throw new Error(data.message || "Failed to send OTP");
       }
@@ -322,7 +326,7 @@ export default function Withdrawal() {
 
       if (data.status) {
         toast.success("OTP resent!");
-        setTimeLeft(300);
+        setTimeLeft(120);
         setOtp("");
       } else {
         throw new Error(data.message || "Failed to resend OTP");
@@ -360,6 +364,7 @@ export default function Withdrawal() {
     setIsLoading(prev => ({ ...prev, verifyOtp: true }));
     
     try {
+      // Use the correct verification endpoint
       const data = await makeApiRequest('/withdraw/c-email/verify', 'POST', { 
         email: email,
         otp: otp
@@ -375,7 +380,7 @@ export default function Withdrawal() {
       
     } catch (error) {
       console.error("Verify OTP Error:", error);
-      toast.error(error.message || "Invalid OTP");
+        toast.error(error.message || "Invalid OTP");
     } finally {
       setIsLoading(prev => ({ ...prev, verifyOtp: false }));
     }
@@ -386,10 +391,37 @@ export default function Withdrawal() {
     setIsLoading(prev => ({ ...prev, bankDetails: true }));
     
     try {
-      const data = await makeApiRequest('/withdraw/bank-details', 'GET');
+      const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+      const data = await makeApiRequest(`/withdraw/bank-details?email=${encodeURIComponent(emailFromSession)}`, 'GET');
 
-      if (data) {
-        setBankDetails(data);
+      let details = data?.bank_details || data?.data?.bank_details || null;
+
+      // If API returns but without details, or is empty, try KYC fallback
+      if (!details || Object.keys(details).length === 0) {
+        try {
+          const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+          const kyc = await AuthApiService.getKycDetailsByEmail(emailFromSession);
+          const src = kyc?.kyc || kyc?.data?.kyc || kyc || {};
+          const bank = src.bank || src.bank_details || src.banking || {};
+          const mapped = {
+            bank_account_name: src.bank_account_name || bank.bank_account_name || src.bankAccountName || bank.bankAccountName || "",
+            bank_account_number: src.bank_account_number || bank.bank_account_number || src.bankAccountNumber || bank.bankAccountNumber || "",
+            bank_name: src.bank_name || bank.bank_name || src.bankName || bank.bankName || "",
+            iban_number: src.iban_number || bank.iban_number || src.ibanNumber || bank.ibanNumber || "",
+            ifsc_code: src.ifsc_code || bank.ifsc_code || src.ifscCode || bank.ifscCode || "",
+            swift_code: src.swift_code || bank.swift_code || src.swiftCode || bank.swiftCode || "",
+          };
+          // Only accept if at least one field present
+          if (Object.values(mapped).some(v => v)) {
+            details = mapped;
+          }
+        } catch (e) {
+          console.warn('KYC fallback for bank details failed:', e);
+        }
+      }
+
+      if (details) {
+        setBankDetails(details);
         toast.success("Bank details loaded!");
       } else {
         throw new Error("No bank details found");
@@ -397,7 +429,30 @@ export default function Withdrawal() {
       
     } catch (error) {
       console.error("Bank Details Error:", error);
-      toast.error("Failed to load bank details");
+      // On error (e.g., 401), attempt to load from KYC details as fallback
+      try {
+        const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+        const kyc = await AuthApiService.getKycDetailsByEmail(emailFromSession);
+        const src = kyc?.kyc || kyc?.data?.kyc || kyc || {};
+        const bank = src.bank || src.bank_details || src.banking || {};
+        const mapped = {
+          bank_account_name: src.bank_account_name || bank.bank_account_name || src.bankAccountName || bank.bankAccountName || "",
+          bank_account_number: src.bank_account_number || bank.bank_account_number || src.bankAccountNumber || bank.bankAccountNumber || "",
+          bank_name: src.bank_name || bank.bank_name || src.bankName || bank.bankName || "",
+          iban_number: src.iban_number || bank.iban_number || src.ibanNumber || bank.ibanNumber || "",
+          ifsc_code: src.ifsc_code || bank.ifsc_code || src.ifscCode || bank.ifscCode || "",
+          swift_code: src.swift_code || bank.swift_code || src.swiftCode || bank.swiftCode || "",
+        };
+        if (Object.values(mapped).some(v => v)) {
+          setBankDetails(mapped);
+          toast.success("Bank details loaded from KYC");
+        } else {
+          toast.error(error?.message || "Failed to load bank details");
+        }
+      } catch (fallbackErr) {
+        console.warn('KYC fallback failed:', fallbackErr);
+        toast.error(error?.message || "Failed to load bank details");
+      }
     } finally {
       setIsLoading(prev => ({ ...prev, bankDetails: false }));
     }
@@ -410,8 +465,13 @@ export default function Withdrawal() {
       return;
     }
 
+    if (parseFloat(amount) < 100) {
+      toast.error("Minimum withdrawal amount is 100");
+      return;
+    }
+
     if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available balance.");
+      toast.error("Withdrawal amount exceeds available profit.");
       return;
     }
 
@@ -423,12 +483,26 @@ export default function Withdrawal() {
     setIsLoading(prev => ({ ...prev, withdrawal: true }));
     
     try {
-      const data = await makeApiRequest('/withdraw-request', 'POST', {
+      // Normalize bank details to expected snake_case keys
+      const bd = bankDetails || {};
+      const bank_details = {
+        bank_account_name: bd.bank_account_name || bd.bankAccountName || "",
+        bank_account_number: bd.bank_account_number || bd.bankAccountNumber || "",
+        bank_name: bd.bank_name || bd.bankName || "",
+        iban_number: bd.iban_number || bd.ibanNumber || "",
+        ifsc_code: bd.ifsc_code || bd.ifscCode || "",
+        swift_code: bd.swift_code || bd.swiftCode || "",
+      };
+
+      const payload = {
         email: email,
-        amount: parseFloat(amount),
-        bankDetails: bankDetails,
-        timestamp: new Date().toISOString()
-      });
+        amount: Math.round(parseFloat(amount) * 100) / 100,
+        bank_details,
+        timestamp: new Date().toISOString(),
+      };
+
+      const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+      const data = await makeApiRequest(`/withdraw-request?email=${encodeURIComponent(emailFromSession)}`, 'POST', payload);
 
       if (data.status) {
         toast.success("Withdrawal submitted successfully!");
@@ -442,7 +516,11 @@ export default function Withdrawal() {
       
     } catch (error) {
       console.error("Withdrawal Error:", error);
-      toast.error(error.message || "Failed to submit withdrawal request");
+      if ((error.message || '').toLowerCase().includes('authentication')) {
+        toast.error("Authentication failed. Please log in again and retry.");
+      } else {
+        toast.error(error.message || "Failed to submit withdrawal request");
+      }
     } finally {
       setIsLoading(prev => ({ ...prev, withdrawal: false }));
     }
@@ -470,6 +548,16 @@ export default function Withdrawal() {
     }).format(value);
   };
 
+  // Derived validation message for amount
+  const amountError = (() => {
+    if (amount === "" || amount === null || typeof amount === 'undefined') return "";
+    const val = parseFloat(amount);
+    if (Number.isNaN(val)) return "Enter a valid amount";
+    if (val < 100) return "Minimum withdrawal amount is 100";
+    if (val > availableBalance) return "Withdrawal amount exceeds available profit";
+    return "";
+  })();
+
   const handleRetryBalance = () => {
     if (isOnline) {
       fetchAvailableBalance();
@@ -490,12 +578,12 @@ export default function Withdrawal() {
         </div>
       )}
       
-      {/* Available Balance Display */}
+      {/* Available Profit Display */}
       <div className={`border rounded-lg p-4 mb-6 ${
         balanceError ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'
       }`}>
         <div className="flex justify-between items-center">
-          <span className="text-gray-700 font-medium">Available Balance:</span>
+          <span className="text-gray-700 font-medium">Available Profit:</span>
           <span className="text-2xl font-bold text-blue-700">
             {isLoading.balance ? "Loading..." : (<><AedIcon /> {formatCurrency(availableBalance)}</>)}
           </span>
@@ -505,7 +593,7 @@ export default function Withdrawal() {
           <div className="mt-2 flex items-center justify-between">
             <div className="flex items-center text-yellow-700 text-sm">
               <AlertCircle className="w-4 h-4 mr-1" />
-              {isOnline ? "Unable to update balance" : "Using cached data"}
+              {isOnline ? "Unable to update profit" : "Using cached data"}
             </div>
             {isOnline && (
               <button 
@@ -521,7 +609,7 @@ export default function Withdrawal() {
         {availableBalance <= 0 && !balanceError && (
           <p className="text-red-600 text-sm mt-2 flex items-center">
             <Shield className="w-4 h-4 mr-1" />
-            Insufficient balance for withdrawal
+            Insufficient profit for withdrawal
           </p>
         )}
       </div>
@@ -564,14 +652,17 @@ export default function Withdrawal() {
               <input
                 type="number"
                 step="0.01"
-                min="0.01"
+                min="100"
                 max={availableBalance}
-                className="w-full border border-gray-300 rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full border rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:border-transparent ${amountError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}`}
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
             </div>
+            {amountError && (
+              <p className="mt-2 text-sm text-red-600">{amountError}</p>
+            )}
             {/* <div className="flex justify-between mt-2 text-sm">
               <span className="text-gray-600">Min: $0.01</span>
               <span className="text-gray-600">Max: ${formatCurrency(availableBalance)}</span>
@@ -594,7 +685,7 @@ export default function Withdrawal() {
 
           <button
             onClick={sendOtp}
-            disabled={isLoading.sendOtp || !email || !amount || availableBalance <= 0 || parseFloat(amount) > availableBalance || !isOnline}
+            disabled={isLoading.sendOtp || !email || !amount || availableBalance <= 0 || parseFloat(amount) > availableBalance || parseFloat(amount) < 100 || !isOnline}
             className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors font-semibold"
           >
             {isLoading.sendOtp ? "Sending OTP..." : "Send OTP"}
@@ -602,7 +693,7 @@ export default function Withdrawal() {
 
           {availableBalance <= 0 && !balanceError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <p className="text-red-700 font-medium">Insufficient Balance</p>
+              <p className="text-red-700 font-medium">Insufficient Profit</p>
               <p className="text-red-600 text-sm">You need available funds to make a withdrawal.</p>
             </div>
           )}
@@ -616,8 +707,93 @@ export default function Withdrawal() {
         </div>
       )}
 
-      {/* Steps 2, 3, and 4 remain the same */}
-      {/* ... (previous implementation for OTP verification, bank details, and completion) */}
-    </div>
-  );
+      {/* Step 2: OTP Verification */}
+      {isOtpSent && !isVerified && !withdrawalSubmitted && (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <label className="block text-gray-700 font-medium mb-2">Enter OTP</label>
+            <input
+              type="text"
+              maxLength={6}
+              className="w-full border border-gray-300 rounded-lg px-4 py-3 text-center text-lg font-mono"
+              placeholder="000000"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+            />
+            
+            <div className="flex justify-between items-center mt-3">
+              <p className="text-sm text-gray-600">Sent to: {email}</p>
+              {timeLeft > 0 ? (
+                <div className="flex items-center text-orange-600 text-sm">
+                  <Clock size={14} className="mr-1" />
+                  {formatTime(timeLeft)}
+                </div>
+              ) : (
+                <button onClick={resendOtp} className="text-blue-600 text-sm">
+                  Resend OTP
+                </button>
+              )}
+            </div>
+          </div>
+
+          <button
+            onClick={verifyOtp}
+            disabled={isLoading.verifyOtp || otp.length !== 6}
+            className="w-full bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 disabled:bg-green-400 transition-colors font-semibold"
+          >
+            {isLoading.verifyOtp ? "Verifying..." : "Verify OTP"}
+          </button>
+        </div>
+      )}
+
+      {/* Step 3: Bank Details */}
+      {isVerified && bankDetails && !withdrawalSubmitted && (
+        <div className="space-y-6">
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className="flex items-center text-green-700 font-semibold">
+              <CheckCircle className="w-5 h-5 mr-2" />
+              OTP Verified!
+            </div>
+          </div>
+
+          <div className="bg-white border border-gray-200 rounded-lg p-4">
+            <h3 className="font-semibold text-gray-800 mb-3">Bank Details</h3>
+            <div className="space-y-2">
+              {Object.entries(bankDetails).map(([key, value]) => (
+                <div key={key} className="flex justify-between">
+                  <span className="text-gray-600 capitalize">{key}:</span>
+                  <span className="font-semibold">{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            onClick={submitWithdrawalRequest}
+            disabled={isLoading.withdrawal}
+            className="w-full bg-yellow-600 text-white px-4 py-3 rounded-lg hover:bg-yellow-700 disabled:bg-yellow-400 transition-colors font-semibold"
+          >
+            {isLoading.withdrawal ? "Submitting..." : "Submit Withdrawal"}
+          </button>
+        </div>
+      )}
+
+      {/* Step 4: Completion */}
+      {withdrawalSubmitted && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+          <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-green-800 mb-2">Success!</h3>
+          <p className="text-green-600">Withdrawal request submitted successfully.</p>
+          <button
+            onClick={resetFlow}
+            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            New Withdrawal
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
+
+    

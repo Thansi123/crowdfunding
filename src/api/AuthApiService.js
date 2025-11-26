@@ -330,6 +330,64 @@ getCleanErrorMessage(error, responseText = '', statusCode = 500) {
   }
 
   // Add these methods to your existing AuthApiService class
+  
+  // Profit APIs
+  async getTotalProfit(email) {
+    try {
+      if (!email) throw new Error('email is required');
+      const endpoint = `/profit/total?email=${encodeURIComponent(email)}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Failed to fetch total profit (${res.status})`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getTotalProfit failed:', e);
+      throw e;
+    }
+  }
+
+  async getProjectProfit(email, project_id) {
+    try {
+      if (!email || !project_id) throw new Error('email and project_id are required');
+      const endpoint = `/profit/project?email=${encodeURIComponent(email)}&project_id=${encodeURIComponent(project_id)}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Failed to fetch project profit (${res.status})`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getProjectProfit failed:', e);
+      throw e;
+    }
+  }
+
+  async getWithdrawnProfit(email, project_id) {
+    try {
+      if (!email || !project_id) throw new Error('email and project_id are required');
+      const endpoint = `/profit/withdrawn?email=${encodeURIComponent(email)}&project_id=${encodeURIComponent(project_id)}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Failed to fetch withdrawn profit (${res.status})`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getWithdrawnProfit failed:', e);
+      throw e;
+    }
+  }
 
 // Get founders list for admin
 async adminGetFounders() {
