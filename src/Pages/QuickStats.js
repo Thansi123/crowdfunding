@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, TrendingUp, PieChart, Building, AlertCircle, Wifi, WifiOff } from 'lucide-react';
 import AedIcon from '../components/AedIcon';
+import AuthApiService from '../api/AuthApiService';
 
 const QuickStats = ({ investments = [], refreshTrigger }) => {
   const [stats, setStats] = useState({
@@ -12,126 +13,61 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
-  const [dataSource, setDataSource] = useState('calculating'); // 'api', 'calculated', 'fallback'
+  const [dataSource, setDataSource] = useState('calculating'); // 'api', 'fallback'
+  const [email, setEmail] = useState('');
 
-  // Calculate stats from investments data
-  const calculateStatsFromInvestments = (investmentsData) => {
-    try {
-      if (!investmentsData || investmentsData.length === 0) {
-        return { totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 };
-      }
-
-      const totalInvested = investmentsData.reduce((sum, inv) => sum + (inv.amount || 0), 0);
-      const totalProjects = investmentsData.length;
-      const totalReturn = investmentsData.reduce((sum, inv) => sum + (inv.return || 0), 0);
-      const avgReturn = totalProjects > 0 ? (totalReturn / totalProjects) : 0;
-
-      console.log("📊 QuickStats: Calculated from investments:", {
-        totalInvested,
-        totalProjects,
-        totalReturn,
-        avgReturn
-      });
-
-      return { totalInvested, totalProjects, totalReturn, avgReturn };
-    } catch (error) {
-      console.error("❌ QuickStats: Error calculating stats from investments:", error);
-      return { totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 };
-    }
-  };
-
-  // Get the correct API base URL
-  const getApiBaseUrl = () => {
-    // Use the same base URL as your other API calls
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      return 'http://localhost:3000/api';
-    }
-    return '/api'; // Relative URL for production
-  };
-
-  const loadInvestorStats = async (forceApi = false) => {
+  const loadInvestorStats = async () => {
     try {
       setLoading(true);
       setError(null);
-      
-      const token = sessionStorage.getItem('token');
-      const userData = sessionStorage.getItem('user');
-      
-      console.log("🔄 QuickStats: Starting load...", {
-        hasToken: !!token,
-        hasUser: !!userData,
-        investmentsCount: investments?.length,
-        forceApi
-      });
 
-      // Try API if we have token and either forced or no investments data
-      if (token && (forceApi || !investments || investments.length === 0)) {
+      try {
+        const result = await AuthApiService.getInvestorQuickStats();
+        console.log('✅ QuickStats: API response received', result);
+
+        const totalInvested = result.totalInvested || result.total_invested || result.investedAmount || 0;
+        const totalProjects = result.totalProjects || result.total_projects || result.number_of_invested_projects || 0;
+        const apiEmail = result.email || JSON.parse(sessionStorage.getItem('user') || '{}').email || '';
+
+        // Try to fetch total profit to compute average return
+        let avgReturn = 0;
         try {
-          const apiUrl = `${getApiBaseUrl()}/investor/dashboard/quick-stats`;
-          console.log("🔄 QuickStats: Calling API:", apiUrl);
-          
-          const response = await fetch(apiUrl, {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${token}`
-            },
-            credentials: 'include' // Important for cookies/sessions
-          });
-
-          console.log("🔍 QuickStats: API Response status:", response.status);
-
-          if (response.ok) {
-            const result = await response.json();
-            console.log("✅ QuickStats: API response received", result);
-
-            setStats({
-              totalInvested: result.totalInvested || result.investedAmount || result.total_invested || 0,
-              totalProjects: result.totalProjects || result.projectCount || result.total_projects || 0,
-              totalReturn: result.totalReturn || result.returnTotal || result.total_returns || 0,
-              avgReturn: result.avgReturn || result.average_return || result.avgReturn || 0,
-            });
-            setDataSource('api');
-            setLastUpdated(new Date());
-            setError(null);
-            return; // Success - exit early
-          } else if (response.status === 401) {
-            console.warn("⚠️ QuickStats: API returned 401 - Unauthorized");
-            // Don't throw, just fall through to calculated data
-          } else {
-            console.warn(`⚠️ QuickStats: API returned ${response.status}`);
-            // Don't throw, just fall through to calculated data
+          if (apiEmail) {
+            const profitRes = await AuthApiService.getTotalProfit(apiEmail);
+            const totalProfit = (
+              profitRes.total_profit ?? profitRes.totalProfit ?? profitRes.total ?? profitRes.amount ?? 0
+            );
+            if (Number(totalInvested) > 0) {
+              avgReturn = (Number(totalProfit) / Number(totalInvested)) * 100;
+            }
           }
-        } catch (apiError) {
-          console.log("🔄 QuickStats: API call failed:", apiError.message);
-          // Continue to calculated data
+        } catch (e) {
+          console.warn('⚠️ QuickStats: total profit fetch failed, avgReturn set to 0', e?.message);
         }
-      }
 
-      // Use calculated data from investments (primary fallback)
-      if (investments && investments.length > 0) {
-        console.log("🔄 QuickStats: Using calculated data from investments");
-        const calculatedStats = calculateStatsFromInvestments(investments);
-        setStats(calculatedStats);
-        setDataSource('calculated');
+        setStats({
+          totalInvested: Number(totalInvested) || 0,
+          totalProjects: Number(totalProjects) || 0,
+          totalReturn: 0,
+          avgReturn: Number.isFinite(avgReturn) ? avgReturn : 0,
+        });
+        setEmail(apiEmail);
+        setDataSource('api');
+        setLastUpdated(new Date());
         setError(null);
-      } else {
-        // Final fallback: no investments yet, show zeros only
-        console.log("🔄 QuickStats: Using fallback data (no investments, no mock)");
+      } catch (apiErr) {
+        console.warn('⚠️ QuickStats: Using zeros due to API error', apiErr?.message);
         setStats({ totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 });
         setDataSource('fallback');
       }
-      
+
       setLastUpdated(new Date());
       
     } catch (error) {
       console.error("❌ QuickStats: Error in loadInvestorStats:", error);
       setError(error.message);
-      
-      // Emergency fallback
-      const emergencyStats = calculateStatsFromInvestments(investments) || 
-                           { totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 };
-      setStats(emergencyStats);
+
+      setStats({ totalInvested: 0, totalProjects: 0, totalReturn: 0, avgReturn: 0 });
       setDataSource('fallback');
       setLastUpdated(new Date());
     } finally {
@@ -144,22 +80,11 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
     loadInvestorStats();
   }, []);
 
-  // Update when investments prop changes
-  useEffect(() => {
-    if (investments && investments.length > 0 && dataSource !== 'api') {
-      console.log("🔄 QuickStats: Investments updated, recalculating");
-      const calculatedStats = calculateStatsFromInvestments(investments);
-      setStats(calculatedStats);
-      setDataSource('calculated');
-      setLastUpdated(new Date());
-    }
-  }, [investments]);
-
   // Manual refresh trigger
   useEffect(() => {
     if (refreshTrigger) {
       console.log("🔄 QuickStats: Refresh triggered by parent");
-      loadInvestorStats(true); // Force API refresh
+      loadInvestorStats();
     }
   }, [refreshTrigger]);
 
@@ -168,8 +93,6 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
     switch (dataSource) {
       case 'api':
         return { text: 'Live Data', color: 'text-green-600', bg: 'bg-green-100', icon: <Wifi size={12} /> };
-      case 'calculated':
-        return { text: 'Calculated', color: 'text-blue-600', bg: 'bg-blue-100', icon: <TrendingUp size={12} /> };
       case 'fallback':
         return { text: 'Fallback', color: 'text-yellow-600', bg: 'bg-yellow-100', icon: <WifiOff size={12} /> };
       default:
@@ -185,7 +108,12 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center space-x-2">
           <TrendingUp size={20} className="text-yellow-600" />
-          <h3 className="font-semibold text-gray-800 text-lg">Quick Stats</h3>
+          <div>
+            <h3 className="font-semibold text-gray-800 text-lg">Quick Stats</h3>
+            {email && (
+              <div className="text-xs text-gray-500">{email}</div>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center space-x-2">
@@ -199,7 +127,7 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
           </span>
           
           <button
-            onClick={() => loadInvestorStats(true)}
+            onClick={() => loadInvestorStats()}
             disabled={loading}
             className="p-2 text-gray-500 hover:text-yellow-600 transition-colors disabled:opacity-50"
             title="Refresh from API"
@@ -214,7 +142,7 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
         <div className="flex justify-center items-center py-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500"></div>
           <span className="ml-2 text-gray-600">
-            {dataSource === 'api' ? 'Fetching live data...' : 'Calculating...'}
+            {'Fetching live data...'}
           </span>
         </div>
       )}
@@ -224,11 +152,11 @@ const QuickStats = ({ investments = [], refreshTrigger }) => {
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
           <div className="flex items-center space-x-2 text-yellow-800">
             <AlertCircle size={16} />
-            <span className="text-sm">Using calculated data</span>
+            <span className="text-sm">Using fallback data</span>
           </div>
           <div className="text-xs text-yellow-700 mt-1">{error}</div>
           <button
-            onClick={() => loadInvestorStats(true)}
+            onClick={() => loadInvestorStats()}
             className="text-xs text-yellow-700 hover:text-yellow-900 underline mt-1"
           >
             Retry API

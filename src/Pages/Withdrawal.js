@@ -16,6 +16,9 @@ export default function Withdrawal() {
   const [availableBalance, setAvailableBalance] = useState(0);
   const [balanceError, setBalanceError] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [withdrawStatus, setWithdrawStatus] = useState({ loading: false, data: null, error: "" });
+  const [historyState, setHistoryState] = useState({ loading: false, data: [], error: "", filter: "" , show: false});
+  const [authError, setAuthError] = useState(false);
   const [isLoading, setIsLoading] = useState({
     sendOtp: false,
     verifyOtp: false,
@@ -73,6 +76,45 @@ export default function Withdrawal() {
     }
   };
 
+  // Poll latest status a few times to keep UI fresh
+  const pollWithdrawalStatus = async (tries = 6, intervalMs = 3000) => {
+    for (let i = 0; i < tries; i++) {
+      await fetchWithdrawalStatus();
+      const s = (withdrawStatus?.data?.status || withdrawStatus?.data?.current_status || '').toLowerCase();
+      if (["verified","completed","rejected"].includes(s)) return;
+      await new Promise(r => setTimeout(r, intervalMs));
+    }
+  };
+
+  const fetchWithdrawalStatus = async (withdrawId = "") => {
+    try {
+      setWithdrawStatus({ loading: true, data: null, error: "" });
+      const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+      const query = new URLSearchParams();
+      if (withdrawId) query.append('withdraw_id', withdrawId);
+      query.append('email', emailFromSession);
+      const data = await makeApiRequest(`/withdraw-status?${query.toString()}`, 'GET');
+      setWithdrawStatus({ loading: false, data, error: "" });
+    } catch (e) {
+      setWithdrawStatus({ loading: false, data: null, error: e.message || 'Failed to fetch status' });
+    }
+  };
+
+  const fetchWithdrawalHistory = async () => {
+    try {
+      setHistoryState((p)=>({ ...p, loading: true, error: "" }));
+      const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+      const query = new URLSearchParams();
+      if (historyState.filter) query.append('status', historyState.filter);
+      query.append('email', emailFromSession);
+      const data = await makeApiRequest(`/withdraw-history?${query.toString()}`, 'GET');
+      const list = data?.history || data?.data || data || [];
+      setHistoryState((p)=>({ ...p, loading: false, data: Array.isArray(list)? list : [], error: "" }));
+    } catch (e) {
+      setHistoryState((p)=>({ ...p, loading: false, error: e.message || 'Failed to load history' }));
+    }
+  };
+
   // Timer countdown
   useEffect(() => {
     if (timeLeft > 0) {
@@ -99,21 +141,25 @@ export default function Withdrawal() {
       try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }
     })();
     
-    const headers = {
-      "Content-Type": "application/json",
-    };
+    // Start with AuthApiService headers to keep behavior consistent across app
+    let headers = { ...(AuthApiService?.getAuthHeaders?.() || {}), "Content-Type": "application/json" };
 
-    if (API_KEY) {
-      headers["X-API-KEY"] = API_KEY;
-    }
+    if (API_KEY) headers["X-API-KEY"] = API_KEY;
 
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    // Try token from login_response_debug as a fallback
+    try {
+      if (!headers["Authorization"]) {
+        const loginDebug = sessionStorage.getItem('login_response_debug');
+        if (loginDebug) {
+          const lr = JSON.parse(loginDebug);
+          const t = lr.token || lr.access_token || lr.auth_token;
+          if (t) headers["Authorization"] = `Bearer ${t}`;
+        }
+      }
+    } catch {}
 
-    if (userEmail) {
-      headers["X-User-Email"] = userEmail;
-    }
+    if (userEmail) headers["X-User-Email"] = userEmail;
 
     // Always include credentials for cookie-based session
     const tryStrategies = [
@@ -148,7 +194,18 @@ export default function Withdrawal() {
           // no 'no-cors' handling needed
 
           if (response.status === 401 || response.status === 403) {
-            throw new Error("Authentication failed. Please log in again.");
+            let serverMsg = "Authentication failed. Please log in again.";
+            try {
+              const text = await response.text();
+              try {
+                const errorData = text ? JSON.parse(text) : {};
+                serverMsg = errorData.message || serverMsg;
+              } catch (parseError) {
+                serverMsg = text;
+              }
+            } catch {}
+            setAuthError(true);
+            throw new Error(serverMsg);
           }
 
           if (!response.ok) {
@@ -483,33 +540,32 @@ export default function Withdrawal() {
     setIsLoading(prev => ({ ...prev, withdrawal: true }));
     
     try {
-      // Normalize bank details to expected snake_case keys
-      const bd = bankDetails || {};
-      const bank_details = {
-        bank_account_name: bd.bank_account_name || bd.bankAccountName || "",
-        bank_account_number: bd.bank_account_number || bd.bankAccountNumber || "",
-        bank_name: bd.bank_name || bd.bankName || "",
-        iban_number: bd.iban_number || bd.ibanNumber || "",
-        ifsc_code: bd.ifsc_code || bd.ifscCode || "",
-        swift_code: bd.swift_code || bd.swiftCode || "",
-      };
-
+      // Align with API schema: { amount, project_name?, withdraw_type }
       const payload = {
-        email: email,
         amount: Math.round(parseFloat(amount) * 100) / 100,
-        bank_details,
-        timestamp: new Date().toISOString(),
+        withdraw_type: 'profit',
       };
+      // If you later add project selection, set payload.project_name accordingly
 
       const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
       const data = await makeApiRequest(`/withdraw-request?email=${encodeURIComponent(emailFromSession)}`, 'POST', payload);
 
-      if (data.status) {
+      if (data?.status || data?.message?.toLowerCase()?.includes('created') || data?.code === 201) {
         toast.success("Withdrawal submitted successfully!");
         setWithdrawalSubmitted(true);
         const newBalance = availableBalance - parseFloat(amount);
         setAvailableBalance(newBalance);
         updateUserBalanceInStorage(newBalance);
+        try {
+          await fetchWithdrawalStatus();
+        } catch {}
+        try {
+          await fetchWithdrawalHistory();
+        } catch {}
+        // Start short polling to update status to verified/completed
+        try {
+          await pollWithdrawalStatus();
+        } catch {}
       } else {
         throw new Error(data.message || "Failed to submit withdrawal");
       }
@@ -749,6 +805,28 @@ export default function Withdrawal() {
       {/* Step 3: Bank Details */}
       {isVerified && bankDetails && !withdrawalSubmitted && (
         <div className="space-y-6">
+          {authError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+              <p className="text-red-700 font-semibold">Session expired or not logged in.</p>
+              <p className="text-red-600 text-sm">Please log in again on the hosted domain, then retry.</p>
+              <div className="mt-2 flex gap-2">
+                <a
+                  href={process.env.REACT_APP_BACKEND_URL?.replace(/\/api$/, '') || '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1 bg-blue-600 text-white rounded"
+                >
+                  Open Login
+                </a>
+                <button
+                  onClick={() => { setAuthError(false); fetchBankDetails(); }}
+                  className="px-3 py-1 bg-gray-200 rounded"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          )}
           <div className="bg-green-50 border border-green-200 rounded-lg p-4">
             <div className="flex items-center text-green-700 font-semibold">
               <CheckCircle className="w-5 h-5 mr-2" />
@@ -775,6 +853,21 @@ export default function Withdrawal() {
           >
             {isLoading.withdrawal ? "Submitting..." : "Submit Withdrawal"}
           </button>
+
+          {/* Latest Withdrawal Status */}
+          {withdrawStatus.data && (
+            <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h4 className="font-semibold text-blue-800 mb-2">Latest Withdrawal Status</h4>
+              <div className="text-sm text-blue-900 grid grid-cols-1 gap-1">
+                <div><span className="text-blue-700">Status:</span> <span className="font-semibold capitalize">{withdrawStatus.data.status || withdrawStatus.data.current_status || withdrawStatus.data.state || 'pending'}</span></div>
+                {withdrawStatus.data.withdraw_id && (<div><span className="text-blue-700">ID:</span> <span className="font-mono">{withdrawStatus.data.withdraw_id}</span></div>)}
+                {(withdrawStatus.data.amount !== undefined) && (<div><span className="text-blue-700">Amount:</span> <span className="font-semibold">{withdrawStatus.data.amount}</span></div>)}
+                {(withdrawStatus.data.updated_at || withdrawStatus.data.created_at) && (
+                  <div><span className="text-blue-700">Updated:</span> <span>{withdrawStatus.data.updated_at || withdrawStatus.data.created_at}</span></div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

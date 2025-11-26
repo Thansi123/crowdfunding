@@ -707,6 +707,20 @@ const InvestorDashboard = () => {
   // });
 
   const [projectLimits, setProjectLimits] = useState({});
+  // Withdrawal history state
+  const [withdrawalHistory, setWithdrawalHistory] = useState({ show: false, loading: false, items: [], error: "", filter: "" });
+
+  const fetchDashboardWithdrawalHistory = async () => {
+    try {
+      setWithdrawalHistory((p) => ({ ...p, loading: true, error: "" }));
+      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email || "";
+      const res = await AuthApiService.getWithdrawalHistory(withdrawalHistory.filter, email);
+      const list = res?.history || res?.data || res || [];
+      setWithdrawalHistory((p) => ({ ...p, loading: false, items: Array.isArray(list) ? list : [], error: "" }));
+    } catch (e) {
+      setWithdrawalHistory((p) => ({ ...p, loading: false, error: e.message || 'Failed to load withdrawal history' }));
+    }
+  };
   const [loadingLimits, setLoadingLimits] = useState({});
   const [investmentErrors, setInvestmentErrors] = useState({});
 
@@ -5839,6 +5853,63 @@ const InvestorDashboard = () => {
                         • Ensure your KYC is verified for faster processing
                       </li>
                     </ul>
+                    {/* Withdrawal History (moved here) */}
+                    <div className="mt-4">
+                      <button
+                        onClick={() => {
+                          setWithdrawalHistory((p) => ({ ...p, show: !p.show }));
+                          if (!withdrawalHistory.show) fetchDashboardWithdrawalHistory();
+                        }}
+                        className="text-blue-700 font-semibold text-sm hover:underline"
+                      >
+                        {withdrawalHistory.show ? 'Hide Withdrawal History' : 'View Withdrawal History'}
+                      </button>
+                    </div>
+                    {withdrawalHistory.show && (
+                      <div className="mt-3 bg-white border border-blue-200 rounded p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-semibold text-blue-800">History</h4>
+                          <select
+                            value={withdrawalHistory.filter}
+                            onChange={(e)=> setWithdrawalHistory((p)=> ({ ...p, filter: e.target.value }))}
+                            onBlur={fetchDashboardWithdrawalHistory}
+                            className="border rounded px-2 py-1 text-sm"
+                          >
+                            <option value="">All</option>
+                            <option value="pending">Pending</option>
+                            <option value="verified">Verified</option>
+                            <option value="completed">Completed</option>
+                            <option value="rejected">Rejected</option>
+                          </select>
+                        </div>
+                        {withdrawalHistory.loading ? (
+                          <p className="text-sm text-gray-600">Loading…</p>
+                        ) : withdrawalHistory.error ? (
+                          <p className="text-sm text-red-600">{withdrawalHistory.error}</p>
+                        ) : withdrawalHistory.items.length === 0 ? (
+                          <p className="text-sm text-gray-600">No withdrawal records.</p>
+                        ) : (
+                          <ul className="divide-y">
+                            {withdrawalHistory.items.map((item, idx) => (
+                              <li key={idx} className="py-2 text-sm flex items-center justify-between">
+                                <div>
+                                  <div className="font-medium capitalize">{item.status || item.state || 'pending'}</div>
+                                  <div className="text-gray-600">{item.created_at || item.updated_at || ''}</div>
+                                </div>
+                                <div className="text-right">
+                                  {item.amount !== undefined && (
+                                    <div className="font-semibold">{item.amount}</div>
+                                  )}
+                                  {item.withdraw_id && (
+                                    <div className="text-gray-500 font-mono text-xs">{item.withdraw_id}</div>
+                                  )}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Quick Stats for Withdrawal */}

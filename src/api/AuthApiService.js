@@ -8,6 +8,49 @@ class AuthApiService {
     this.baseURL = API_BASE_URL // ✅ ALWAYS USE BACKEND
   }
 
+  // Withdrawal APIs
+  async getWithdrawalHistory(status = "", email = "") {
+    try {
+      const params = new URLSearchParams();
+      if (status) params.append('status', status);
+      if (email) params.append('email', email);
+      const endpoint = `/investor/withdraw-history${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Failed to fetch withdrawal history (${res.status})`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getWithdrawalHistory failed:', e);
+      throw e;
+    }
+  }
+
+  async getWithdrawalStatus(withdraw_id = "", email = "") {
+    try {
+      const params = new URLSearchParams();
+      if (withdraw_id) params.append('withdraw_id', withdraw_id);
+      if (email) params.append('email', email);
+      const endpoint = `/investor/withdraw-status${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `${this.baseURL}${endpoint}`;
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Failed to fetch withdrawal status (${res.status})`);
+      }
+      return data;
+    } catch (e) {
+      console.error('❌ getWithdrawalStatus failed:', e);
+      throw e;
+    }
+  }
+
 
   /**
  * Global HTML error handler - strips HTML and returns clean error messages
@@ -407,6 +450,32 @@ async adminGetFounders() {
     throw e;
   }
 }
+
+  /**
+   * Investor Dashboard: Quick Stats
+   * GET /api/investor/dashboard/quick-stats
+   */
+  async getInvestorQuickStats() {
+    try {
+      const endpoint = '/investor/dashboard/quick-stats';
+      const url = `${this.baseURL}${endpoint}`;
+
+      const headers = { ...this.getAuthHeaders(), 'Content-Type': 'application/json' };
+
+      const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+
+      if (!res.ok || data?.status === false) {
+        throw new Error(data?.message || `Quick stats fetch failed with ${res.status}`);
+      }
+
+      return data;
+    } catch (e) {
+      console.error('❌ getInvestorQuickStats failed:', e);
+      throw e;
+    }
+  }
 
 // Get investors list for admin
 async adminGetInvestors() {
