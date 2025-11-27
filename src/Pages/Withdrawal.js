@@ -566,6 +566,10 @@ export default function Withdrawal() {
         try {
           await pollWithdrawalStatus();
         } catch {}
+        try {
+          // Notify Dashboard to refresh pending and profit
+          window.dispatchEvent(new Event('withdrawal:submitted'));
+        } catch {}
       } else {
         throw new Error(data.message || "Failed to submit withdrawal");
       }

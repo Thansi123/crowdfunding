@@ -85,6 +85,25 @@ const InvestorDashboard = () => {
     return fullUrl;
   };
 
+  // Fetch withdrawal history when switching to withdrawal tab
+  useEffect(() => {
+    if (activeTab === 'withdrawal') {
+      fetchDashboardWithdrawalHistory();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
+  // Refresh when a withdrawal is submitted elsewhere
+  useEffect(() => {
+    const onSubmitted = () => {
+      fetchDashboardWithdrawalHistory();
+      fetchTotalProfit();
+    };
+    window.addEventListener('withdrawal:submitted', onSubmitted);
+    return () => window.removeEventListener('withdrawal:submitted', onSubmitted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Fetch withdrawn profit per project
   const loadWithdrawnProfits = async (invList) => {
     const list = invList || investments;
@@ -5921,7 +5940,18 @@ const InvestorDashboard = () => {
                       <div className="text-2xl font-bold text-green-600">
                         <span className="inline-flex items-center">
                           <AedIcon />{" "}
-                          {totalProfitLoading ? 'Loading…' : totalProfit.toLocaleString()}
+                          {(() => {
+                            if (totalProfitLoading || withdrawalHistory.loading) return 'Loading…';
+                            const items = withdrawalHistory.items || [];
+                            const pendingSum = items
+                              .filter((it) => {
+                                const s = (it.status || it.state || '').toLowerCase();
+                                return s === 'pending' || s === 'verified';
+                              })
+                              .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+                            const effective = Math.max(0, (totalProfit || 0) - pendingSum);
+                            return effective.toLocaleString();
+                          })()}
                         </span>
                       </div>
                     </div>
@@ -5932,7 +5962,17 @@ const InvestorDashboard = () => {
                       </div>
                       <div className="text-2xl font-bold text-blue-600">
                         <span className="inline-flex items-center">
-                          <AedIcon /> 0
+                          <AedIcon /> {(() => {
+                            if (withdrawalHistory.loading) return 'Loading…';
+                            const items = withdrawalHistory.items || [];
+                            const sum = items
+                              .filter((it) => {
+                                const s = (it.status || it.state || '').toLowerCase();
+                                return s === 'pending' || s === 'verified';
+                              })
+                              .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+                            return sum.toLocaleString();
+                          })()}
                         </span>
                       </div>
                     </div>
