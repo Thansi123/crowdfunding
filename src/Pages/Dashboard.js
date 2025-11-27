@@ -85,24 +85,7 @@ const InvestorDashboard = () => {
     return fullUrl;
   };
 
-  // Fetch withdrawal history when switching to withdrawal tab
-  useEffect(() => {
-    if (activeTab === 'withdrawal') {
-      fetchDashboardWithdrawalHistory();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
-
-  // Refresh when a withdrawal is submitted elsewhere
-  useEffect(() => {
-    const onSubmitted = () => {
-      fetchDashboardWithdrawalHistory();
-      fetchTotalProfit();
-    };
-    window.addEventListener('withdrawal:submitted', onSubmitted);
-    return () => window.removeEventListener('withdrawal:submitted', onSubmitted);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  
 
   // Fetch withdrawn profit per project
   const loadWithdrawnProfits = async (invList) => {
@@ -728,6 +711,8 @@ const InvestorDashboard = () => {
   const [projectLimits, setProjectLimits] = useState({});
   // Withdrawal history state
   const [withdrawalHistory, setWithdrawalHistory] = useState({ show: false, loading: false, items: [], error: "", filter: "" });
+  const [pendingWithdrawTotal, setPendingWithdrawTotal] = useState(0);
+  const [pendingOptimistic, setPendingOptimistic] = useState(0);
 
   const fetchDashboardWithdrawalHistory = async () => {
     try {
@@ -736,6 +721,8 @@ const InvestorDashboard = () => {
       const res = await AuthApiService.getWithdrawalHistory(withdrawalHistory.filter, email);
       const list = res?.history || res?.data || res || [];
       setWithdrawalHistory((p) => ({ ...p, loading: false, items: Array.isArray(list) ? list : [], error: "" }));
+      // Reset optimistic pending once history is refreshed
+      setPendingOptimistic(0);
     } catch (e) {
       setWithdrawalHistory((p) => ({ ...p, loading: false, error: e.message || 'Failed to load withdrawal history' }));
     }
@@ -745,6 +732,41 @@ const InvestorDashboard = () => {
 
   const [availableLimits, setAvailableLimits] = useState({});
   const [loadingAvailableLimits, setLoadingAvailableLimits] = useState({});
+
+  // Derive pending/verified sum whenever history changes (must be after state declarations)
+  useEffect(() => {
+    const sum = (withdrawalHistory.items || [])
+      .filter((it) => {
+        const s = (it.status || it.state || '').toLowerCase();
+        return s === 'pending' || s === 'verified';
+      })
+      .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+    setPendingWithdrawTotal(sum);
+  }, [withdrawalHistory.items]);
+
+  // Refresh history/total when switching to withdrawal tab
+  useEffect(() => {
+    if (activeTab === 'withdrawal') {
+      fetchDashboardWithdrawalHistory();
+      fetchTotalProfit();
+    }
+  }, [activeTab]);
+
+  // Listen for storage events from Withdrawal.js after submit
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.key === 'withdrawal_event') {
+        fetchDashboardWithdrawalHistory();
+        fetchTotalProfit();
+      }
+      if (e.key === 'withdrawal_pending_add' && e.newValue) {
+        const amt = parseFloat(e.newValue) || 0;
+        if (amt > 0) setPendingOptimistic((prev) => prev + amt);
+      }
+    };
+    window.addEventListener('storage', handler);
+    return () => window.removeEventListener('storage', handler);
+  }, []);
 
   // KYC State - Updated to match API requirements
   const [kycData, setKycData] = useState({
@@ -5940,18 +5962,7 @@ const InvestorDashboard = () => {
                       <div className="text-2xl font-bold text-green-600">
                         <span className="inline-flex items-center">
                           <AedIcon />{" "}
-                          {(() => {
-                            if (totalProfitLoading || withdrawalHistory.loading) return 'Loading…';
-                            const items = withdrawalHistory.items || [];
-                            const pendingSum = items
-                              .filter((it) => {
-                                const s = (it.status || it.state || '').toLowerCase();
-                                return s === 'pending' || s === 'verified';
-                              })
-                              .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
-                            const effective = Math.max(0, (totalProfit || 0) - pendingSum);
-                            return effective.toLocaleString();
-                          })()}
+                          {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + pendingOptimistic)).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -5962,17 +5973,7 @@ const InvestorDashboard = () => {
                       </div>
                       <div className="text-2xl font-bold text-blue-600">
                         <span className="inline-flex items-center">
-                          <AedIcon /> {(() => {
-                            if (withdrawalHistory.loading) return 'Loading…';
-                            const items = withdrawalHistory.items || [];
-                            const sum = items
-                              .filter((it) => {
-                                const s = (it.status || it.state || '').toLowerCase();
-                                return s === 'pending' || s === 'verified';
-                              })
-                              .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
-                            return sum.toLocaleString();
-                          })()}
+                          <AedIcon /> {(pendingWithdrawTotal + pendingOptimistic).toLocaleString()}
                         </span>
                       </div>
                     </div>

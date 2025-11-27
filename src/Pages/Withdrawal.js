@@ -566,9 +566,16 @@ export default function Withdrawal() {
         try {
           await pollWithdrawalStatus();
         } catch {}
+        // Broadcast to Dashboard (same-tab and cross-tab)
         try {
-          // Notify Dashboard to refresh pending and profit
-          window.dispatchEvent(new Event('withdrawal:submitted'));
+          window.dispatchEvent(new Event('withdrawal_event'));
+          window.dispatchEvent(new CustomEvent('withdrawal_pending_add', { detail: parseFloat(amount) }));
+          localStorage.setItem('withdrawal_event', String(Date.now()));
+          localStorage.setItem('withdrawal_pending_add', String(parseFloat(amount)));
+          setTimeout(() => {
+            localStorage.removeItem('withdrawal_event');
+            localStorage.removeItem('withdrawal_pending_add');
+          }, 500);
         } catch {}
       } else {
         throw new Error(data.message || "Failed to submit withdrawal");
