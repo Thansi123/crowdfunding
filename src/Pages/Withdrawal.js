@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, Coins, AlertCircle, WifiOff } from "lucide-react";
 import AedIcon from "../components/AedIcon";
+import AedSvg from "../assets/aed2.svg";
 import AuthApiService from "../api/AuthApiService";
 
 export default function Withdrawal() {
@@ -27,6 +28,12 @@ export default function Withdrawal() {
     withdrawal: false,
     balance: false
   });
+  const [investments, setInvestments] = useState([]);
+  const [projectProfits, setProjectProfits] = useState({});
+  const [projectProfitLoading, setProjectProfitLoading] = useState(false);
+  const [projectNames, setProjectNames] = useState({});
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
 
   const BASE_URL = `${process.env.REACT_APP_BACKEND_URL}/api/investor`;
   const API_KEY = process.env.REACT_APP_X_API_KEY;
@@ -57,6 +64,73 @@ export default function Withdrawal() {
     }
   }, []);
 
+  // Load investor investments and per-project profits for dropdown
+  useEffect(() => {
+    const loadInvestmentsAndProfits = async () => {
+      try {
+        if (!isOnline) return;
+        const res = await AuthApiService.getInvestorInvestments();
+        const list = res?.investments || res?.data?.investments || res?.data || [];
+        const arr = Array.isArray(list) ? list : [];
+        setInvestments(arr);
+        if (!arr.length) return;
+
+        setProjectProfitLoading(true);
+        const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
+        const results = await Promise.allSettled(
+          arr.map((inv) => {
+            const pid = inv.projectId || inv.project_id;
+            if (!pid) return Promise.reject(new Error('missing project id'));
+            return AuthApiService.getProjectProfit(emailFromSession, pid);
+          })
+        );
+        const profitMap = {};
+        results.forEach((r, idx) => {
+          const inv = arr[idx];
+          const pid = inv.projectId || inv.project_id;
+          if (!pid) return;
+          if (r.status === 'fulfilled') {
+            const v = r.value;
+            const val = typeof v.total_profit_earned === 'number' ? v.total_profit_earned : (typeof v.total_profit === 'number' ? v.total_profit : 0);
+            profitMap[pid] = val;
+          } else {
+            profitMap[pid] = profitMap[pid] || 0;
+          }
+        });
+        setProjectProfits(profitMap);
+
+        // Fetch human-friendly project titles for dropdown labels
+        const nameResults = await Promise.allSettled(
+          arr.map((inv) => {
+            const pid = inv.projectId || inv.project_id;
+            if (!pid) return Promise.reject(new Error('missing project id'));
+            return AuthApiService.getInvestorProject(pid);
+          })
+        );
+        const nameMap = {};
+        nameResults.forEach((r, idx) => {
+          const inv = arr[idx];
+          const pid = inv.projectId || inv.project_id;
+          if (!pid) return;
+          if (r.status === 'fulfilled' && r.value && r.value.project) {
+            const p = r.value.project;
+            nameMap[pid] = p.title || p.project_name || p.name || nameMap[pid] || '';
+          }
+        });
+        setProjectNames(nameMap);
+      } catch (e) {
+        console.warn('Failed to load investments/profits for withdrawal dropdown', e);
+      } finally {
+        setProjectProfitLoading(false);
+      }
+    };
+
+    // Only load once we have (or likely have) an email
+    if (email) {
+      loadInvestmentsAndProfits();
+    }
+  }, [email, isOnline]);
+
   const initializeBalance = async (user) => {
     // Strategy 1: Check user data first
     if (user.balance !== undefined) {
@@ -76,14 +150,16 @@ export default function Withdrawal() {
     }
   };
 
-  // Poll latest status a few times to keep UI fresh
+  // Poll latest status a few times to keep UI fresh; returns last known status
   const pollWithdrawalStatus = async (tries = 6, intervalMs = 3000) => {
+    let last = (withdrawStatus?.data?.status || withdrawStatus?.data?.current_status || '').toLowerCase();
     for (let i = 0; i < tries; i++) {
       await fetchWithdrawalStatus();
-      const s = (withdrawStatus?.data?.status || withdrawStatus?.data?.current_status || '').toLowerCase();
-      if (["verified","completed","rejected"].includes(s)) return;
+      last = (withdrawStatus?.data?.status || withdrawStatus?.data?.current_status || '').toLowerCase();
+      if (["verified","completed","rejected"].includes(last)) return last;
       await new Promise(r => setTimeout(r, intervalMs));
     }
+    return last;
   };
 
   const fetchWithdrawalStatus = async (withdrawId = "") => {
@@ -250,29 +326,14 @@ export default function Withdrawal() {
     setBalanceError(false);
     
     try {
-      const emailFromSession = JSON.parse(sessionStorage.getItem("user") || '{}')?.email || email;
-      const data = await AuthApiService.getTotalProfit(emailFromSession);
-      const profitValue = typeof data.total_profit_all_projects !== 'undefined' ? data.total_profit_all_projects : (data.total_profit || data.available_profit);
-      if (typeof profitValue === 'number') {
-        setAvailableBalance(profitValue);
-        updateUserBalanceInStorage(profitValue);
-      } else {
-        throw new Error("Unable to fetch profit information");
-      }
-      
-    } catch (error) {
-      console.error("Profit fetch error:", error);
-      setBalanceError(true);
-      
-      // Try to get balance from session storage as fallback
+      // Do NOT call profit API here; rely entirely on cached values set elsewhere (e.g., Dashboard or login)
       const cachedBalance = getCachedBalance();
       if (cachedBalance !== null) {
         setAvailableBalance(cachedBalance);
-        toast.success("Using cached profit data");
-        return;
+      } else {
+        setBalanceError(true);
+        toast.error("Available profit is not cached. Please open your dashboard once while online.");
       }
-      
-      toast.error("Failed to load profit. Please check your connection.");
     } finally {
       setIsLoading(prev => ({ ...prev, balance: false }));
     }
@@ -322,6 +383,11 @@ export default function Withdrawal() {
       return;
     }
 
+    if (!selectedProjectId) {
+      toast.error("Please select a project to withdraw from.");
+      return;
+    }
+
     if (availableBalance <= 0) {
       toast.error("Insufficient profit for withdrawal.");
       return;
@@ -337,8 +403,9 @@ export default function Withdrawal() {
       return;
     }
 
-    if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available profit.");
+    const projectProfit = getSelectedProjectProfit();
+    if (parseFloat(amount) > projectProfit) {
+      toast.error("Withdrawal amount exceeds selected project's available profit.");
       return;
     }
 
@@ -522,6 +589,11 @@ export default function Withdrawal() {
       return;
     }
 
+    if (!selectedProjectId) {
+      toast.error("Please select a project to withdraw from.");
+      return;
+    }
+
     if (parseFloat(amount) < 100) {
       toast.error("Minimum withdrawal amount is 100");
       return;
@@ -540,12 +612,15 @@ export default function Withdrawal() {
     setIsLoading(prev => ({ ...prev, withdrawal: true }));
     
     try {
-      // Align with API schema: { amount, project_name?, withdraw_type }
+      // Align with API schema: { amount, project_name?, project_id?, withdraw_type }
+      const selectedInvestment = investments.find(inv => (inv.projectId || inv.project_id) === selectedProjectId) || {};
+      const projectName = selectedInvestment.project_name || selectedInvestment.project_title || selectedInvestment.project?.title || selectedInvestment.project?.project_name || selectedProjectId;
       const payload = {
         amount: Math.round(parseFloat(amount) * 100) / 100,
         withdraw_type: 'profit',
+        project_id: selectedProjectId,
+        project_name: projectName,
       };
-      // If you later add project selection, set payload.project_name accordingly
 
       const emailFromSession = (() => { try { return JSON.parse(sessionStorage.getItem('user')||'{}')?.email || email; } catch { return email; }})();
       const data = await makeApiRequest(`/withdraw-request?email=${encodeURIComponent(emailFromSession)}`, 'POST', payload);
@@ -563,8 +638,9 @@ export default function Withdrawal() {
           await fetchWithdrawalHistory();
         } catch {}
         // Start short polling to update status to verified/completed
+        let finalStatus = '';
         try {
-          await pollWithdrawalStatus();
+          finalStatus = await pollWithdrawalStatus();
         } catch {}
         // Broadcast to Dashboard (same-tab and cross-tab)
         try {
@@ -577,6 +653,18 @@ export default function Withdrawal() {
             localStorage.removeItem('withdrawal_pending_add');
           }, 500);
         } catch {}
+        // If admin rejects, refund back to available profit locally as well
+        if (finalStatus === 'rejected') {
+          const refund = parseFloat(amount) || 0;
+          const newBal = (availableBalance + refund);
+          setAvailableBalance(newBal);
+          updateUserBalanceInStorage(newBal);
+          try {
+            window.dispatchEvent(new Event('withdrawal_event'));
+            localStorage.setItem('withdrawal_event', String(Date.now()));
+            setTimeout(() => { localStorage.removeItem('withdrawal_event'); }, 500);
+          } catch {}
+        }
       } else {
         throw new Error(data.message || "Failed to submit withdrawal");
       }
@@ -596,6 +684,7 @@ export default function Withdrawal() {
   const resetFlow = () => {
     setOtp("");
     setAmount("");
+    setSelectedProjectId("");
     setIsOtpSent(false);
     setIsVerified(false);
     setWithdrawalSubmitted(false);
@@ -615,13 +704,55 @@ export default function Withdrawal() {
     }).format(value);
   };
 
+  // Helper: profit available for currently selected project (fallback to total if none selected)
+  const getSelectedProjectProfit = () => {
+    if (selectedProjectId) {
+      const p = projectProfits[selectedProjectId];
+      return typeof p === 'number' ? p : 0;
+    }
+    return availableBalance;
+  };
+
+  const getPendingSumFromHistory = () => {
+    try {
+      const items = Array.isArray(historyState.data) ? historyState.data : [];
+      return items
+        .filter(it => {
+          const s = (it.status || it.state || '').toLowerCase();
+          return s === 'pending' || s === 'verified' || s === 'completed' || s === 'complete';
+        })
+        .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+    } catch {
+      return 0;
+    }
+  };
+
+  // Mirror Dashboard vars locally for consistent JSX usage
+  const totalsFromHistory = useMemo(() => {
+    const sums = { pendingWithdrawTotal: 0, totalWithdrawn: 0 };
+    const items = Array.isArray(historyState.data) ? historyState.data : [];
+    for (const it of items) {
+      const s = (it.status || it.state || '').toLowerCase();
+      const amt = parseFloat(it.amount) || 0;
+      if (s === 'pending' || s === 'verified') sums.pendingWithdrawTotal += amt;
+      if (s === 'completed' || s === 'complete') sums.totalWithdrawn += amt;
+    }
+    return sums;
+  }, [historyState.data]);
+
+  const totalProfitLoading = isLoading.balance;
+  const totalProfit = availableBalance;
+  const { pendingWithdrawTotal, totalWithdrawn } = totalsFromHistory;
+  const [pendingOptimistic] = useState(0);
+
   // Derived validation message for amount
   const amountError = (() => {
     if (amount === "" || amount === null || typeof amount === 'undefined') return "";
     const val = parseFloat(amount);
     if (Number.isNaN(val)) return "Enter a valid amount";
     if (val < 100) return "Minimum withdrawal amount is 100";
-    if (val > availableBalance) return "Withdrawal amount exceeds available profit";
+    const projectProfit = getSelectedProjectProfit();
+    if (val > projectProfit) return "Withdrawal amount exceeds selected project's available profit";
     return "";
   })();
 
@@ -650,10 +781,13 @@ export default function Withdrawal() {
         balanceError ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'
       }`}>
         <div className="flex justify-between items-center">
-          <span className="text-gray-700 font-medium">Available Profit:</span>
-          <span className="text-2xl font-bold text-blue-700">
-            {isLoading.balance ? "Loading..." : (<><AedIcon /> {formatCurrency(availableBalance)}</>)}
-          </span>
+          <span className="text-gray-700 font-semibold">Available Profit</span>
+          <div className="text-xl md:text-2xl font-bold text-blue-700">
+            <span className="inline-flex items-center flex-wrap gap-1">
+              <AedIcon />{" "}
+              {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + totalWithdrawn + pendingOptimistic)).toLocaleString()}
+            </span>
+          </div>
         </div>
         
         {balanceError && (
@@ -709,9 +843,87 @@ export default function Withdrawal() {
         ))}
       </div>
 
-      {/* Step 1: Amount Input & OTP Send */}
+      {/* Step 1: Project & Amount Input & OTP Send */}
       {!isOtpSent && !withdrawalSubmitted && (
         <div className="space-y-6">
+          {/* Project selection */}
+          <div className="mb-6 relative">
+            <label className="block text-gray-700 font-medium mb-2">Select Project</label>
+            <button
+              type="button"
+              onClick={() => setIsProjectDropdownOpen(o => !o)}
+              className="w-full border border-gray-300 rounded-lg px-4 py-3 flex items-center justify-between bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <span className="text-gray-700 text-sm truncate text-left flex-1">
+                {(() => {
+                  if (!selectedProjectId) return 'Choose a project...';
+                  const inv = investments.find(i => (i.projectId || i.project_id) === selectedProjectId);
+                  const pid = selectedProjectId;
+                  const baseName =
+                    (pid && projectNames[pid]) ||
+                    inv?.project_name ||
+                    inv?.project_title ||
+                    inv?.project?.title ||
+                    inv?.project?.project_name ||
+                    inv?.project?.name ||
+                    'Unnamed Project';
+                  const pProfit = projectProfits[pid];
+                  const profitLabel = typeof pProfit === 'number' ? pProfit.toLocaleString() : '';
+                  if (!profitLabel) return baseName;
+                  return (
+                    <span className="flex items-center justify-between w-full">
+                      <span className="truncate mr-2">{baseName}</span>
+                      <span className="flex items-center whitespace-nowrap text-gray-700">
+                        <img src={AedSvg} alt="AED" className="w-4 h-4 mr-1" />
+                        <span>{profitLabel}</span>
+                      </span>
+                    </span>
+                  );
+                })()}
+              </span>
+              <span className="ml-2 text-gray-500">▾</span>
+            </button>
+
+            {isProjectDropdownOpen && (
+              <div className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                {investments.length === 0 ? (
+                  <div className="px-4 py-2 text-sm text-gray-500">No projects available</div>
+                ) : (
+                  investments.map((inv) => {
+                    const pid = inv.projectId || inv.project_id;
+                    if (!pid) return null;
+                    const baseName =
+                      (pid && projectNames[pid]) ||
+                      inv.project_name ||
+                      inv.project_title ||
+                      inv.project?.title ||
+                      inv.project?.project_name ||
+                      inv.project?.name ||
+                      'Unnamed Project';
+                    const pProfit = projectProfits[pid];
+                    const profitLabel = typeof pProfit === 'number' ? pProfit.toLocaleString() : (projectProfitLoading ? 'Loading…' : '');
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        onClick={() => { setSelectedProjectId(pid); setIsProjectDropdownOpen(false); }}
+                        className={`w-full px-4 py-2 flex items-center justify-between text-sm hover:bg-blue-50 ${selectedProjectId === pid ? 'bg-blue-50' : ''}`}
+                      >
+                        <span className="text-gray-800 truncate mr-2">{baseName}</span>
+                        <span className="flex items-center text-gray-700 whitespace-nowrap">
+                          {typeof pProfit === 'number' && (
+                            <img src={AedSvg} alt="AED" className="w-4 h-4 mr-1" />
+                          )}
+                          <span>{profitLabel}</span>
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="mb-6">
             <label className="block text-gray-700 font-medium mb-2">Withdrawal Amount</label>
             <div className="relative">
@@ -752,7 +964,7 @@ export default function Withdrawal() {
 
           <button
             onClick={sendOtp}
-            disabled={isLoading.sendOtp || !email || !amount || availableBalance <= 0 || parseFloat(amount) > availableBalance || parseFloat(amount) < 100 || !isOnline}
+            disabled={isLoading.sendOtp || !email || !amount || !selectedProjectId || availableBalance <= 0 || !!amountError || !isOnline}
             className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors font-semibold"
           >
             {isLoading.sendOtp ? "Sending OTP..." : "Send OTP"}
