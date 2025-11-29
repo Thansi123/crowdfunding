@@ -676,6 +676,37 @@ export default function Withdrawal() {
     return map;
   }, [historyState.data, projectNames, investments]);
 
+  // Map: project_id -> sum(withdrawals with statuses completed/complete) for Balance display
+  const usedByProjectCompleted = useMemo(() => {
+    const map = {};
+    const items = Array.isArray(historyState.data) ? historyState.data : [];
+    const norm = (v) => (v || '').toString().trim().toLowerCase();
+    const nameToPid = Object.entries(projectNames).reduce((acc, [pid, name]) => {
+      if (name) acc[norm(name)] = pid;
+      return acc;
+    }, {});
+    (Array.isArray(investments) ? investments : []).forEach((inv) => {
+      const pid = inv.projectId || inv.project_id;
+      if (!pid) return;
+      const label = inv.project_name || inv.project_title || inv.project?.title || inv.project?.project_name || inv.project?.name;
+      if (label) nameToPid[norm(label)] = pid;
+    });
+    for (const it of items) {
+      const s = (it.status || it.state || '').toLowerCase();
+      if (s === 'completed' || s === 'complete') {
+        const amt = parseFloat(it.amount) || 0;
+        let pid = it.project_id || it.projectId || it.project?.id || it.project?.project_id || it.project_uuid;
+        if (!pid) {
+          const nm = norm(it.project_name || it.projectTitle || it.project?.title || it.project?.project_name || it.project?.name);
+          if (nm && nameToPid[nm]) pid = nameToPid[nm];
+        }
+        if (!pid) continue;
+        map[pid] = (map[pid] || 0) + amt;
+      }
+    }
+    return map;
+  }, [historyState.data, projectNames, investments]);
+
   // Derived validation message for amount
   const amountError = (() => {
     if (amount === "" || amount === null || typeof amount === 'undefined') return "";
@@ -755,15 +786,17 @@ export default function Withdrawal() {
                     inv?.project?.project_name ||
                     inv?.project?.name ||
                     'Unnamed Project';
-                  const pProfit = projectProfits[pid];
-                  const profitLabel = typeof pProfit === 'number' ? pProfit.toLocaleString() : '';
-                  if (!profitLabel) return baseName;
+                  const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
+                  const usedCompleted = typeof usedByProjectCompleted[pid] === 'number' ? usedByProjectCompleted[pid] : 0;
+                  const balance = Math.max(0, base - usedCompleted);
+                  const balanceLabel = Number.isFinite(balance) ? balance.toLocaleString() : '';
+                  if (!balanceLabel) return baseName;
                   return (
                     <span className="flex items-center justify-between w-full">
                       <span className="truncate mr-2">{baseName}</span>
                       <span className="flex items-center whitespace-nowrap text-gray-700">
                         <img src={AedSvg} alt="AED" className="w-4 h-4 mr-1" />
-                        <span>{profitLabel}</span>
+                        <span>{balanceLabel}</span>
                       </span>
                     </span>
                   );
@@ -789,9 +822,9 @@ export default function Withdrawal() {
                       inv.project?.name ||
                       'Unnamed Project';
                     const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
-                    const used = typeof usedByProjectAllStatuses[pid] === 'number' ? usedByProjectAllStatuses[pid] : 0;
-                    const pProfit = Math.max(0, base - used);
-                    const profitLabel = (projectProfitLoading && !Number.isFinite(pProfit)) ? 'Loading…' : pProfit.toLocaleString();
+                    const usedCompleted = typeof usedByProjectCompleted[pid] === 'number' ? usedByProjectCompleted[pid] : 0;
+                    const balance = Math.max(0, base - usedCompleted);
+                    const profitLabel = (projectProfitLoading && !Number.isFinite(balance)) ? 'Loading…' : balance.toLocaleString();
                     return (
                       <button
                         key={pid}
@@ -801,7 +834,7 @@ export default function Withdrawal() {
                       >
                         <span className="text-gray-800 truncate mr-2">{baseName}</span>
                         <span className="flex items-center text-gray-700 whitespace-nowrap">
-                          {typeof pProfit === 'number' && pProfit > 0 && (
+                          {typeof balance === 'number' && balance > 0 && (
                             <img src={AedSvg} alt="AED" className="w-4 h-4 mr-1" />
                           )}
                           <span>{profitLabel}</span>
