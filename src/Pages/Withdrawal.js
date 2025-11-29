@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { CreditCard, Shield, Clock, CheckCircle, RefreshCw, Mail, FileText, Coins, AlertCircle, WifiOff } from "lucide-react";
+import { Clock, CheckCircle, Mail, WifiOff } from "lucide-react";
 import AedIcon from "../components/AedIcon";
 import AedSvg from "../assets/aed2.svg";
 import AuthApiService from "../api/AuthApiService";
@@ -14,8 +14,6 @@ export default function Withdrawal() {
   const [withdrawalSubmitted, setWithdrawalSubmitted] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const [amount, setAmount] = useState("");
-  const [availableBalance, setAvailableBalance] = useState(0);
-  const [balanceError, setBalanceError] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [withdrawStatus, setWithdrawStatus] = useState({ loading: false, data: null, error: "" });
   const [historyState, setHistoryState] = useState({ loading: false, data: [], error: "", filter: "" , show: false});
@@ -25,8 +23,7 @@ export default function Withdrawal() {
     verifyOtp: false,
     resendOtp: false,
     bankDetails: false,
-    withdrawal: false,
-    balance: false
+    withdrawal: false
   });
   const [investments, setInvestments] = useState([]);
   const [projectProfits, setProjectProfits] = useState({});
@@ -52,15 +49,12 @@ export default function Withdrawal() {
     };
   }, []);
 
-  // Get user data from localStorage
+  // Get user data from sessionStorage
   useEffect(() => {
     const userData = sessionStorage.getItem("user");
     if (userData) {
       const user = JSON.parse(userData);
       setEmail(user.email || "");
-      
-      // Try multiple fallback strategies for balance
-      initializeBalance(user);
     }
   }, []);
 
@@ -131,24 +125,7 @@ export default function Withdrawal() {
     }
   }, [email, isOnline]);
 
-  const initializeBalance = async (user) => {
-    // Strategy 1: Check user data first
-    if (user.balance !== undefined) {
-      setAvailableBalance(user.balance);
-      console.log("Profit from user data:", user.balance);
-    } else if (user.availableBalance !== undefined) {
-      setAvailableBalance(user.availableBalance);
-      console.log("Available profit from user data:", user.availableBalance);
-    }
-    
-    // Strategy 2: Try API call if online
-    if (isOnline) {
-      await fetchAvailableBalance();
-    } else {
-      setBalanceError(true);
-      toast.error("You are offline. Using cached data.");
-    }
-  };
+  // Removed available profit initialization (now rely solely on per-project profit)
 
   // Poll latest status a few times to keep UI fresh; returns last known status
   const pollWithdrawalStatus = async (tries = 6, intervalMs = 3000) => {
@@ -318,63 +295,11 @@ export default function Withdrawal() {
     throw new Error("All connection attempts failed. Please try again later.");
   };
 
-  // Fetch available profit with comprehensive fallbacks
-  const fetchAvailableBalance = async () => {
-    if (isLoading.balance) return;
-    
-    setIsLoading(prev => ({ ...prev, balance: true }));
-    setBalanceError(false);
-    
-    try {
-      // Do NOT call profit API here; rely entirely on cached values set elsewhere (e.g., Dashboard or login)
-      const cachedBalance = getCachedBalance();
-      if (cachedBalance !== null) {
-        setAvailableBalance(cachedBalance);
-      } else {
-        setBalanceError(true);
-        toast.error("Available profit is not cached. Please open your dashboard once while online.");
-      }
-    } finally {
-      setIsLoading(prev => ({ ...prev, balance: false }));
-    }
-  };
+  // Removed available profit fetch helper
 
-  // Helper function to get cached profit
-  const getCachedBalance = () => {
-    try {
-      const userData = sessionStorage.getItem("user");
-      if (userData) {
-        const user = JSON.parse(userData);
-        if (user.balance !== undefined) return user.balance;
-        if (user.availableBalance !== undefined) return user.availableBalance;
-      }
-      
-      // Check if we have a separate profit storage
-      const storedBalance = sessionStorage.getItem("lastKnownBalance");
-      return storedBalance ? parseFloat(storedBalance) : null;
-    } catch (error) {
-      return null;
-    }
-  };
+  // Removed available profit cache helper
 
-  // Helper function to update profit in storage
-  const updateUserBalanceInStorage = (newBalance) => {
-    try {
-      // Update user object in session storage
-      const userData = sessionStorage.getItem("user");
-      if (userData) {
-        const user = JSON.parse(userData);
-        user.balance = newBalance;
-        user.availableBalance = newBalance;
-        sessionStorage.setItem("user", JSON.stringify(user));
-      }
-      
-      // Also store separately for quick access
-      sessionStorage.setItem("lastKnownBalance", newBalance.toString());
-    } catch (error) {
-      console.error("Error updating profit in storage:", error);
-    }
-  };
+  // Removed available profit storage updater
 
   // Step 1: Send OTP
   const sendOtp = async () => {
@@ -388,8 +313,9 @@ export default function Withdrawal() {
       return;
     }
 
-    if (availableBalance <= 0) {
-      toast.error("Insufficient profit for withdrawal.");
+    const projectProfit = getSelectedProjectProfit();
+    if (projectProfit <= 0) {
+      toast.error("Insufficient profit for the selected project.");
       return;
     }
 
@@ -403,7 +329,7 @@ export default function Withdrawal() {
       return;
     }
 
-    const projectProfit = getSelectedProjectProfit();
+    // reuse computed projectProfit to enforce max amount
     if (parseFloat(amount) > projectProfit) {
       toast.error("Withdrawal amount exceeds selected project's available profit.");
       return;
@@ -599,10 +525,7 @@ export default function Withdrawal() {
       return;
     }
 
-    if (parseFloat(amount) > availableBalance) {
-      toast.error("Withdrawal amount exceeds available profit.");
-      return;
-    }
+    // Rely on per-project profit validation above
 
     if (!isOnline) {
       toast.error("You are offline. Please check your internet connection.");
@@ -628,9 +551,7 @@ export default function Withdrawal() {
       if (data?.status || data?.message?.toLowerCase()?.includes('created') || data?.code === 201) {
         toast.success("Withdrawal submitted successfully!");
         setWithdrawalSubmitted(true);
-        const newBalance = availableBalance - parseFloat(amount);
-        setAvailableBalance(newBalance);
-        updateUserBalanceInStorage(newBalance);
+        // Do not mutate availableBalance here; the UI derives available profit from history to avoid double subtraction
         try {
           await fetchWithdrawalStatus();
         } catch {}
@@ -653,18 +574,7 @@ export default function Withdrawal() {
             localStorage.removeItem('withdrawal_pending_add');
           }, 500);
         } catch {}
-        // If admin rejects, refund back to available profit locally as well
-        if (finalStatus === 'rejected') {
-          const refund = parseFloat(amount) || 0;
-          const newBal = (availableBalance + refund);
-          setAvailableBalance(newBal);
-          updateUserBalanceInStorage(newBal);
-          try {
-            window.dispatchEvent(new Event('withdrawal_event'));
-            localStorage.setItem('withdrawal_event', String(Date.now()));
-            setTimeout(() => { localStorage.removeItem('withdrawal_event'); }, 500);
-          } catch {}
-        }
+        // No local refunds needed; history refresh will adjust derived available profit
       } else {
         throw new Error(data.message || "Failed to submit withdrawal");
       }
@@ -690,10 +600,7 @@ export default function Withdrawal() {
     setWithdrawalSubmitted(false);
     setTimeLeft(0);
     setBankDetails(null);
-    // Refresh balance if online
-    if (isOnline) {
-      fetchAvailableBalance();
-    }
+    // No available profit refresh needed
   };
 
   // Format currency
@@ -704,46 +611,70 @@ export default function Withdrawal() {
     }).format(value);
   };
 
-  // Helper: profit available for currently selected project (fallback to total if none selected)
+  // Helper: profit available for currently selected project
   const getSelectedProjectProfit = () => {
-    if (selectedProjectId) {
-      const p = projectProfits[selectedProjectId];
-      return typeof p === 'number' ? p : 0;
-    }
-    return availableBalance;
+    if (!selectedProjectId) return 0;
+    const base = typeof projectProfits[selectedProjectId] === 'number' ? projectProfits[selectedProjectId] : 0;
+    const used = typeof usedByProjectAllStatuses[selectedProjectId] === 'number' ? usedByProjectAllStatuses[selectedProjectId] : 0;
+    return Math.max(0, base - used);
   };
 
-  const getPendingSumFromHistory = () => {
-    try {
-      const items = Array.isArray(historyState.data) ? historyState.data : [];
-      return items
-        .filter(it => {
-          const s = (it.status || it.state || '').toLowerCase();
-          return s === 'pending' || s === 'verified' || s === 'completed' || s === 'complete';
-        })
-        .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
-    } catch {
-      return 0;
-    }
-  };
+  // Removed global pending sum helper (not needed after removing global available profit)
 
-  // Mirror Dashboard vars locally for consistent JSX usage
-  const totalsFromHistory = useMemo(() => {
-    const sums = { pendingWithdrawTotal: 0, totalWithdrawn: 0 };
+  // Removed dashboard-style totals (not used in this page)
+
+  // Auto-refresh history: on mount, on storage events, and every 30s
+  useEffect(() => {
+    try { fetchWithdrawalHistory(); } catch {}
+    const onStorage = (e) => {
+      if (e && (e.key === 'withdrawal_event' || e.key === 'withdrawal_pending_add')) {
+        try { fetchWithdrawalHistory(); } catch {}
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    const id = setInterval(() => { try { fetchWithdrawalHistory(); } catch {} }, 30000);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      clearInterval(id);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Map: project_id -> sum(withdrawals with statuses pending/verified/completed)
+  const usedByProjectAllStatuses = useMemo(() => {
+    const map = {};
     const items = Array.isArray(historyState.data) ? historyState.data : [];
+    const norm = (v) => (v || '').toString().trim().toLowerCase();
+    // Build reverse name->pid from projectNames for fallback
+    const nameToPid = Object.entries(projectNames).reduce((acc, [pid, name]) => {
+      if (name) acc[norm(name)] = pid;
+      return acc;
+    }, {});
+    // Also include investment-derived names as additional fallbacks
+    (Array.isArray(investments) ? investments : []).forEach((inv) => {
+      const pid = inv.projectId || inv.project_id;
+      if (!pid) return;
+      const label = inv.project_name || inv.project_title || inv.project?.title || inv.project?.project_name || inv.project?.name;
+      if (label) nameToPid[norm(label)] = pid;
+    });
     for (const it of items) {
       const s = (it.status || it.state || '').toLowerCase();
-      const amt = parseFloat(it.amount) || 0;
-      if (s === 'pending' || s === 'verified') sums.pendingWithdrawTotal += amt;
-      if (s === 'completed' || s === 'complete') sums.totalWithdrawn += amt;
+      // include broader set of in-flight/final statuses
+      if ([
+        'pending','verified','completed','complete','processing','processed','initiated','requested','submitted','approved'
+      ].includes(s)) {
+        const amt = parseFloat(it.amount) || 0;
+        let pid = it.project_id || it.projectId || it.project?.id || it.project?.project_id || it.project_uuid;
+        if (!pid) {
+          const nm = norm(it.project_name || it.projectTitle || it.project?.title || it.project?.project_name || it.project?.name);
+          if (nm && nameToPid[nm]) pid = nameToPid[nm];
+        }
+        if (!pid) continue;
+        map[pid] = (map[pid] || 0) + amt;
+      }
     }
-    return sums;
-  }, [historyState.data]);
-
-  const totalProfitLoading = isLoading.balance;
-  const totalProfit = availableBalance;
-  const { pendingWithdrawTotal, totalWithdrawn } = totalsFromHistory;
-  const [pendingOptimistic] = useState(0);
+    return map;
+  }, [historyState.data, projectNames, investments]);
 
   // Derived validation message for amount
   const amountError = (() => {
@@ -756,13 +687,7 @@ export default function Withdrawal() {
     return "";
   })();
 
-  const handleRetryBalance = () => {
-    if (isOnline) {
-      fetchAvailableBalance();
-    } else {
-      toast.error("You are offline. Please check your internet connection.");
-    }
-  };
+  // Removed available profit retry handler
 
   return (
     <div className="max-w-md mx-auto">
@@ -776,44 +701,7 @@ export default function Withdrawal() {
         </div>
       )}
       
-      {/* Available Profit Display */}
-      <div className={`border rounded-lg p-4 mb-6 ${
-        balanceError ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'
-      }`}>
-        <div className="flex justify-between items-center">
-          <span className="text-gray-700 font-semibold">Available Profit</span>
-          <div className="text-xl md:text-2xl font-bold text-blue-700">
-            <span className="inline-flex items-center flex-wrap gap-1">
-              <AedIcon />{" "}
-              {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + totalWithdrawn + pendingOptimistic)).toLocaleString()}
-            </span>
-          </div>
-        </div>
-        
-        {balanceError && (
-          <div className="mt-2 flex items-center justify-between">
-            <div className="flex items-center text-yellow-700 text-sm">
-              <AlertCircle className="w-4 h-4 mr-1" />
-              {isOnline ? "Unable to update profit" : "Using cached data"}
-            </div>
-            {isOnline && (
-              <button 
-                onClick={handleRetryBalance}
-                className="text-blue-600 text-sm hover:text-blue-700 font-medium"
-              >
-                Retry
-              </button>
-            )}
-          </div>
-        )}
-        
-        {availableBalance <= 0 && !balanceError && (
-          <p className="text-red-600 text-sm mt-2 flex items-center">
-            <Shield className="w-4 h-4 mr-1" />
-            Insufficient profit for withdrawal
-          </p>
-        )}
-      </div>
+      {/* Available Profit section removed */}
       
       {/* Progress Indicator */}
       <div className="flex items-center justify-between mb-8">
@@ -900,8 +788,10 @@ export default function Withdrawal() {
                       inv.project?.project_name ||
                       inv.project?.name ||
                       'Unnamed Project';
-                    const pProfit = projectProfits[pid];
-                    const profitLabel = typeof pProfit === 'number' ? pProfit.toLocaleString() : (projectProfitLoading ? 'Loading…' : '');
+                    const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
+                    const used = typeof usedByProjectAllStatuses[pid] === 'number' ? usedByProjectAllStatuses[pid] : 0;
+                    const pProfit = Math.max(0, base - used);
+                    const profitLabel = (projectProfitLoading && !Number.isFinite(pProfit)) ? 'Loading…' : pProfit.toLocaleString();
                     return (
                       <button
                         key={pid}
@@ -911,7 +801,7 @@ export default function Withdrawal() {
                       >
                         <span className="text-gray-800 truncate mr-2">{baseName}</span>
                         <span className="flex items-center text-gray-700 whitespace-nowrap">
-                          {typeof pProfit === 'number' && (
+                          {typeof pProfit === 'number' && pProfit > 0 && (
                             <img src={AedSvg} alt="AED" className="w-4 h-4 mr-1" />
                           )}
                           <span>{profitLabel}</span>
@@ -932,7 +822,8 @@ export default function Withdrawal() {
                 type="number"
                 step="0.01"
                 min="100"
-                max={availableBalance}
+                max={getSelectedProjectProfit() || undefined}
+                disabled={!selectedProjectId}
                 className={`w-full border rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:border-transparent ${amountError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}`}
                 placeholder="0.00"
                 value={amount}
@@ -964,18 +855,13 @@ export default function Withdrawal() {
 
           <button
             onClick={sendOtp}
-            disabled={isLoading.sendOtp || !email || !amount || !selectedProjectId || availableBalance <= 0 || !!amountError || !isOnline}
+            disabled={isLoading.sendOtp || !email || !amount || !selectedProjectId || getSelectedProjectProfit() <= 0 || !!amountError || !isOnline}
             className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors font-semibold"
           >
             {isLoading.sendOtp ? "Sending OTP..." : "Send OTP"}
           </button>
 
-          {availableBalance <= 0 && !balanceError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <p className="text-red-700 font-medium">Insufficient Profit</p>
-              <p className="text-red-600 text-sm">You need available funds to make a withdrawal.</p>
-            </div>
-          )}
+          {/* Removed global insufficient profit banner; validation is per-project */}
 
           {!isOnline && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">

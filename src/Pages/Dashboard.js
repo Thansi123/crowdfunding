@@ -717,6 +717,20 @@ const InvestorDashboard = () => {
   const [withdrawnByProjectFromHistory, setWithdrawnByProjectFromHistory] = useState({});
   const [lastWithdrawal, setLastWithdrawal] = useState(null);
   const [totalWithdrawn, setTotalWithdrawn] = useState(0);
+  const usedByProjectAllStatuses = useMemo(() => {
+    const map = {};
+    const items = Array.isArray(withdrawalHistory.items) ? withdrawalHistory.items : [];
+    for (const it of items) {
+      const s = (it.status || it.state || '').toLowerCase();
+      if (s === 'pending' || s === 'verified' || s === 'completed' || s === 'complete') {
+        const amt = parseFloat(it.amount) || 0;
+        const pid = it.project_id || it.projectId || it.project?.id || it.project?.project_id || it.project_uuid;
+        if (!pid) continue;
+        map[pid] = (map[pid] || 0) + amt;
+      }
+    }
+    return map;
+  }, [withdrawalHistory.items]);
 
   const fetchDashboardWithdrawalHistory = async () => {
     try {
@@ -3897,8 +3911,10 @@ const InvestorDashboard = () => {
                                       <AedIcon />{" "}
                                       {(() => {
                                         const pid = projectDetails.data?.project?.project_id || projectDetails.selectedProjectId;
-                                        const val = projectProfits[pid];
-                                        if (typeof val === 'number') return val.toLocaleString();
+                                        const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
+                                        const used = typeof usedByProjectAllStatuses[pid] === 'number' ? usedByProjectAllStatuses[pid] : 0;
+                                        const adj = Math.max(0, base - used);
+                                        if (Number.isFinite(adj)) return adj.toLocaleString();
                                         return loadingProjectProfits ? 'Loading…' : '—';
                                       })()}
                                     </span>
@@ -4372,6 +4388,9 @@ const InvestorDashboard = () => {
                               Withdrawn (AED)
                             </th>
                             <th className="text-left p-4 text-gray-600 font-semibold">
+                              Balance (AED)
+                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">
                               Actions
                             </th>
                           </tr>
@@ -4415,8 +4434,8 @@ const InvestorDashboard = () => {
                                   <td className="p-4 text-gray-700">
                                     {(() => {
                                       const pid = investment.project_id;
-                                      const val = projectProfits[pid];
-                                      if (typeof val === 'number') return val.toLocaleString();
+                                      const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
+                                      if (Number.isFinite(base)) return base.toLocaleString();
                                       return loadingProjectProfits ? 'Loading…' : '—';
                                     })()}
                                   </td>
@@ -4428,6 +4447,19 @@ const InvestorDashboard = () => {
                                       const apiVal = withdrawnProfits[pid];
                                       if (typeof apiVal === 'number') return apiVal.toLocaleString();
                                       return loadingWithdrawnProfits ? 'Loading…' : '—';
+                                    })()}
+                                  </td>
+                                  <td className="p-4 text-gray-700">
+                                    {(() => {
+                                      const pid = investment.project_id;
+                                      const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
+                                      let withdrawn = 0;
+                                      const fromHistory = withdrawnByProjectFromHistory[pid];
+                                      if (typeof fromHistory === 'number') withdrawn = fromHistory;
+                                      else if (typeof withdrawnProfits[pid] === 'number') withdrawn = withdrawnProfits[pid];
+                                      const bal = Math.max(0, base - withdrawn);
+                                      if (Number.isFinite(bal)) return bal.toLocaleString();
+                                      return (loadingProjectProfits || loadingWithdrawnProfits) ? 'Loading…' : '—';
                                     })()}
                                   </td>
                                   <td className="p-4">
@@ -5920,6 +5952,61 @@ const InvestorDashboard = () => {
                     Fund Withdrawal
                   </h2>
 
+                  {/* Quick Stats for Withdrawal */}
+                  <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <div className="bg-lime-50 p-4 rounded-lg border border-lime-200">
+                      <div className="text-lime-700 font-semibold">Total Profit</div>
+                      <div className="text-xl md:text-2xl font-bold text-lime-600">
+                        <span className="inline-flex items-center flex-wrap gap-1">
+                          <AedIcon />{" "}
+                          {totalProfitLoading ? 'Loading…' : (totalProfit || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                      <div className="text-green-800 font-semibold">Available Profit</div>
+                      <div className="text-xl md:text-2xl font-bold text-green-600">
+                        <span className="inline-flex items-center flex-wrap gap-1">
+                          <AedIcon />{" "}
+                          {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + totalWithdrawn + pendingOptimistic)).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                      <div className="text-blue-800 font-semibold">Pending Withdrawals</div>
+                      <div className="text-2xl font-bold text-blue-600">
+                        <span className="inline-flex items-center">
+                          <AedIcon /> {(pendingWithdrawTotal + pendingOptimistic).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                      <div className="text-yellow-800 font-semibold">Last Withdrawal</div>
+                      <div className="text-lg font-bold text-yellow-600">
+                        {lastWithdrawal ? (
+                          <span className="inline-flex items-center">
+                            <AedIcon /> {Number(lastWithdrawal.amount || 0).toLocaleString()}
+                          </span>
+                        ) : '-'}
+                      </div>
+                      <div className="text-xs text-yellow-700 mt-1">
+                        {lastWithdrawal?.date ? (new Date(lastWithdrawal.date)).toLocaleString() : ''}
+                      </div>
+                    </div>
+
+                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                      <div className="text-purple-800 font-semibold">Total Withdrawn</div>
+                      <div className="text-2xl font-bold text-purple-600">
+                        <span className="inline-flex items-center">
+                          <AedIcon /> {Number(totalWithdrawn || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Withdrawal Component */}
                   <Withdrawal />
 
@@ -6002,70 +6089,6 @@ const InvestorDashboard = () => {
                     )}
                   </div>
 
-                  {/* Quick Stats for Withdrawal */}
-                  <div className="mt-6 grid grid-cols-1 md:grid-cols-5 gap-4">
-                    <div className="bg-emerald-50 p-4 rounded-lg border border-emerald-200">
-                      <div className="text-emerald-800 font-semibold">
-                        Total Profit
-                      </div>
-                      <div className="text-xl md:text-2xl font-bold text-emerald-600">
-                        <span className="inline-flex items-center flex-wrap gap-1">
-                          <AedIcon />{" "}
-                          {totalProfitLoading ? 'Loading…' : (totalProfit || 0).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                      <div className="text-green-800 font-semibold">
-                        Available Profit
-                      </div>
-                      <div className="text-xl md:text-2xl font-bold text-green-600">
-                        <span className="inline-flex items-center flex-wrap gap-1">
-                          <AedIcon />{" "}
-                          {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + totalWithdrawn + pendingOptimistic)).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                      <div className="text-blue-800 font-semibold">
-                        Pending Withdrawals
-                      </div>
-                      <div className="text-2xl font-bold text-blue-600">
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {(pendingWithdrawTotal + pendingOptimistic).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                      <div className="text-yellow-800 font-semibold">
-                        Last Withdrawal
-                      </div>
-                      <div className="text-lg font-bold text-yellow-600">
-                        {lastWithdrawal ? (
-                          <span className="inline-flex items-center">
-                            <AedIcon /> {Number(lastWithdrawal.amount || 0).toLocaleString()}
-                          </span>
-                        ) : '-'}
-                      </div>
-                      <div className="text-xs text-yellow-700 mt-1">
-                        {lastWithdrawal?.date ? (new Date(lastWithdrawal.date)).toLocaleString() : ''}
-                      </div>
-                    </div>
-
-                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                      <div className="text-purple-800 font-semibold">
-                        Total Withdrawn
-                      </div>
-                      <div className="text-2xl font-bold text-purple-600">
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {Number(totalWithdrawn || 0).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
