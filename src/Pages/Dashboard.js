@@ -713,6 +713,20 @@ const InvestorDashboard = () => {
   const [withdrawalHistory, setWithdrawalHistory] = useState({ show: false, loading: false, items: [], error: "", filter: "" });
   const [pendingWithdrawTotal, setPendingWithdrawTotal] = useState(0);
   const [pendingOptimistic, setPendingOptimistic] = useState(0);
+  // Pagination for withdrawal history
+  const [historyPage, setHistoryPage] = useState(1);
+  const HISTORY_PAGE_SIZE = 7;
+  // When filter changes, reset page, mark loading, and refetch to avoid stale state
+  useEffect(() => {
+    try {
+      setHistoryPage(1);
+      if (withdrawalHistory.show) {
+        setWithdrawalHistory((p) => ({ ...p, loading: true }));
+        fetchDashboardWithdrawalHistory();
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [withdrawalHistory.filter]);
   // Derived from history: total withdrawn per project (completed only) and last withdrawal entry
   const [withdrawnByProjectFromHistory, setWithdrawnByProjectFromHistory] = useState({});
   const [lastWithdrawal, setLastWithdrawal] = useState(null);
@@ -6035,22 +6049,23 @@ const InvestorDashboard = () => {
                       <button
                         onClick={() => {
                           setWithdrawalHistory((p) => ({ ...p, show: !p.show }));
-                          if (!withdrawalHistory.show) fetchDashboardWithdrawalHistory();
+                          if (!withdrawalHistory.show) { setHistoryPage(1); fetchDashboardWithdrawalHistory(); }
                         }}
-                        className="text-blue-700 font-semibold text-sm hover:underline"
+                        aria-expanded={withdrawalHistory.show ? 'true' : 'false'}
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-semibold transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${withdrawalHistory.show ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}`}
                       >
-                        {withdrawalHistory.show ? 'Hide Withdrawal History' : 'View Withdrawal History'}
+                        <span>{withdrawalHistory.show ? 'Hide Withdrawal History' : 'View Withdrawal History'}</span>
+                        <span className={`transform transition-transform ${withdrawalHistory.show ? 'rotate-180' : ''}`}>▾</span>
                       </button>
                     </div>
                     {withdrawalHistory.show && (
-                      <div className="mt-3 bg-white border border-blue-200 rounded p-3">
-                        <div className="flex items-center justify-between mb-2">
+                      <div className="mt-3 bg-white border border-blue-200 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-3">
                           <h4 className="font-semibold text-blue-800">History</h4>
                           <select
                             value={withdrawalHistory.filter}
-                            onChange={(e)=> setWithdrawalHistory((p)=> ({ ...p, filter: e.target.value }))}
-                            onBlur={fetchDashboardWithdrawalHistory}
-                            className="border rounded px-2 py-1 text-sm"
+                            onChange={(e)=> { const v = e.target.value; setWithdrawalHistory((p)=> ({ ...p, filter: v })); setHistoryPage(1); fetchDashboardWithdrawalHistory(); }}
+                            className="border rounded px-2 py-1 text-sm bg-white"
                           >
                             <option value="">All</option>
                             <option value="pending">Pending</option>
@@ -6066,24 +6081,95 @@ const InvestorDashboard = () => {
                         ) : withdrawalHistory.items.length === 0 ? (
                           <p className="text-sm text-gray-600">No withdrawal records.</p>
                         ) : (
-                          <ul className="divide-y">
-                            {withdrawalHistory.items.map((item, idx) => (
-                              <li key={idx} className="py-2 text-sm flex items-center justify-between">
-                                <div>
-                                  <div className="font-medium capitalize">{item.status || item.state || 'pending'}</div>
-                                  <div className="text-gray-600">{item.created_at || item.updated_at || ''}</div>
-                                </div>
-                                <div className="text-right">
-                                  {item.amount !== undefined && (
-                                    <div className="font-semibold">{item.amount}</div>
-                                  )}
-                                  {item.withdraw_id && (
-                                    <div className="text-gray-500 font-mono text-xs">{item.withdraw_id}</div>
-                                  )}
-                                </div>
-                              </li>
-                            ))}
+                          <div>
+                          <ul className="space-y-2">
+                            {(() => {
+                              const base = Array.isArray(withdrawalHistory.items) ? withdrawalHistory.items : [];
+                              const withTs = base.map((it) => {
+                                const raw = it.created_at || it.updated_at || '';
+                                const needsZ = typeof raw === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(raw);
+                                const d = raw ? new Date(needsZ ? raw + 'Z' : raw) : null;
+                                const ts = d && !isNaN(d.getTime()) ? d.getTime() : 0;
+                                return { ...it, __ts: ts };
+                              });
+                              const sorted = withTs.sort((a, b) => b.__ts - a.__ts);
+                              const totalPages = Math.max(1, Math.ceil(sorted.length / 7));
+                              const currentPage = Math.min(historyPage, totalPages);
+                              const start = (currentPage - 1) * 7;
+                              const pageItems = sorted.slice(start, start + 7);
+                              return pageItems.map((item, idx) => {
+                                const s = (item.status || item.state || 'pending').toLowerCase();
+                                const statusClass = s === 'completed' || s === 'complete'
+                                  ? 'bg-green-100 text-green-700 border-green-200'
+                                  : s === 'verified'
+                                  ? 'bg-blue-100 text-blue-700 border-blue-200'
+                                  : s === 'pending'
+                                  ? 'bg-yellow-100 text-yellow-800 border-yellow-200'
+                                  : s === 'rejected'
+                                  ? 'bg-red-100 text-red-700 border-red-200'
+                                  : 'bg-gray-100 text-gray-700 border-gray-200';
+                                return (
+                                  <li key={idx} className="p-3 border rounded-lg flex items-center justify-between bg-white">
+                                    <div className="flex items-center gap-3">
+                                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border capitalize ${statusClass}`}>
+                                        {s}
+                                      </span>
+                                      <span className="text-xs text-gray-500">
+                                        {(() => {
+                                          const raw = item.created_at || item.updated_at || '';
+                                          if (!raw) return '';
+                                          const needsZ = typeof raw === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(raw);
+                                          const d = new Date(needsZ ? raw + 'Z' : raw);
+                                          if (isNaN(d.getTime())) return raw;
+                                          return d.toLocaleString('en-GB', {
+                                            day: '2-digit',
+                                            month: 'short',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                            second: '2-digit'
+                                          });
+                                        })()}
+                                      </span>
+                                    </div>
+                                    <div className="text-right">
+                                      {item.amount !== undefined && (
+                                        <div className="font-semibold inline-flex items-center text-gray-800">
+                                          <AedIcon /> {Number(item.amount || 0).toLocaleString()}
+                                        </div>
+                                      )}
+                                      {item.withdraw_id && (
+                                        <div className="text-gray-500 font-mono text-xs mt-0.5">{item.withdraw_id}</div>
+                                      )}
+                                    </div>
+                                  </li>
+                                );
+                              });
+                            })()}
                           </ul>
+                          <div className="mt-3 flex items-center justify-between text-sm">
+                            <button
+                              onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                              className="px-3 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50"
+                              disabled={historyPage <= 1}
+                            >
+                              Previous
+                            </button>
+                            <span className="text-gray-600">
+                              Page {historyPage} of {Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE))}
+                            </span>
+                            <button
+                              onClick={() => {
+                                const max = Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE));
+                                setHistoryPage((p) => (p < max ? p + 1 : p));
+                              }}
+                              className="px-3 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50"
+                              disabled={historyPage >= Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE))}
+                            >
+                              Next
+                            </button>
+                          </div>
+                          </div>
                         )}
                       </div>
                     )}
