@@ -6276,8 +6276,189 @@ async getGalleryPhotos() {
 }
 
 
+/**
+ * Approve or reject project exit (Admin only)
+ * POST /api/profit/exit-approval
+ */
+async approveOrRejectExit(approvalData) {
+  try {
+    console.log('🔄 Processing exit approval...', approvalData);
 
+    const { approved, email, project_id } = approvalData;
 
+    if (approved === undefined || !email || !project_id) {
+      throw new Error('approved, email, and project_id are required');
+    }
+
+    const normalizedEndpoint = '/profit/exit-approval';
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}`;
+
+    console.log('🔗 Exit Approval Request URL:', fullUrl);
+
+    const requestBody = {
+      approved: approved, // boolean: true for approve, false for reject
+      email: email,
+      project_id: project_id
+    };
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    console.log('📤 Exit Approval Request Body:', requestBody);
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: headers,
+      credentials: 'include',
+      body: JSON.stringify(requestBody)
+    });
+
+    console.log('📡 Exit Approval Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Exit approval response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Exit Approval Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 400) {
+      throw new Error(responseData.message || 'Missing required fields');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Exit approval request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to process exit approval');
+    }
+
+    console.log('✅ Exit approval processed successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to process exit approval:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Missing required fields') || error.message.includes('400')) {
+      throw new Error('Required fields are missing. Please check your input.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to process exit approval. Please try again.'
+      );
+    }
+  }
+}
+
+/**
+ * GET /api/profit/exit-confirmed
+ */
+async checkExitConfirmationStatus(email, project_id) {
+  try {
+    console.log('🔍 Checking exit confirmation status...', { email, project_id });
+
+    if (!email || !project_id) {
+      throw new Error('Email and project_id are required');
+    }
+
+    const normalizedEndpoint = '/profit/exit-confirmed';
+    const params = new URLSearchParams();
+    params.append('email', email);
+    params.append('project_id', project_id);
+    
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?${params.toString()}`;
+
+    console.log('🔗 Exit Confirmation Status Request URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Exit Confirmation Status Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Exit confirmation status response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Exit Confirmation Status Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 400) {
+      throw new Error(responseData.message || 'Missing parameters');
+    }
+
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Exit status not found');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Exit confirmation status request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch exit confirmation status');
+    }
+
+    console.log('✅ Exit confirmation status fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch exit confirmation status:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Missing parameters') || error.message.includes('400')) {
+      throw new Error('Email and project ID are required to check exit status.');
+    } else if (error.message.includes('Exit status not found') || error.message.includes('404')) {
+      throw new Error('No exit status found for this project.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to check exit confirmation status. Please try again.'
+      );
+    }
+  }
+}
 
 
 }
