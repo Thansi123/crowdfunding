@@ -1851,6 +1851,7 @@ const AdminPanel = () => {
     },
     { id: "chats", label: "Chats", icon: <FiMessageSquare /> },
     { id: "exit-management", label: "Exit Management", icon: <FiLogOut />, badge: 0 },
+    { id: "exit-management", label: "Exit Management", icon: <FiLogOut />, badge: 0 },
     { id: "gallery", label: "Gallery", icon: <FiImage /> },
     { id: "logs", label: "Logs & Stats", icon: <FiBarChart2 /> },
     { id: "showcase", label: "Investors Showcase", icon: <FiAward /> },
@@ -3448,6 +3449,224 @@ const AdminPanel = () => {
     </div>
   );
 };
+
+const ExitManagement = () => {
+  const [pendingExits, setPendingExits] = useState([]);
+  const [loadingExits, setLoadingExits] = useState(false);
+  const [actionLoading, setActionLoading] = useState({});
+  const [searchEmail, setSearchEmail] = useState('');
+  const [selectedProject, setSelectedProject] = useState('');
+
+  // Fetch pending exits (you can implement this later)
+  const fetchPendingExits = useCallback(async () => {
+    setLoadingExits(true);
+    try {
+      // You can implement this to fetch actual pending exits
+      // For now, we'll keep it empty
+      setPendingExits([]);
+    } catch (error) {
+      console.error('Error fetching exits:', error);
+      setPendingExits([]);
+    } finally {
+      setLoadingExits(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeSection === 'exit-management') {
+      fetchPendingExits();
+    }
+  }, [activeSection, fetchPendingExits]);
+
+  const handleApproveReject = async (approved, email, projectId) => {
+    try {
+      const loadingKey = `${email}-${projectId}`;
+      setActionLoading(prev => ({ ...prev, [loadingKey]: true }));
+
+      const approvalData = {
+        approved: approved,
+        email: email,
+        project_id: projectId
+      };
+
+      const result = await AuthApiService.approveOrRejectExit(approvalData);
+
+      if (result.status) {
+        alert(`Exit request ${approved ? 'approved' : 'rejected'} successfully!`);
+        await fetchPendingExits();
+      } else {
+        alert(result.message || `Failed to ${approved ? 'approve' : 'reject'} exit request`);
+      }
+    } catch (error) {
+      console.error(`Failed to ${approved ? 'approve' : 'reject'} exit:`, error);
+      alert(error.message || `Failed to ${approved ? 'approve' : 'reject'} exit request`);
+    } finally {
+      const loadingKey = `${email}-${projectId}`;
+      setActionLoading(prev => ({ ...prev, [loadingKey]: false }));
+    }
+  };
+
+  // Manual exit request form state - NO PROJECT ID FIELD
+  const [manualRequest, setManualRequest] = useState({
+    email: '',
+    // Project ID is handled separately and not exposed to user
+  });
+
+  // Fetch projects for the dropdown (optional - if you want to show project names instead of IDs)
+  const [projects, setProjects] = useState([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      setLoadingProjects(true);
+      try {
+        const data = await AuthApiService.getAllProjects();
+        if (data.status && data.projects) {
+          setProjects(data.projects);
+        }
+      } catch (error) {
+        console.error('Failed to fetch projects:', error);
+      } finally {
+        setLoadingProjects(false);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  const handleManualApproveReject = async (approved) => {
+    if (!manualRequest.email || !selectedProject) {
+      alert('Please enter email and select a project');
+      return;
+    }
+
+    await handleApproveReject(approved, manualRequest.email, selectedProject);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-gray-800 flex items-center">
+            <FiLogOut className="mr-3 text-yellow-600" />
+            Exit Management
+          </h2>
+          <button 
+            onClick={fetchPendingExits} 
+            className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm"
+          >
+            Refresh
+          </button>
+        </div>
+
+        {/* Manual Approval Section */}
+        <div className="bg-gray-50 rounded-lg p-6 mb-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">Manual Exit Approval</h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Use this section to approve or reject exit requests. Select the project from the dropdown.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Investor Email *
+              </label>
+              <input
+                type="email"
+                value={manualRequest.email}
+                onChange={(e) => setManualRequest(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="investor@example.com"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Project *
+              </label>
+              <select
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+              >
+                <option value="">Select a project</option>
+                {loadingProjects ? (
+                  <option disabled>Loading projects...</option>
+                ) : (
+                  projects.map((project) => (
+                    <option key={project.project_id} value={project.project_id}>
+                      {project.title} {project.subtitle ? `- ${project.subtitle}` : ''}
+                    </option>
+                  ))
+                )}
+              </select>
+              {projects.length === 0 && !loadingProjects && (
+                <p className="text-sm text-gray-500 mt-1">No projects available</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => handleManualApproveReject(true)}
+              disabled={!manualRequest.email || !selectedProject}
+              className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-4 py-3 rounded-lg font-medium transition-colors"
+            >
+              Approve Exit
+            </button>
+            <button
+              onClick={() => handleManualApproveReject(false)}
+              disabled={!manualRequest.email || !selectedProject}
+              className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-4 py-3 rounded-lg font-medium transition-colors"
+            >
+              Reject Exit
+            </button>
+          </div>
+        </div>
+
+        {/* Pending Exits List (Optional - if you implement fetching actual pending exits) */}
+        {pendingExits.length > 0 && (
+          <div className="bg-gray-50 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Pending Exit Requests</h3>
+            <div className="space-y-4">
+              {pendingExits.map((exit, index) => (
+                <div key={index} className="bg-white p-4 rounded-lg border border-gray-200">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="font-medium text-gray-800">{exit.email}</p>
+                      <p className="text-sm text-gray-600">
+                        Project: {exit.project_title || `Project ${exit.project_id}`}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Requested: {new Date(exit.requested_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleApproveReject(true, exit.email, exit.project_id)}
+                        disabled={actionLoading[`${exit.email}-${exit.project_id}`]}
+                        className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-sm font-medium"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleApproveReject(false, exit.email, exit.project_id)}
+                        disabled={actionLoading[`${exit.email}-${exit.project_id}`]}
+                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-medium"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 const GalleryManagement = () => {
     const [uploading, setUploading] = useState(false);
     const [galleryData, setGalleryData] = useState({
@@ -3705,32 +3924,28 @@ const GalleryManagement = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleUpload}
-              disabled={
-                uploading ||
-                galleryData.images.filter((img) => img !== null).length === 0
-              }
-              className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center w-full"
-            >
-              {uploading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <FiUpload className="mr-2" />
-                  Upload Photos (
-                  {galleryData.images.filter((img) => img !== null).length})
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            onClick={handleUpload}
+            disabled={uploading || galleryData.images.filter(img => img !== null).length === 0}
+            className="bg-yellow-600 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center w-full"
+          >
+            {uploading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                Uploading...
+              </>
+            ) : (
+              <>
+                <FiUpload className="mr-2" />
+                Upload Photos ({galleryData.images.filter(img => img !== null).length})
+              </>
+            )}
+          </button>
         </div>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
 
 const ProfitManagement = () => {
@@ -4360,11 +4575,13 @@ const ProfitManagement = () => {
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
           {activeSection === "exit-management" && <ExitManagement />}
+          {activeSection === "exit-management" && <ExitManagement />}
           {activeSection === "gallery" && <GalleryManagement />}
           {activeSection === "documents" && <DocumentsManagement />}
           {activeSection === "chats" && <AdminChatDashboard />}
           {activeSection === "profile" && <ProfileManagment />}
           {/* ✅ ADD THIS LINE */}
+          {activeSection === "profits" && <ProfitManagement />}
           {activeSection === "profits" && <ProfitManagement />}
           {![
             "dashboard",
@@ -4375,7 +4592,7 @@ const ProfitManagement = () => {
             "kyc-aml",
             "profile",
             "chats",
-          ,"profits","exit-management"].includes(activeSection) && <DefaultSection />}
+          ,"profits","exit-management","profits","exit-management"].includes(activeSection) && <DefaultSection />}
         </main>
       </div>
     </div>
