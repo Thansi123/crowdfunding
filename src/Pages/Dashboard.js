@@ -1,9 +1,7 @@
-//Dashboard.js
-
 import React, { useState, useEffect, useMemo } from "react";
-import { CheckCircle, Globe, RefreshCw } from "lucide-react";
+import { CheckCircle, Globe, RefreshCw, Info } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
-import InvestorToPlatformChat from "../components/InvestorPlatformChat";
+
 
 import {
   User,
@@ -20,13 +18,13 @@ import {
   FileText,
   Building,
   CreditCard,
+  AlertTriangle,
   Shield,
   MessageSquare,
   Users,
+  Clock,
   BarChart3,
   Key,
-  ChevronRight,
-  Image as ImageIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import AuthApiService from "../api/AuthApiService";
@@ -85,78 +83,6 @@ const InvestorDashboard = () => {
       fullUrl,
     });
     return fullUrl;
-  };
-
-  
-
-  // Fetch withdrawn profit per project
-  const loadWithdrawnProfits = async (invList) => {
-    const list = invList || investments;
-    if (!list || list.length === 0) return;
-    setLoadingWithdrawnProfits(true);
-    try {
-      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
-      const results = await Promise.allSettled(
-        list.map((inv) => AuthApiService.getWithdrawnProfit(email, inv.projectId || inv.project_id))
-      );
-      const map = {};
-      results.forEach((r, idx) => {
-        const pid = list[idx].projectId || list[idx].project_id;
-        if (r.status === 'fulfilled') {
-          const val = typeof r.value.total_profit_withdrawn === 'number' ? r.value.total_profit_withdrawn : 0;
-          map[pid] = val;
-        } else {
-          map[pid] = 0;
-        }
-      });
-      setWithdrawnProfits(map);
-    } finally {
-      setLoadingWithdrawnProfits(false);
-    }
-  };
-
-  // Fetch total profit across all projects
-  const fetchTotalProfit = async () => {
-    try {
-      setTotalProfitLoading(true);
-      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
-      if (!email) return;
-      const res = await AuthApiService.getTotalProfit(email);
-      const val = typeof res.total_profit_all_projects === 'number'
-        ? res.total_profit_all_projects
-        : (typeof res.total_profit === 'number' ? res.total_profit : 0);
-      setTotalProfit(val);
-    } catch (e) {
-      console.warn('Failed to fetch total profit', e);
-    } finally {
-      setTotalProfitLoading(false);
-    }
-  };
-
-  // Fetch profit for each invested project
-  const loadProjectProfits = async (invList) => {
-    const list = invList || investments;
-    if (!list || list.length === 0) return;
-    setLoadingProjectProfits(true);
-    try {
-      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email;
-      const results = await Promise.allSettled(
-        list.map((inv) => AuthApiService.getProjectProfit(email, inv.projectId || inv.project_id))
-      );
-      const map = {};
-      results.forEach((r, idx) => {
-        const pid = list[idx].projectId || list[idx].project_id;
-        if (r.status === 'fulfilled') {
-          const val = typeof r.value.total_profit_earned === 'number' ? r.value.total_profit_earned : 0;
-          map[pid] = val;
-        } else {
-          map[pid] = 0;
-        }
-      });
-      setProjectProfits(map);
-    } finally {
-      setLoadingProjectProfits(false);
-    }
   };
 
   // Normalize absolute backend URLs to relative in development (so CRA proxy handles CORS)
@@ -444,6 +370,29 @@ const InvestorDashboard = () => {
     data: null,
     error: "",
   });
+
+  // Project Exit State
+  const [projectExit, setProjectExit] = useState({
+    showModal: false,
+    projectId: "", // This is INTERNAL only - won't be shown to users
+    projectName: "",
+    email: "",
+
+    email_confId: true, // Default to true as per API
+    loading: false,
+    message: "",
+    success: false,
+    error: ""
+  });
+
+  // Exit amount state
+  const [exitAmountData, setExitAmountData] = useState({
+    loading: false,
+    data: null,
+    error: "",
+    selectedProjectId: "",
+  });
+
   // Enhanced investor data
   const [investor, setInvestor] = useState({
     name: "John Doe",
@@ -522,9 +471,9 @@ const InvestorDashboard = () => {
               const dbg = JSON.parse(debug);
               const token = dbg.token || dbg.access_token || dbg.auth_token;
               if (token) headers["Authorization"] = `Bearer ${token}`;
-            } catch {}
+            } catch { }
           }
-        } catch {}
+        } catch { }
         const tryFetch = async (url) =>
           fetch(url, {
             method: "GET",
@@ -540,41 +489,18 @@ const InvestorDashboard = () => {
           const alt = hasApi
             ? fileUrl.replace("/api/", "/")
             : fileUrl
-                .replace("://", "://")
-                .replace(
-                  /^(https?:\/\/[^/]+)(\/)?/,
-                  (m, origin) => `${origin}/api/`
-                );
+              .replace("://", "://")
+              .replace(
+                /^(https?:\/\/[^/]+)(\/)?/,
+                (m, origin) => `${origin}/api/`
+              );
           try {
             const res2 = await tryFetch(alt);
             if (res2.ok) {
               res = res2;
               fileUrl = alt;
             }
-          } catch {}
-        }
-        if (!res.ok) {
-          // Retry swapping folder name agreements <-> ageements in case of backend typo/path change
-          const swapped = fileUrl.includes("/uploads/admin/agreements/")
-            ? fileUrl.replace(
-                "/uploads/admin/agreements/",
-                "/uploads/admin/ageements/"
-              )
-            : fileUrl.includes("/uploads/admin/ageements/")
-            ? fileUrl.replace(
-                "/uploads/admin/ageements/",
-                "/uploads/admin/agreements/"
-              )
-            : null;
-          if (swapped) {
-            try {
-              const res3 = await tryFetch(swapped);
-              if (res3.ok) {
-                res = res3;
-                fileUrl = swapped;
-              }
-            } catch {}
-          }
+          } catch { }
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
@@ -611,7 +537,7 @@ const InvestorDashboard = () => {
     if (pdfPreview.url) {
       try {
         URL.revokeObjectURL(pdfPreview.url);
-      } catch {}
+      } catch { }
     }
     setPdfPreview({ url: "", loading: false, error: "" });
     setBankStatementModal({ show: false, fileUrl: "", fileType: "" });
@@ -623,6 +549,14 @@ const InvestorDashboard = () => {
     loading: false,
     message: "",
     success: false,
+  });
+
+  // Exit Confirmation Status State
+  const [exitConfirmationStatus, setExitConfirmationStatus] = useState({
+    loading: false,
+    data: null,
+    error: "",
+    selectedProjectId: "",
   });
 
   // Add this with your other state variables
@@ -638,13 +572,6 @@ const InvestorDashboard = () => {
     error: "",
     lastUpdated: null,
   });
-
-  const [docsState, setDocsState] = useState({
-    loading: false,
-    data: null,
-    error: "",
-  });
-  const [docsProjectId, setDocsProjectId] = useState("");
 
   // Add this with your other state variables
   const [paymentData, setPaymentData] = useState({
@@ -695,12 +622,6 @@ const InvestorDashboard = () => {
 
   // Enhanced investments data with multiple projects
   const [investments, setInvestments] = useState([]);
-  const [projectProfits, setProjectProfits] = useState({});
-  const [loadingProjectProfits, setLoadingProjectProfits] = useState(false);
-  const [totalProfit, setTotalProfit] = useState(0);
-  const [totalProfitLoading, setTotalProfitLoading] = useState(false);
-  const [withdrawnProfits, setWithdrawnProfits] = useState({});
-  const [loadingWithdrawnProfits, setLoadingWithdrawnProfits] = useState(false);
 
   const [activeTab, setActiveTab] = useState("overview");
   // const [withdrawalData, setWithdrawalData] = useState({
@@ -711,137 +632,11 @@ const InvestorDashboard = () => {
   // });
 
   const [projectLimits, setProjectLimits] = useState({});
-  // Withdrawal history state
-  const [withdrawalHistory, setWithdrawalHistory] = useState({ show: false, loading: false, items: [], error: "", filter: "" });
-  const [pendingWithdrawTotal, setPendingWithdrawTotal] = useState(0);
-  const [pendingOptimistic, setPendingOptimistic] = useState(0);
-  // Pagination for withdrawal history
-  const [historyPage, setHistoryPage] = useState(1);
-  const HISTORY_PAGE_SIZE = 7;
-  // When filter changes, reset page, mark loading, and refetch to avoid stale state
-  useEffect(() => {
-    try {
-      setHistoryPage(1);
-      if (withdrawalHistory.show) {
-        setWithdrawalHistory((p) => ({ ...p, loading: true }));
-        fetchDashboardWithdrawalHistory();
-      }
-    } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [withdrawalHistory.filter]);
-  // Derived from history: total withdrawn per project (completed only) and last withdrawal entry
-  const [withdrawnByProjectFromHistory, setWithdrawnByProjectFromHistory] = useState({});
-  const [lastWithdrawal, setLastWithdrawal] = useState(null);
-  const [totalWithdrawn, setTotalWithdrawn] = useState(0);
-  const usedByProjectAllStatuses = useMemo(() => {
-    const map = {};
-    const items = Array.isArray(withdrawalHistory.items) ? withdrawalHistory.items : [];
-    for (const it of items) {
-      const s = (it.status || it.state || '').toLowerCase();
-      if (s === 'pending' || s === 'verified' || s === 'completed' || s === 'complete') {
-        const amt = parseFloat(it.amount) || 0;
-        const pid = it.project_id || it.projectId || it.project?.id || it.project?.project_id || it.project_uuid;
-        if (!pid) continue;
-        map[pid] = (map[pid] || 0) + amt;
-      }
-    }
-    return map;
-  }, [withdrawalHistory.items]);
-
-  const fetchDashboardWithdrawalHistory = async () => {
-    try {
-      setWithdrawalHistory((p) => ({ ...p, loading: true, error: "" }));
-      const email = (JSON.parse(sessionStorage.getItem('user') || '{}')?.email) || investor?.email || "";
-      const res = await AuthApiService.getWithdrawalHistory(withdrawalHistory.filter, email);
-      const list = res?.history || res?.data || res || [];
-      setWithdrawalHistory((p) => ({ ...p, loading: false, items: Array.isArray(list) ? list : [], error: "" }));
-      // Reset optimistic pending once history is refreshed
-      setPendingOptimistic(0);
-    } catch (e) {
-      setWithdrawalHistory((p) => ({ ...p, loading: false, error: e.message || 'Failed to load withdrawal history' }));
-    }
-  };
   const [loadingLimits, setLoadingLimits] = useState({});
   const [investmentErrors, setInvestmentErrors] = useState({});
 
   const [availableLimits, setAvailableLimits] = useState({});
   const [loadingAvailableLimits, setLoadingAvailableLimits] = useState({});
-
-  // Derive pending/verified sum whenever history changes (must be after state declarations)
-  useEffect(() => {
-    const sum = (withdrawalHistory.items || [])
-      .filter((it) => {
-        const s = (it.status || it.state || '').toLowerCase();
-        return s === 'pending' || s === 'verified';
-      })
-      .reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
-    setPendingWithdrawTotal(sum);
-    // Derive withdrawn by project from completed items and compute last withdrawal
-    const byProject = {};
-    let latest = null;
-    const items = Array.isArray(withdrawalHistory.items) ? withdrawalHistory.items : [];
-    let sumCompleted = 0;
-    for (const it of items) {
-      const status = (it.status || it.state || '').toLowerCase();
-      // consider 'completed' or 'complete' as finished withdrawals
-      const isCompleted = status === 'completed' || status === 'complete';
-      if (isCompleted) {
-        const amt = parseFloat(it.amount) || 0;
-        sumCompleted += amt;
-        const pid = it.project_id || it.projectId || it.project?.id || it.project?.project_id || it.project_uuid || 'unknown';
-        byProject[pid] = (byProject[pid] || 0) + amt;
-        // find latest by best-effort date field
-        const dateStr = it.updated_at || it.completed_at || it.created_at || it.date || it.timestamp;
-        const ts = dateStr ? Date.parse(dateStr) : NaN;
-        if (!latest) {
-          latest = { amount: amt, date: dateStr, ts: isNaN(ts) ? 0 : ts };
-        } else {
-          const lts = latest.ts ?? (latest.date ? Date.parse(latest.date) : 0);
-          const cts = isNaN(ts) ? 0 : ts;
-          if (cts >= lts) {
-            latest = { amount: amt, date: dateStr, ts: cts };
-          }
-        }
-      }
-    }
-    setWithdrawnByProjectFromHistory(byProject);
-    setLastWithdrawal(latest);
-    setTotalWithdrawn(sumCompleted);
-  }, [withdrawalHistory.items]);
-
-  // Refresh history/total when switching to withdrawal tab
-  useEffect(() => {
-    if (activeTab === 'withdrawal') {
-      fetchDashboardWithdrawalHistory();
-      fetchTotalProfit();
-    }
-  }, [activeTab]);
-
-  // Poll history periodically while on withdrawal tab to reflect admin status changes
-  useEffect(() => {
-    if (activeTab !== 'withdrawal') return;
-    const id = setInterval(() => {
-      fetchDashboardWithdrawalHistory();
-      fetchTotalProfit();
-    }, 30000);
-    return () => clearInterval(id);
-  }, [activeTab]);
-
-  // Listen for storage events from Withdrawal.js after submit
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.key === 'withdrawal_event') {
-        fetchDashboardWithdrawalHistory();
-        fetchTotalProfit();
-      }
-      if (e.key === 'withdrawal_pending_add' && e.newValue) {
-        const amt = parseFloat(e.newValue) || 0;
-        if (amt > 0) setPendingOptimistic((prev) => prev + amt);
-      }
-    };
-    window.addEventListener('storage', handler);
-    return () => window.removeEventListener('storage', handler);
-  }, []);
 
   // KYC State - Updated to match API requirements
   const [kycData, setKycData] = useState({
@@ -994,9 +789,9 @@ const InvestorDashboard = () => {
       const hasEssentialFields = Boolean(
         (snapshot.passportNumber &&
           (snapshot.passportDataUrl || snapshot.passportDocName)) ||
-          (snapshot.bankAccountName &&
-            snapshot.bankAccountNumber &&
-            snapshot.nomineeIdNumber)
+        (snapshot.bankAccountName &&
+          snapshot.bankAccountNumber &&
+          snapshot.nomineeIdNumber)
       );
 
       // Confirm status from admin endpoint if available
@@ -1008,7 +803,7 @@ const InvestorDashboard = () => {
             .toString()
             .toLowerCase();
         }
-      } catch {}
+      } catch { }
 
       const hasServerSubmitted =
         ["submitted", "verified", "approved"].includes(statusStr) ||
@@ -1025,37 +820,10 @@ const InvestorDashboard = () => {
             ? 'Verified'
             : statusStr === 'rejected'
               ? 'Rejected'
-              : statusStr === 'returned'
-                ? 'Returned'
-                : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
-                  ? 'Under Review'
-                  : 'Not Submitted';
+              : (statusStr === 'submitted' || statusStr === 'pending') && hasServerSubmitted
+                ? 'Under Review'
+                : 'Not Submitted';
         setInvestor((prev) => ({ ...prev, kycStatus: display }));
-      }
-
-      // If KYC was returned, prefill the form so the investor can just re-upload passport
-      if ((statusStr || '').toLowerCase() === 'returned') {
-        setKycData((prev) => ({
-          ...prev,
-          email: snapshot.email || prev.email,
-          passportNumber: snapshot.passportNumber || prev.passportNumber,
-          passportExpiry: snapshot.passportExpiry || prev.passportExpiry,
-          passportDoc: null, // force re-upload
-          bankAccountName: snapshot.bankAccountName || prev.bankAccountName,
-          bankAccountNumber: snapshot.bankAccountNumber || prev.bankAccountNumber,
-          bankName: snapshot.bankName || prev.bankName,
-          ibanNumber: snapshot.ibanNumber || prev.ibanNumber,
-          swiftCode: snapshot.swiftCode || prev.swiftCode,
-          ifscCode: snapshot.ifscCode || prev.ifscCode,
-          nomineeName: snapshot.nomineeName || prev.nomineeName,
-          nomineeDob: snapshot.nomineeDob || prev.nomineeDob,
-          nomineeMobile: snapshot.nomineeMobile || prev.nomineeMobile,
-          nomineeEmail: snapshot.nomineeEmail || prev.nomineeEmail,
-          nomineeAddress: snapshot.nomineeAddress || prev.nomineeAddress,
-          nomineeIdNumber: snapshot.nomineeIdNumber || prev.nomineeIdNumber,
-          nomineeIdDoc: null, // keep nominee doc unchanged unless investor re-uploads explicitly
-        }));
-        setKycStatus((prev) => ({ ...prev, message: 'Your KYC was returned. Please re-upload your passport document and resubmit.', success: false }));
       }
     } catch (e) {
       console.warn("Failed to load KYC from API:", e.message);
@@ -1238,60 +1006,55 @@ const InvestorDashboard = () => {
             project.project_id
           );
 
-          // Store the limit data (including limits_set flag)
-          limits[project.project_id] = {
-            limits_set: limitData.limits_set,
-            min_amount: limitData.min_amount,
-            max_amount: limitData.max_amount,
-            message: limitData.message,
-          };
+          if (limitData && limitData.status) {
+            limits[project.project_id] = {
+              min_amount: parseFloat(limitData.min_amount) || 100,
+              max_amount: parseFloat(limitData.max_amount) || 1000000,
+            };
+          } else {
+            limits[project.project_id] = {
+              min_amount: 100,
+              max_amount: 1000000,
+            };
+          }
 
-          // Fetch available limit only if limits are set
-          if (limitData.limits_set) {
-            availLoading[project.project_id] = true;
-            setLoadingAvailableLimits({ ...availLoading });
+          // Fetch available limit for this investor
+          availLoading[project.project_id] = true;
+          setLoadingAvailableLimits({ ...availLoading });
 
-            try {
-              const availLimitData =
-                await AuthApiService.getAvailableInvestmentLimit(
-                  investor.email,
-                  project.project_id
-                );
-
-              if (
-                availLimitData &&
-                availLimitData.available_limit !== undefined
-              ) {
-                availLimits[project.project_id] = {
-                  available_limit:
-                    parseFloat(availLimitData.available_limit) || 0,
-                  total_limit: parseFloat(availLimitData.total_limit) || 0,
-                  total_amount_invested:
-                    parseFloat(availLimitData.total_amount_invested) || 0,
-                };
-              } else {
-                // Default if no existing investment
-                availLimits[project.project_id] = {
-                  available_limit: limitData.max_amount,
-                  total_limit: limitData.max_amount,
-                  total_amount_invested: 0,
-                };
-              }
-            } catch (availError) {
-              console.warn(
-                `Available limit not found for ${project.project_id}, using defaults`
+          try {
+            const availLimitData =
+              await AuthApiService.getAvailableInvestmentLimit(
+                investor.email,
+                project.project_id
               );
+
+            if (
+              availLimitData &&
+              availLimitData.available_limit !== undefined
+            ) {
               availLimits[project.project_id] = {
-                available_limit: limitData.max_amount,
-                total_limit: limitData.max_amount,
+                available_limit:
+                  parseFloat(availLimitData.available_limit) || 0,
+                total_limit: parseFloat(availLimitData.total_limit) || 0,
+                total_amount_invested:
+                  parseFloat(availLimitData.total_amount_invested) || 0,
+              };
+            } else {
+              // Default if no existing investment
+              availLimits[project.project_id] = {
+                available_limit: limits[project.project_id].max_amount,
+                total_limit: limits[project.project_id].max_amount,
                 total_amount_invested: 0,
               };
             }
-          } else {
-            // If limits not set, set available limits to null
+          } catch (availError) {
+            console.warn(
+              `Available limit not found for ${project.project_id}, using defaults`
+            );
             availLimits[project.project_id] = {
-              available_limit: null,
-              total_limit: null,
+              available_limit: limits[project.project_id].max_amount,
+              total_limit: limits[project.project_id].max_amount,
               total_amount_invested: 0,
             };
           }
@@ -1301,14 +1064,12 @@ const InvestorDashboard = () => {
             error
           );
           limits[project.project_id] = {
-            limits_set: false,
-            min_amount: null,
-            max_amount: null,
-            message: "Investment limit not set for this project",
+            min_amount: 100,
+            max_amount: 1000000,
           };
           availLimits[project.project_id] = {
-            available_limit: null,
-            total_limit: null,
+            available_limit: 1000000,
+            total_limit: 1000000,
             total_amount_invested: 0,
           };
         } finally {
@@ -1341,44 +1102,6 @@ const InvestorDashboard = () => {
       }
     }
   }, [activeTab, investments]);
-
-  useEffect(() => {
-    if ((activeTab !== "documents" && activeTab !== "financials") || !docsProjectId) return;
-    (async () => {
-      try {
-        setDocsState((p) => ({ ...p, loading: true, error: "" }));
-        const userData = sessionStorage.getItem("user");
-        let emailParam = undefined;
-        if (userData) {
-          try {
-            const parsed = JSON.parse(userData);
-            if (parsed && parsed.email) emailParam = parsed.email;
-          } catch {}
-        }
-        const resp = await AuthApiService.getInvestorDocumentsAndFinancials(
-          emailParam,
-          docsProjectId
-        );
-        const data = resp || {};
-        if (emailParam && data.email && data.email !== emailParam) {
-          setDocsState({
-            loading: false,
-            data: null,
-            error:
-              "Document scope mismatch from server. Please retry or contact support.",
-          });
-        } else {
-          setDocsState({ loading: false, data, error: "" });
-        }
-      } catch (e) {
-        setDocsState({
-          loading: false,
-          data: null,
-          error: e.message || "Failed to load documents",
-        });
-      }
-    })();
-  }, [activeTab, docsProjectId]);
 
   // Fetch meetings when switching to Meetings tab
   useEffect(() => {
@@ -1418,10 +1141,10 @@ const InvestorDashboard = () => {
             const arr = Array.isArray(r.meetings)
               ? r.meetings
               : Array.isArray(r.history)
-              ? r.history
-              : Array.isArray(r.data)
-              ? r.data
-              : [];
+                ? r.history
+                : Array.isArray(r.data)
+                  ? r.data
+                  : [];
             all.push(...arr);
           });
 
@@ -1895,7 +1618,199 @@ const InvestorDashboard = () => {
       setProfileLoading(false);
     }
   };
-  // Add these functions with your other handler methods
+
+  // Handle Project Exit
+  const handleProjectExit = async (e) => {
+    if (e) e.preventDefault();
+
+    setProjectExit(prev => ({
+      ...prev,
+      loading: true,
+      error: "",
+      message: ""
+    }));
+
+    try {
+      console.log('🚪 Processing project exit for:', projectExit.projectId);
+
+      const exitData = {
+        email: projectExit.email || investor.email,
+        project_id: projectExit.projectId,
+      };
+
+      console.log('📝 Sending exit data:', exitData);
+
+      const response = await AuthApiService.confirmProjectExit(exitData);
+
+      // If we get here, the exit was successful (no pending request)
+      setProjectExit(prev => ({
+        ...prev,
+        loading: false,
+        message: "Project exit request submitted successfully!",
+        success: true
+      }));
+
+    } catch (error) {
+      console.error('❌ Project exit failed:', error);
+
+      // DEBUG: Log the exact error message
+      console.log('🔍 Error message:', error.message);
+      console.log('🔍 Error includes "pending"?', error.message.includes('pending'));
+      console.log('🔍 Error includes "already"?', error.message.includes('already'));
+
+      // Check for pending exit request error from backend
+      const errorMessage = error.message || '';
+      const lowerCaseError = errorMessage.toLowerCase();
+
+      if (lowerCaseError.includes('pending') ||
+        lowerCaseError.includes('already have') ||
+        lowerCaseError.includes('already exists')) {
+
+        console.log('🎯 Setting hasPendingRequest to TRUE');
+
+        setProjectExit(prev => ({
+          ...prev,
+          loading: false,
+          error: "You already have a pending exit request for this project. Please wait for admin approval.",
+          success: false,
+          hasPendingRequest: true
+        }));
+      } else {
+        setProjectExit(prev => ({
+          ...prev,
+          loading: false,
+          error: error.message || "Failed to process exit request",
+          success: false
+        }));
+      }
+    }
+  };
+  // Handle fetching exit amount 
+  const handleGetExitAmount = async (projectId) => {
+    if (!projectId) {
+      setExitAmountData((prev) => ({
+        ...prev,
+        error: "Please select a project",
+        data: null,
+      }));
+      return;
+    }
+
+    setExitAmountData((prev) => ({
+      ...prev,
+      loading: true,
+      error: "",
+      data: null,
+      selectedProjectId: projectId,
+    }));
+
+    try {
+      console.log("🔄 Fetching exit amount for selected project");
+
+      const userData = sessionStorage.getItem("user");
+      const userEmail = userData ? JSON.parse(userData).email : investor.email;
+
+      const response = await AuthApiService.getExitAmount(userEmail, projectId);
+
+      console.log("✅ Exit amount API response:", response);
+
+      // 🎯 FIX: Handle the actual API response structure
+      let exitAmount = null;
+      let investedAmount = null;
+      let exitPercentage = null;
+      let netProfit = null;
+
+      if (response) {
+        // Handle nested data structure or direct response
+        const responseData = response.data || response;
+
+        // Extract values from API response
+        exitAmount = responseData.total_exit_amount || responseData.exit_amount || responseData.amount;
+        investedAmount = responseData.invested_amount;
+        exitPercentage = responseData.exit_percentage;
+
+        // Calculate net profit
+        if (investedAmount && exitAmount) {
+          netProfit = exitAmount - investedAmount;
+        }
+      }
+
+      setExitAmountData((prev) => ({
+        ...prev,
+        loading: false,
+        data: {
+          exit_amount: exitAmount,
+          total_exit_amount: exitAmount,
+          invested_amount: investedAmount,
+          exit_percentage: exitPercentage,
+          net_profit: netProfit,
+          rawResponse: response // Keep for debugging
+        },
+        error: "",
+      }));
+
+    } catch (error) {
+      console.error("❌ Failed to fetch exit amount:", error);
+      setExitAmountData((prev) => ({
+        ...prev,
+        loading: false,
+        error: error.message,
+        data: null,
+      }));
+    }
+  };
+
+  // Check Exit Confirmation Status
+  const handleCheckExitConfirmationStatus = async (projectId) => {
+    if (!projectId) {
+      setExitConfirmationStatus((prev) => ({
+        ...prev,
+        error: "Please select a project",
+        data: null,
+      }));
+      return;
+    }
+
+    setExitConfirmationStatus((prev) => ({
+      ...prev,
+      loading: true,
+      error: "",
+      data: null,
+      selectedProjectId: projectId,
+    }));
+
+    try {
+      console.log("🔄 Checking exit confirmation status for selected project");
+
+      const userData = sessionStorage.getItem("user");
+      const userEmail = userData ? JSON.parse(userData).email : investor.email;
+
+      const response = await AuthApiService.checkExitConfirmationStatus(
+        userEmail,
+        projectId
+      );
+
+      console.log("✅ Exit confirmation status API response:", response);
+
+      setExitConfirmationStatus((prev) => ({
+        ...prev,
+        loading: false,
+        data: response,
+        error: "",
+      }));
+
+    } catch (error) {
+      console.error("❌ Failed to fetch exit confirmation status:", error);
+      setExitConfirmationStatus((prev) => ({
+        ...prev,
+        loading: false,
+        error: error.message,
+        data: null,
+      }));
+    }
+  };
+
+
 
   /**
    * Fetch all transactions by email
@@ -1951,7 +1866,7 @@ const InvestorDashboard = () => {
       if (!response.ok) {
         throw new Error(
           responseData.message ||
-            `Request failed with status ${response.status}`
+          `Request failed with status ${response.status}`
         );
       }
 
@@ -2026,7 +1941,7 @@ const InvestorDashboard = () => {
       if (!response.ok) {
         throw new Error(
           responseData.message ||
-            `Request failed with status ${response.status}`
+          `Request failed with status ${response.status}`
         );
       }
 
@@ -2119,9 +2034,8 @@ const InvestorDashboard = () => {
 
           return {
             id: investment.project_id || `project-${index}`,
-            projectName: `Project ${
-              investment.project_id?.substring(0, 8) || "Unknown"
-            }`,
+            projectName: `Project ${investment.project_id?.substring(0, 8) || "Unknown"
+              }`,
             amount: totalAmount, // Total invested amount
             date:
               investment.initial_date || new Date().toISOString().split("T")[0],
@@ -2149,25 +2063,6 @@ const InvestorDashboard = () => {
 
       // Update investments array
       setInvestments(newInvestments);
-
-      // Load per-project profits
-      try {
-        await loadProjectProfits(newInvestments);
-      } catch (e) {
-        console.warn('Failed to load project profits', e);
-      }
-
-      // Load withdrawn profits per project
-      try {
-        await loadWithdrawnProfits(newInvestments);
-      } catch (e) {
-        console.warn('Failed to load withdrawn profits', e);
-      }
-
-      // Load total profit for quick stats
-      try {
-        await fetchTotalProfit();
-      } catch {}
 
       // Update investor stats
       const totalInvested = newInvestments.reduce(
@@ -2375,9 +2270,8 @@ const InvestorDashboard = () => {
       setPaymentData((prev) => ({
         ...prev,
         loading: false,
-        message: `Payment ${
-          investmentType === "initial" ? "confirmed" : "added"
-        } successfully!`,
+        message: `Payment ${investmentType === "initial" ? "confirmed" : "added"
+          } successfully!`,
         success: true,
         projectId: "",
         amount: "",
@@ -2491,7 +2385,7 @@ const InvestorDashboard = () => {
           error: "",
           lastUpdated: new Date(),
         });
-      } catch {}
+      } catch { }
     } catch (error) {
       console.error("❌ Failed to record meeting join:", error);
 
@@ -2813,33 +2707,21 @@ const InvestorDashboard = () => {
 
     try {
       // Validate required fields
-      const isReturned = (investor.kycStatus || "").toString().toLowerCase() === "returned";
-      const requiredFields = isReturned
-        ? [
-            kycData.passportNumber,
-            kycData.passportExpiry,
-            kycData.passportDoc, // must re-upload passport
-            kycData.bankAccountName,
-            kycData.bankAccountNumber,
-            kycData.bankName,
-            kycData.swiftCode,
-            kycData.nomineeName,
-            kycData.nomineeDob,
-            kycData.nomineeIdNumber,
-          ]
-        : [
-            kycData.passportNumber,
-            kycData.passportExpiry,
-            kycData.passportDoc,
-            kycData.bankAccountName,
-            kycData.bankAccountNumber,
-            kycData.bankName,
-            kycData.swiftCode,
-            kycData.nomineeName,
-            kycData.nomineeDob,
-            kycData.nomineeIdNumber,
-            kycData.nomineeIdDoc,
-          ];
+      const requiredFields = [
+        kycData.passportNumber,
+        kycData.passportExpiry,
+        kycData.passportDoc,
+        kycData.bankAccountName,
+        kycData.bankAccountNumber,
+        kycData.bankName,
+        kycData.swiftCode,
+        kycData.nomineeName,
+        kycData.nomineeDob,
+        kycData.nomineeIdNumber,
+        kycData.nomineeIdDoc,
+      ];
+
+
 
       if (requiredFields.some((field) => !field)) {
         throw new Error(
@@ -2861,7 +2743,7 @@ const InvestorDashboard = () => {
         }
       }
 
-      // Validate file types for nominee ID document (only when provided or required)
+      // Validate file types for nominee ID document
       if (kycData.nomineeIdDoc) {
         const nomineeExt = kycData.nomineeIdDoc.name
           .split(".")
@@ -3135,13 +3017,13 @@ const InvestorDashboard = () => {
     { id: "projects", label: "Projects", icon: Building },
     { id: "investments", label: "Make Investment", icon: AedIcon },
     { id: "profits", label: "Transaction History", icon: TrendingUp },
+    { id: "exit-amount", label: "Exit Amount", icon: TrendingUp },
     { id: "withdrawal", label: "Withdrawal", icon: CreditCard },
     { id: "meetings", label: "Meetings", icon: Video },
     { id: "kyc", label: "KYC Update", icon: Shield },
     { id: "aml", label: "AML Update", icon: Key },
     { id: "founder-messages", label: "Founder Messages", icon: Users },
     { id: "eternal-messages", label: "EternalShares Messages", icon: Building },
-    { id: "financials", label: "Financials", icon: BarChart3 },
     { id: "documents", label: "Documents", icon: FileText },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -3150,7 +3032,6 @@ const InvestorDashboard = () => {
   const kycRaw = (investor.kycStatus || "").toString().toLowerCase();
   const amlRaw = (amlServerStatus || "").toString().toLowerCase();
   const isRejected = kycRaw === "rejected" || amlRaw === "rejected";
-  const isKycReturned = kycRaw === "returned";
   const restrictedTabsSet = useMemo(
     () =>
       new Set([
@@ -3159,7 +3040,6 @@ const InvestorDashboard = () => {
         "investments",
         "meetings",
         "founder-messages",
-        "financials",
         "documents",
       ]),
     []
@@ -3214,9 +3094,8 @@ const InvestorDashboard = () => {
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
           <div
-            className={`lg:w-64 space-y-6 transition-all duration-300 ${
-              mobileMenuOpen ? "block" : "hidden lg:block"
-            }`}
+            className={`lg:w-64 space-y-6 transition-all duration-300 ${mobileMenuOpen ? "block" : "hidden lg:block"
+              }`}
           >
             {/* Profile Card */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 animate-fade-in">
@@ -3277,11 +3156,10 @@ const InvestorDashboard = () => {
                       }
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${
-                      activeTab === item.id
-                        ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
-                    }`}
+                    className={`w-full flex items-center space-x-3 p-3 rounded-lg text-left transition-all duration-200 ${activeTab === item.id
+                      ? "bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent"
+                      }`}
                   >
                     <item.icon size={18} />
                     <span className="font-medium">{item.label}</span>
@@ -3320,9 +3198,8 @@ const InvestorDashboard = () => {
           {/* Main Content */}
           {/* Main Content */}
           <div
-            className={`flex-1 min-w-0 ${
-              mobileMenuOpen ? "hidden lg:block" : "block"
-            }`}
+            className={`flex-1 min-w-0 ${mobileMenuOpen ? "hidden lg:block" : "block"
+              }`}
           >
             {/* Page Header */}
 
@@ -3340,10 +3217,7 @@ const InvestorDashboard = () => {
                 <div className="flex items-center gap-3">
                   <X className="text-red-600 flex-shrink-0" size={20} />
                   <p className="text-red-800 font-medium">
-                    Your invested amount will be refunded to the same
-                    card/payment method you used within 5 to 7 working days. If
-                    you don't receive it within that time, please contact
-                    support.
+                    Your invested amount will be refunded to the same card/payment method you used within 5 to 7 working days. If you don't receive it within that time, please contact support.
                   </p>
                 </div>
                 <div className="sm:ml-auto flex gap-2">
@@ -3354,12 +3228,10 @@ const InvestorDashboard = () => {
                     Contact Support
                   </Link>
                   <button
-                    onClick={() =>
-                      setActiveTab(kycRaw === "rejected" ? "kyc" : "aml")
-                    }
+                    onClick={() => setActiveTab(kycRaw === 'rejected' ? 'kyc' : 'aml')}
                     className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-semibold transition-colors"
                   >
-                    Review {kycRaw === "rejected" ? "KYC" : "AML"}
+                    Review {kycRaw === 'rejected' ? 'KYC' : 'AML'}
                   </button>
                 </div>
               </div>
@@ -3517,8 +3389,8 @@ const InvestorDashboard = () => {
                           <p className="text-gray-800 font-semibold">
                             {profileData.data.last_login
                               ? new Date(
-                                  profileData.data.last_login
-                                ).toLocaleString()
+                                profileData.data.last_login
+                              ).toLocaleString()
                               : "Not available"}
                           </p>
                         </div>
@@ -3552,11 +3424,10 @@ const InvestorDashboard = () => {
                                 Days Until Expiry
                               </label>
                               <p
-                                className={`font-semibold ${
-                                  profileData.data.passport_expiring_in < 180
-                                    ? "text-red-600"
-                                    : "text-green-600"
-                                }`}
+                                className={`font-semibold ${profileData.data.passport_expiring_in < 180
+                                  ? "text-red-600"
+                                  : "text-green-600"
+                                  }`}
                               >
                                 {profileData.data.passport_expiring_in} days
                               </p>
@@ -3571,12 +3442,12 @@ const InvestorDashboard = () => {
                         <p className="text-lg font-bold text-yellow-800">
                           {profileData.data.created_at
                             ? new Date(
-                                profileData.data.created_at
-                              ).toLocaleDateString("en-US", {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                              })
+                              profileData.data.created_at
+                            ).toLocaleDateString("en-US", {
+                              year: "numeric",
+                              month: "long",
+                              day: "numeric",
+                            })
                             : "Not available"}
                         </p>
                       </div>
@@ -3657,15 +3528,15 @@ const InvestorDashboard = () => {
                         const totalRaising =
                           projectStatus?.status === true
                             ? parseFloat(projectStatus.total_amount_raising) ||
-                              0
+                            0
                             : parseFloat(project.total_amount_raising) || 0;
 
                         const progress =
                           totalRaising > 0
                             ? Math.min(
-                                Math.round((totalRaised / totalRaising) * 100),
-                                100
-                              ) // ✅ Cap at 100%
+                              Math.round((totalRaised / totalRaising) * 100),
+                              100
+                            ) // ✅ Cap at 100%
                             : 0;
 
                         return (
@@ -3906,51 +3777,19 @@ const InvestorDashboard = () => {
                                   </div>
                                   {projectDetails.data.project
                                     .crowdfunding_share && (
-                                    <div className="flex justify-between">
-                                      <span className="text-gray-600">
-                                        Crowdfunding Share:
-                                      </span>
-                                      <span className="font-semibold text-gray-800">
-                                        {
-                                          projectDetails.data.project
-                                            .crowdfunding_share
-                                        }
-                                        %
-                                      </span>
-                                    </div>
-                                  )}
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600">
-                                      Profit (AED):
-                                    </span>
-                                    <span className="font-semibold text-gray-800 inline-flex items-center">
-                                      <AedIcon />{" "}
-                                      {(() => {
-                                        const pid = projectDetails.data?.project?.project_id || projectDetails.selectedProjectId;
-                                        const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
-                                        const used = typeof usedByProjectAllStatuses[pid] === 'number' ? usedByProjectAllStatuses[pid] : 0;
-                                        const adj = Math.max(0, base - used);
-                                        if (Number.isFinite(adj)) return adj.toLocaleString();
-                                        return loadingProjectProfits ? 'Loading…' : '—';
-                                      })()}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600">
-                                      Withdrawn (AED):
-                                    </span>
-                                    <span className="font-semibold text-gray-800 inline-flex items-center">
-                                      <AedIcon />{" "}
-                                      {(() => {
-                                        const pid = projectDetails.data?.project?.project_id || projectDetails.selectedProjectId;
-                                        const fromHistory = withdrawnByProjectFromHistory[pid];
-                                        if (typeof fromHistory === 'number' && fromHistory > 0) return fromHistory.toLocaleString();
-                                        const apiVal = withdrawnProfits[pid];
-                                        if (typeof apiVal === 'number') return apiVal.toLocaleString();
-                                        return loadingWithdrawnProfits ? 'Loading…' : '—';
-                                      })()}
-                                    </span>
-                                  </div>
+                                      <div className="flex justify-between">
+                                        <span className="text-gray-600">
+                                          Crowdfunding Share:
+                                        </span>
+                                        <span className="font-semibold text-gray-800">
+                                          {
+                                            projectDetails.data.project
+                                              .crowdfunding_share
+                                          }
+                                          %
+                                        </span>
+                                      </div>
+                                    )}
                                 </div>
                               </div>
 
@@ -4007,7 +3846,7 @@ const InvestorDashboard = () => {
                               {/* Advantages */}
                               {projectDetails.data.project.advantages &&
                                 projectDetails.data.project.advantages.length >
-                                  0 && (
+                                0 && (
                                   <div className="bg-green-50 rounded-lg p-4 border border-green-200">
                                     <h5 className="font-semibold text-green-800 mb-3 flex items-center gap-2">
                                       <TrendingUp size={16} />
@@ -4039,7 +3878,7 @@ const InvestorDashboard = () => {
                               {/* Challenges */}
                               {projectDetails.data.project.challenges &&
                                 projectDetails.data.project.challenges.length >
-                                  0 && (
+                                0 && (
                                   <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
                                     <h5 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
                                       <Target size={16} />
@@ -4151,72 +3990,72 @@ const InvestorDashboard = () => {
                               projectDetails.data.project.instagram_profile ||
                               projectDetails.data.project.linkedin_profile ||
                               projectDetails.data.project.company_website) && (
-                              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                                <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                                  <Globe size={18} className="text-blue-600" />
-                                  Links & Social Media
-                                </h4>
-                                <div className="flex flex-wrap gap-2">
-                                  {projectDetails.data.project
-                                    .facebook_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .facebook_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>Facebook</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .instagram_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .instagram_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>Instagram</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .linkedin_profile && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .linkedin_profile
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
-                                    >
-                                      <span>LinkedIn</span>
-                                    </a>
-                                  )}
-                                  {projectDetails.data.project
-                                    .company_website && (
-                                    <a
-                                      href={
-                                        projectDetails.data.project
-                                          .company_website
-                                      }
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
-                                    >
-                                      <Globe size={14} />
-                                      <span>Website</span>
-                                    </a>
-                                  )}
+                                <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                                  <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                                    <Globe size={18} className="text-blue-600" />
+                                    Links & Social Media
+                                  </h4>
+                                  <div className="flex flex-wrap gap-2">
+                                    {projectDetails.data.project
+                                      .facebook_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .facebook_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>Facebook</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .instagram_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .instagram_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-pink-600 text-white rounded-lg text-sm hover:bg-pink-700 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>Instagram</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .linkedin_profile && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .linkedin_profile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition-colors flex items-center gap-1"
+                                        >
+                                          <span>LinkedIn</span>
+                                        </a>
+                                      )}
+                                    {projectDetails.data.project
+                                      .company_website && (
+                                        <a
+                                          href={
+                                            projectDetails.data.project
+                                              .company_website
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-800 transition-colors flex items-center gap-1"
+                                        >
+                                          <Globe size={14} />
+                                          <span>Website</span>
+                                        </a>
+                                      )}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
+                              )}
 
                             {/* Empty State */}
                             {!projectDetails.data.project.fund_breakdown
@@ -4359,7 +4198,7 @@ const InvestorDashboard = () => {
         }
       `}</style>
 
-            {/* Portfolio Section */}
+
             {/* Portfolio Section */}
             {activeTab === "portfolio" && (
               <div className="space-y-6 animate-fade-in">
@@ -4375,939 +4214,101 @@ const InvestorDashboard = () => {
                     </div>
                   ) : investments.length === 0 ? (
                     <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
-                      <PieChart
-                        size={40}
-                        className="mx-auto mb-3 text-gray-300"
-                      />
-                      <p className="text-gray-600">
-                        No investments in your portfolio
-                      </p>
+                      <PieChart size={40} className="mx-auto mb-3 text-gray-300" />
+                      <p className="text-gray-600">No investments in your portfolio</p>
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead>
                           <tr className="border-b border-gray-200">
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Project
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Investment (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Share %
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Profit (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Withdrawn (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Balance (AED)
-                            </th>
-                            <th className="text-left p-4 text-gray-600 font-semibold">
-                              Actions
-                            </th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">Project Name</th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">Investment (AED)</th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">Share %</th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">Status</th>
+                            <th className="text-left p-4 text-gray-600 font-semibold">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {investmentsData.data?.investments?.map(
-                            (investment) => {
-                              const totalAmount =
-                                investment.initial_amount +
-                                investment.additional_investments.reduce(
-                                  (sum, add) => sum + add.amount,
-                                  0
-                                );
+                          {investmentsData.data?.investments?.map((investment) => {
+                            const totalAmount = investment.initial_amount +
+                              investment.additional_investments.reduce((sum, add) => sum + add.amount, 0);
 
-                              const project =
-                                dashboardData.data?.projects?.find(
-                                  (p) => p.project_id === investment.project_id
-                                );
+                            const project = dashboardData.data?.projects?.find(
+                              (p) => p.project_id === investment.project_id
+                            );
 
-                              const projectName =
-                                project?.project_name ||
-                                `Project ${investment.project_id.substring(
-                                  0,
-                                  8
-                                )}`;
+                            // Use proper project name or a clean display name
+                            const projectName = project?.project_name || `Investment #${investmentsData.data?.investments?.indexOf(investment) + 1}`;
 
-                              return (
-                                <tr
-                                  key={investment.project_id}
-                                  className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                                >
-                                  <td className="p-4 font-semibold text-gray-800">
-                                    {projectName}
-                                  </td>
-                                  <td className="p-4 text-gray-700">
+                            return (
+                              <tr key={investment.project_id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                <td className="p-4 font-semibold text-gray-800">
+                                  <div>
+                                    <div className="font-semibold">{projectName}</div>
+                                    {project?.category && (
+                                      <div className="text-xs text-gray-500 mt-1">{project.category}</div>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="p-4 text-gray-700">
+                                  <span className="inline-flex items-center">
+                                    <AedIcon />
                                     {totalAmount.toLocaleString()}
-                                  </td>
-                                  <td className="p-4 text-gray-700">
-                                    {investment.total_share.toFixed(2)}%
-                                  </td>
-                                  <td className="p-4 text-gray-700">
-                                    {(() => {
-                                      const pid = investment.project_id;
-                                      const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
-                                      if (Number.isFinite(base)) return base.toLocaleString();
-                                      return loadingProjectProfits ? 'Loading…' : '—';
-                                    })()}
-                                  </td>
-                                  <td className="p-4 text-gray-700">
-                                    {(() => {
-                                      const pid = investment.project_id;
-                                      const fromHistory = withdrawnByProjectFromHistory[pid];
-                                      if (typeof fromHistory === 'number' && fromHistory > 0) return fromHistory.toLocaleString();
-                                      const apiVal = withdrawnProfits[pid];
-                                      if (typeof apiVal === 'number') return apiVal.toLocaleString();
-                                      return loadingWithdrawnProfits ? 'Loading…' : '—';
-                                    })()}
-                                  </td>
-                                  <td className="p-4 text-gray-700">
-                                    {(() => {
-                                      const pid = investment.project_id;
-                                      const base = typeof projectProfits[pid] === 'number' ? projectProfits[pid] : 0;
-                                      let withdrawn = 0;
-                                      const fromHistory = withdrawnByProjectFromHistory[pid];
-                                      if (typeof fromHistory === 'number') withdrawn = fromHistory;
-                                      else if (typeof withdrawnProfits[pid] === 'number') withdrawn = withdrawnProfits[pid];
-                                      const bal = Math.max(0, base - withdrawn);
-                                      if (Number.isFinite(bal)) return bal.toLocaleString();
-                                      return (loadingProjectProfits || loadingWithdrawnProfits) ? 'Loading…' : '—';
-                                    })()}
-                                  </td>
-                                  <td className="p-4">
-                                    <div className="flex space-x-2">
-                                      <button
-                                        onClick={() => {
-                                          handleGetProjectDetails(
-                                            investment.project_id
-                                          );
-                                          setShowProjectModal(true);
-                                        }}
-                                        className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors"
-                                      >
-                                        Details
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            }
-                          )}
+                                  </span>
+                                </td>
+                                <td className="p-4 text-gray-700">{investment.total_share.toFixed(2)}%</td>
+                                <td className="p-4">
+                                  <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                                    Active
+                                  </span>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex space-x-2">
+                                    <button
+                                      onClick={() => {
+                                        handleGetProjectDetails(investment.project_id);
+                                        setShowProjectModal(true);
+                                      }}
+                                      className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-colors flex items-center"
+                                    >
+                                      <Eye size={14} className="mr-1" />
+                                      View
+                                    </button>
+                                    {/* <button
+                                      onClick={() => setProjectExit({
+                                        showModal: true,
+                                        projectId: investment.project_id, // Internal use only
+                                        projectName: projectName,
+                                        email: investor.email,
+                                        email_confId: true,
+                                        loading: false,
+                                        message: "",
+                                        success: false,
+                                        error: ""
+                                      })}
+                                      className="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-sm hover:bg-red-200 transition-colors flex items-center"
+                                    >
+                                      <LogOut size={14} className="mr-1" />
+                                      Exit
+                                    </button> */}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
                   )}
                 </div>
-
-                {/* Project Details Viewer */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mt-6">
-                  {/* Loading State */}
-                  {projectDetails.loading && (
-                    <div className="text-center py-4">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
-                      <p className="text-gray-600 mt-2">
-                        Loading project details...
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Error Message */}
-                  {projectDetails.error && (
-                    <div className="bg-red-50 text-red-700 p-3 rounded-lg border border-red-200">
-                      <p className="text-sm">{projectDetails.error}</p>
-                    </div>
-                  )}
-
-                  {/* Project Data Display */}
-                  {projectDetails.data && (
-                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm mt-4">
-                      {/* Header - Golden Yellow Theme */}
-                      <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-t-xl p-6 text-white">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="font-bold text-2xl mb-2">
-                              {projectDetails.data.project?.title ||
-                                "Project Details"}
-                            </h4>
-                            <p className="text-yellow-100 text-lg opacity-90">
-                              {projectDetails.data.project?.subtitle ||
-                                "Complete Project Information"}
-                            </p>
-                          </div>
-                          <div className="bg-white bg-opacity-20 rounded-lg px-3 py-1 text-sm font-medium">
-                            {projectDetails.data.project?.stage_of_project ||
-                              "Active"}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-6 space-y-6">
-                        {/* Basic Information */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="space-y-4">
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <Building className="w-4 h-4 mr-2" />
-                                Basic Information
-                              </h5>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Category:
-                                  </span>
-                                  <span className="font-medium text-gray-800">
-                                    {projectDetails.data.project?.category ||
-                                      "Not specified"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Location:
-                                  </span>
-                                  <span className="font-medium text-gray-800">
-                                    {projectDetails.data.project?.location ||
-                                      "UAE"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Bank Location:
-                                  </span>
-                                  <span className="font-medium text-gray-800">
-                                    {projectDetails.data.project
-                                      ?.bank_location || "UAE"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Stage:
-                                  </span>
-                                  <span className="font-medium text-gray-800 capitalize">
-                                    {projectDetails.data.project?.stage_of_project?.toLowerCase() ||
-                                      "Not specified"}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Financial Information */}
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <AedIcon className="w-4 h-4 mr-2" />
-                                Financial Details
-                              </h5>
-                              <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Fundraising Goal:
-                                  </span>
-                                  <span className="font-medium text-gray-800 inline-flex items-center">
-                                    <AedIcon />{" "}
-                                    {projectDetails.data.project?.fund_raising_amount?.toLocaleString() ||
-                                      "0"}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Share Value:
-                                  </span>
-                                  <span className="font-medium text-gray-800 inline-flex items-center">
-                                    <AedIcon />{" "}
-                                    {projectDetails.data.project?.share_value?.toLocaleString() ||
-                                      "0"}
-                                  </span>
-                                </div>
-
-                                <div className="flex justify-between">
-                                  <span className="text-yellow-700">
-                                    Profit Sharing:
-                                  </span>
-                                  <span className="font-medium text-gray-800 capitalize">
-                                    {projectDetails.data.project?.profit_sharing?.toLowerCase() ||
-                                      "Not specified"}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="space-y-4">
-                            {/* Project Description */}
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <FileText className="w-4 h-4 mr-2" />
-                                Description
-                              </h5>
-                              <p className="text-sm text-gray-700 leading-relaxed">
-                                {projectDetails.data.project?.description ||
-                                  "No description available."}
-                              </p>
-                            </div>
-
-                            {/* Social Links */}
-                            {(projectDetails.data.project?.facebook_profile ||
-                              projectDetails.data.project?.instagram_profile ||
-                              projectDetails.data.project
-                                ?.linkedin_profile) && (
-                              <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                                <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                  <Users className="w-4 h-4 mr-2" />
-                                  Social Links
-                                </h5>
-                                <div className="space-y-2 text-sm">
-                                  {projectDetails.data.project
-                                    ?.facebook_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        Facebook:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .facebook_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .facebook_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
-                                  {projectDetails.data.project
-                                    ?.instagram_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        Instagram:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .instagram_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .instagram_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
-                                  {projectDetails.data.project
-                                    ?.linkedin_profile && (
-                                    <div className="flex items-center">
-                                      <span className="text-yellow-700 font-medium mr-2">
-                                        LinkedIn:
-                                      </span>
-                                      <a
-                                        href={
-                                          projectDetails.data.project
-                                            .linkedin_profile
-                                        }
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-gray-600 hover:text-yellow-600 truncate"
-                                      >
-                                        {
-                                          projectDetails.data.project
-                                            .linkedin_profile
-                                        }
-                                      </a>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Lists Section */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          {/* Advantages */}
-                          {projectDetails.data.project?.advantages?.length >
-                            0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <TrendingUp className="w-4 h-4 mr-2" />
-                                Advantages (
-                                {projectDetails.data.project.advantages.length})
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.advantages.map(
-                                  (advantage, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {advantage}
-                                      </span>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Challenges */}
-                          {projectDetails.data.project?.challenges?.length >
-                            0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <Target className="w-4 h-4 mr-2" />
-                                Challenges (
-                                {projectDetails.data.project.challenges.length})
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.challenges.map(
-                                  (challenge, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {challenge}
-                                      </span>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Disadvantages */}
-                          {projectDetails.data.project?.disadvantages?.length >
-                            0 && (
-                            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <X className="w-4 h-4 mr-2" />
-                                Considerations (
-                                {
-                                  projectDetails.data.project.disadvantages
-                                    .length
-                                }
-                                )
-                              </h5>
-                              <ul className="space-y-2">
-                                {projectDetails.data.project.disadvantages.map(
-                                  (disadvantage, index) => (
-                                    <li
-                                      key={index}
-                                      className="flex items-start text-sm"
-                                    >
-                                      <div className="w-2 h-2 bg-yellow-500 rounded-full mt-1.5 mr-2 flex-shrink-0"></div>
-                                      <span className="text-yellow-700">
-                                        {disadvantage}
-                                      </span>
-                                    </li>
-                                  )
-                                )}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Fund Breakdown */}
-                        {projectDetails.data.project?.fund_breakdown?.length >
-                          0 && (
-                          <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                            <h5 className="font-semibold text-yellow-800 mb-4 flex items-center">
-                              <PieChart className="w-4 h-4 mr-2" />
-                              Fund Breakdown
-                            </h5>
-                            <div className="space-y-3">
-                              {projectDetails.data.project.fund_breakdown.map(
-                                (stage, index) => (
-                                  <div
-                                    key={index}
-                                    className="bg-white rounded-lg p-3 border border-yellow-100"
-                                  >
-                                    <div className="flex justify-between items-center mb-2">
-                                      <span className="font-medium text-yellow-700">
-                                        {stage.stage}
-                                      </span>
-                                      <span className="font-bold text-yellow-800 inline-flex items-center">
-                                        <AedIcon /> {stage.amount}
-                                      </span>
-                                    </div>
-                                    <div className="text-xs text-gray-500">
-                                      Timeline:{" "}
-                                      {stage.time_interval ||
-                                        "To be determined"}
-                                    </div>
-                                  </div>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                {/* ⬇️ PASTE THE QUICK ADD PROJECT SECTION RIGHT HERE ⬇️ */}
-                {/* Quick Add Project Section */}
-
-                {/* ⬆️ END OF PASTE SECTION ⬆️ */}
               </div>
             )}
-
             {/* Document Session */}
 
             {activeTab === "documents" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <h2 className="text-2xl font-bold mb-1 text-gray-800">Documents</h2>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Project:{" "}
-                    <span className="font-semibold">
-                      {(() => {
-                        if (!docsProjectId) return "Select a project";
-                        const byApi = docsState.data?.project_name;
-                        if (byApi) return byApi;
-                        const proj = dashboardData.data?.projects?.find(
-                          (p) => p.project_id === docsProjectId
-                        );
-                        return (
-                          proj?.title || proj?.project_name || docsProjectId
-                        );
-                      })()}
-                    </span>
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Select Project
-                      </label>
-                      <select
-                        value={docsProjectId}
-                        onChange={(e) => setDocsProjectId(e.target.value)}
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                      >
-                        <option value="">Choose a project...</option>
-                        {investmentsData.data?.investments?.map((inv) => {
-                          const proj = dashboardData.data?.projects?.find(
-                            (p) => p.project_id === inv.project_id
-                          );
-                          const label =
-                            proj?.title ||
-                            proj?.project_name ||
-                            inv.project_name ||
-                            inv.project_title ||
-                            inv.project_id;
-                          return (
-                            <option key={inv.project_id} value={inv.project_id}>
-                              {label}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                    <div className="flex items-end">
-                      <button
-                        onClick={() => {
-                          if (!docsProjectId) return;
-                          const userData = sessionStorage.getItem("user");
-                          let emailParam = undefined;
-                          if (userData) {
-                            try {
-                              const parsed = JSON.parse(userData);
-                              if (parsed && parsed.email)
-                                emailParam = parsed.email;
-                            } catch {}
-                          }
-                          setDocsState((s) => ({
-                            ...s,
-                            loading: true,
-                            error: "",
-                          }));
-                          AuthApiService.getInvestorDocumentsAndFinancials(
-                            emailParam,
-                            docsProjectId
-                          )
-                            .then((resp) =>
-                              setDocsState({
-                                loading: false,
-                                data: resp || {},
-                                error: "",
-                              })
-                            )
-                            .catch((e) =>
-                              setDocsState({
-                                loading: false,
-                                data: null,
-                                error: e.message || "Failed to load",
-                              })
-                            );
-                        }}
-                        disabled={!docsProjectId || docsState.loading}
-                        className="w-full md:w-auto px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg disabled:bg-gray-400"
-                      >
-                        {docsState.loading ? "Loading..." : "Load"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {docsState.error && (
-                    <div className="text-red-600 text-sm mb-4">
-                      {docsState.error}
-                    </div>
-                  )}
-
-                  {!docsProjectId ? (
-                    <div className="text-gray-600">
-                      Select a project to view documents and financials.
-                    </div>
-                  ) : docsState.loading ? (
-                    <div className="text-gray-600">Loading...</div>
-                  ) : !docsState.data ? (
-                    <div className="text-gray-600">No data.</div>
-                  ) : (
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                          Documents
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {[
-                            {
-                              k: "court_agreement_founder",
-                              label: "Court Agreement (Founder)",
-                            },
-                            {
-                              k: "court_agreement_investor",
-                              label: "Court Agreement (Investor)",
-                            },
-                            {
-                              k: "founder_agreement",
-                              label: "Founder Agreement",
-                            },
-                            {
-                              k: "investment_agreement",
-                              label: "Investment Agreement",
-                            },
-                            { k: "moa", label: "MOA" },
-                            { k: "trade_license", label: "Trade License" },
-                          ].map((it) => {
-                            const raw = docsState.data[it.k];
-                            let fileUrl = null;
-                            if (raw) {
-                              if (
-                                /^https?:\/\//i.test(raw) ||
-                                raw.includes("/")
-                              ) {
-                                fileUrl = getFileUrl(raw);
-                              } else {
-                                // Always use the authenticated viewer's email for path
-                                let viewerEmail = "";
-                                try {
-                                  const ud = sessionStorage.getItem("user");
-                                  if (ud) {
-                                    const parsed = JSON.parse(ud);
-                                    if (parsed?.email)
-                                      viewerEmail = parsed.email;
-                                  }
-                                } catch {}
-                                const pid =
-                                  docsState.data?.project_id ||
-                                  docsProjectId ||
-                                  "";
-                                const encoded = encodeURIComponent(raw);
-                                const encEmail =
-                                  encodeURIComponent(viewerEmail);
-                                const encPid = encodeURIComponent(pid);
-                                // Build new storage path under uploads/admin/agreements
-                                fileUrl = `${AuthApiService.baseURL}/uploads/admin/agreements/${encEmail}/${encPid}/${encoded}`;
-                              }
-                            }
-                            let fileType = "image";
-                            if (fileUrl && /\.pdf($|\?)/i.test(fileUrl)) {
-                              fileType = "pdf";
-                            }
-                            const fileName = fileUrl ? decodeURIComponent((fileUrl.split("/").pop() || "").split("?")[0]) : "";
-                            return (
-                              <button
-                                key={it.k}
-                                type="button"
-                                disabled={!fileUrl}
-                                onClick={() => {
-                                  if (!fileUrl) return;
-                                  setBankStatementModal({
-                                    show: true,
-                                    fileUrl,
-                                    fileType,
-                                  });
-                                }}
-                                className={`flex items-center justify-between bg-white border rounded-lg px-4 py-3 text-left w-full transition shadow-sm ${
-                                  fileUrl
-                                    ? "border-gray-200 hover:border-yellow-300 hover:shadow-md cursor-pointer"
-                                    : "border-gray-100 cursor-not-allowed opacity-60"
-                                }`}
-                              >
-                                <span className="flex items-center gap-3">
-                                  {fileType === "pdf" ? (
-                                    <FileText
-                                      className="text-red-500"
-                                      size={18}
-                                    />
-                                  ) : (
-                                    <ImageIcon
-                                      className="text-blue-500"
-                                      size={18}
-                                    />
-                                  )}
-                                  <span className="text-sm text-gray-800 font-medium">
-                                    {it.label}
-                                    {fileUrl ? (
-                                      <span className="block text-xs text-gray-500 truncate max-w-[180px]">{fileName}</span>
-                                    ) : null}
-                                  </span>
-                                </span>
-                                {fileUrl ? (
-                                  <span className="inline-flex items-center text-xs font-semibold text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-1 rounded-md">
-                                    View
-                                  </span>
-                                ) : (
-                                  <span className="text-xs text-gray-400">
-                                    Not available
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Financials Section */}
-            {activeTab === "financials" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <div className="flex items-center justify-between mb-1">
-                    <h2 className="text-2xl font-bold text-gray-800">Financials</h2>
-                    {(() => {
-                      const list = Array.isArray(docsState.data?.monthly_financials) ? docsState.data.monthly_financials : [];
-                      const totals = list.reduce((acc, r) => {
-                        acc.income += Number(r.total_income || r.income || 0);
-                        acc.expense += Number(r.total_expense || r.expense || 0);
-                        return acc;
-                      }, { income: 0, expense: 0 });
-                      return (
-                        <div className="text-xs">
-                          <span className="mr-3 text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded inline-flex items-center">
-                            <AedIcon className="w-3 h-3 mr-1" />
-                            Income: <strong className="ml-1">{totals.income.toLocaleString()}</strong>
-                          </span>
-                          <span className="text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded inline-flex items-center">
-                            <AedIcon className="w-3 h-3 mr-1" />
-                            Expense: <strong className="ml-1">{totals.expense.toLocaleString()}</strong>
-                          </span>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Project: <span className="font-semibold">
-                      {(() => {
-                        if (!docsProjectId) return "Select a project";
-                        const byApi = docsState.data?.project_name;
-                        if (byApi) return byApi;
-                        const proj = dashboardData.data?.projects?.find(p => p.project_id === docsProjectId);
-                        return proj?.title || proj?.project_name || docsProjectId;
-                      })()}
-                    </span>
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Select Project</label>
-                      <select
-                        value={docsProjectId}
-                        onChange={(e) => setDocsProjectId(e.target.value)}
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                      >
-                        <option value="">Choose a project...</option>
-                        {investmentsData.data?.investments?.map((inv) => {
-                          const proj = dashboardData.data?.projects?.find(p => p.project_id === inv.project_id);
-                          const label =
-                            proj?.title ||
-                            proj?.project_name ||
-                            inv.project_name ||
-                            inv.project_title ||
-                            inv.project_id;
-                          return (
-                            <option key={inv.project_id} value={inv.project_id}>{label}</option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                    <div className="flex items-end">
-                      <button
-                        onClick={() => {
-                          if (!docsProjectId) return;
-                          const userData = sessionStorage.getItem("user");
-                          let emailParam = undefined;
-                          if (userData) {
-                            try {
-                              const parsed = JSON.parse(userData);
-                              if (parsed && parsed.email) emailParam = parsed.email;
-                            } catch {}
-                          }
-                          setDocsState(s => ({...s, loading: true, error: ""}));
-                          AuthApiService.getInvestorDocumentsAndFinancials(emailParam, docsProjectId)
-                            .then((resp) => setDocsState({loading:false, data: resp || {}, error: ""}))
-                            .catch((e) => setDocsState({loading:false, data:null, error: e.message || "Failed to load"}));
-                        }}
-                        disabled={!docsProjectId || docsState.loading}
-                        className="w-full md:w-auto px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg disabled:bg-gray-400"
-                      >
-                        {docsState.loading ? 'Loading...' : 'Load'}
-                      </button>
-                    </div>
-                  </div>
-
-                  {docsState.error && (
-                    <div className="text-red-600 text-sm mb-4">{docsState.error}</div>
-                  )}
-
-                  {!docsProjectId ? (
-                    <div className="text-gray-600">Select a project to view financials.</div>
-                  ) : docsState.loading ? (
-                    <div className="text-gray-600">Loading...</div>
-                  ) : !docsState.data ? (
-                    <div className="text-gray-600">No data.</div>
-                  ) : (
-                    <div className="space-y-6">
-                      {/* Monthly collapsible groups */}
-                      {(() => {
-                        const list = Array.isArray(docsState.data.monthly_financials) ? docsState.data.monthly_financials : [];
-                        if (list.length === 0) return null;
-                        // Group by provided month label, fallback to date YYYY-MM
-                        const groups = new Map();
-                        list.forEach((r) => {
-                          const raw = r.month || r.date || '';
-                          let key = raw;
-                          if (!key) {
-                            key = '';
-                          }
-                          if (!groups.has(key)) groups.set(key, []);
-                          groups.get(key).push(r);
-                        });
-                        // Render each group as collapsible
-                        return (
-                          <div className="space-y-3">
-                            {[...groups.entries()].map(([label, items], gi) => {
-                              const totals = items.reduce((acc, it) => {
-                                acc.income += Number(it.total_income || it.income || 0);
-                                acc.expense += Number(it.total_expense || it.expense || 0);
-                                return acc;
-                              }, { income: 0, expense: 0 });
-                              return (
-                                <details key={gi} open className="group border border-gray-200 rounded-lg overflow-hidden bg-white">
-                                  <summary className="w-full cursor-pointer list-none flex items-center justify-between px-4 py-2 bg-gray-50 hover:bg-gray-100">
-                                    <span className="flex items-center gap-2 font-medium text-gray-800">
-                                      <ChevronRight size={16} className="text-gray-500 transition-transform group-open:rotate-90" />
-                                      {label || 'Unknown'}
-                                    </span>
-                                    <span className="text-xs text-gray-600">
-                                      <span className="mr-3 text-green-700 inline-flex items-center">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        Income: <strong className="ml-1">{totals.income.toLocaleString()}</strong>
-                                      </span>
-                                      <span className="text-red-700 inline-flex items-center">
-                                        <AedIcon className="w-3 h-3 mr-1" />
-                                        Expense: <strong className="ml-1">{totals.expense.toLocaleString()}</strong>
-                                      </span>
-                                    </span>
-                                  </summary>
-                                  <div className="overflow-x-auto bg-gradient-to-br from-yellow-50 to-amber-50">
-                                    <table className="w-full text-sm table-fixed">
-                                      <thead className="bg-gray-50">
-                                        <tr>
-                                          <th className="px-3 py-2 text-left text-gray-600 w-4/12">Date</th>
-                                          <th className="px-3 py-2 text-right text-gray-600 w-4/12">Income</th>
-                                          <th className="px-3 py-2 text-right text-gray-600 w-4/12">Expense</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-gray-200 bg-white">
-                                        {items.map((r, i) => (
-                                          <tr key={i}>
-                                            <td className="px-3 py-2 text-gray-900 whitespace-nowrap">{(r.date || r.month || '').toString().slice(0,10) || label}</td>
-                                            <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">
-                                              <span className="inline-flex items-center justify-end">
-                                                <AedIcon className="w-3 h-3 mr-1" />
-                                                {Number(r.total_income || r.income || 0).toLocaleString()}
-                                              </span>
-                                            </td>
-                                            <td className="px-3 py-2 text-right text-red-700 whitespace-nowrap">
-                                              <span className="inline-flex items-center justify-end">
-                                                <AedIcon className="w-3 h-3 mr-1" />
-                                                {Number(r.total_expense || r.expense || 0).toLocaleString()}
-                                              </span>
-                                            </td>
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </details>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
-
-                      {docsState.data.yearly_financials && (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                            Yearly Financials
-                          </h3>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-2 flex items-center justify-between">
-                              <span className="text-sm text-gray-700">
-                                Total Income
-                              </span>
-                              <span className="text-green-700 font-semibold inline-flex items-center">
-                                <AedIcon className="w-3 h-3 mr-1" />
-                                {Number(
-                                  docsState.data.yearly_financials
-                                    .total_income || 0
-                                ).toLocaleString()}
-                              </span>
-                            </div>
-                            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center justify-between">
-                              <span className="text-sm text-gray-700">
-                                Total Expenses
-                              </span>
-                              <span className="text-red-700 font-semibold inline-flex items-center">
-                                <AedIcon className="w-3 h-3 mr-1" />
-                                {Number(
-                                  docsState.data.yearly_financials
-                                    .total_expense || 0
-                                ).toLocaleString()}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+              <div className="lg:text-3xl font-semibold md:text-2xl text-xl   space-y-6 animate-fade-in flex items-center justify-center">
+                Coming soon...
               </div>
             )}
 
@@ -5325,21 +4326,19 @@ const InvestorDashboard = () => {
                     <div className="flex space-x-4">
                       <button
                         onClick={() => setTransactionView("all")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "all"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
+                        className={`pb-3 px-4 font-medium transition-colors ${transactionView === "all"
+                          ? "border-b-2 border-yellow-500 text-yellow-600"
+                          : "text-gray-500 hover:text-gray-700"
+                          }`}
                       >
                         All Transactions
                       </button>
                       <button
                         onClick={() => setTransactionView("by-project")}
-                        className={`pb-3 px-4 font-medium transition-colors ${
-                          transactionView === "by-project"
-                            ? "border-b-2 border-yellow-500 text-yellow-600"
-                            : "text-gray-500 hover:text-gray-700"
-                        }`}
+                        className={`pb-3 px-4 font-medium transition-colors ${transactionView === "by-project"
+                          ? "border-b-2 border-yellow-500 text-yellow-600"
+                          : "text-gray-500 hover:text-gray-700"
+                          }`}
                       >
                         By Project
                       </button>
@@ -5543,25 +4542,23 @@ const InvestorDashboard = () => {
                                           </td>
                                           <td className="p-4 text-sm">
                                             <span
-                                              className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                transaction.type ===
+                                              className={`px-2 py-1 rounded-full text-xs font-medium ${transaction.type ===
                                                 "Profit Withdrawal"
-                                                  ? "bg-green-100 text-green-700"
-                                                  : transaction.type ===
-                                                    "Initial Investment"
+                                                ? "bg-green-100 text-green-700"
+                                                : transaction.type ===
+                                                  "Initial Investment"
                                                   ? "bg-blue-100 text-blue-700"
                                                   : "bg-purple-100 text-purple-700"
-                                              }`}
+                                                }`}
                                             >
                                               {transaction.type}
                                             </span>
                                           </td>
                                           <td
-                                            className={`p-4 font-semibold text-sm ${
-                                              transaction.amount >= 0
-                                                ? "text-green-600"
-                                                : "text-red-600"
-                                            }`}
+                                            className={`p-4 font-semibold text-sm ${transaction.amount >= 0
+                                              ? "text-green-600"
+                                              : "text-red-600"
+                                              }`}
                                           >
                                             {transaction.amount >= 0 ? "+" : ""}
                                             {Math.abs(
@@ -5872,25 +4869,23 @@ const InvestorDashboard = () => {
                                             </td>
                                             <td className="p-4 text-sm">
                                               <span
-                                                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                  transaction.type ===
+                                                className={`px-2 py-1 rounded-full text-xs font-medium ${transaction.type ===
                                                   "Profit Withdrawal"
-                                                    ? "bg-green-100 text-green-700"
-                                                    : transaction.type ===
-                                                      "Initial Investment"
+                                                  ? "bg-green-100 text-green-700"
+                                                  : transaction.type ===
+                                                    "Initial Investment"
                                                     ? "bg-blue-100 text-blue-700"
                                                     : "bg-purple-100 text-purple-700"
-                                                }`}
+                                                  }`}
                                               >
                                                 {transaction.type}
                                               </span>
                                             </td>
                                             <td
-                                              className={`p-4 font-semibold text-sm ${
-                                                transaction.amount >= 0
-                                                  ? "text-green-600"
-                                                  : "text-red-600"
-                                              }`}
+                                              className={`p-4 font-semibold text-sm ${transaction.amount >= 0
+                                                ? "text-green-600"
+                                                : "text-red-600"
+                                                }`}
                                             >
                                               {transaction.amount >= 0
                                                 ? "+"
@@ -5958,6 +4953,330 @@ const InvestorDashboard = () => {
               </div>
             )}
 
+            {activeTab === "exit-amount" && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h2 className="text-2xl font-bold mb-6 text-gray-800">
+                    Calculate Exit Amount & Check Status
+                  </h2>
+
+                  <div className="space-y-4">
+                    {/* Project Selection */}
+                    <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                      <h3 className="text-lg font-semibold mb-4 text-gray-700">
+                        Select Project to Calculate Exit Amount & Check Status
+                      </h3>
+
+                      {investmentsData.data?.investments?.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {investmentsData.data.investments.map((investment) => {
+                            const project = dashboardData.data?.projects?.find(
+                              (p) => p.project_id === investment.project_id
+                            );
+                            const projectName = project?.project_name || `Your Project`;
+                            const totalInvestment = investment.initial_amount +
+                              investment.additional_investments.reduce((sum, add) => sum + add.amount, 0);
+
+                            return (
+                              <div
+                                key={investment.project_id}
+                                className={`bg-white border-2 rounded-lg p-4 transition-all cursor-pointer transform hover:scale-105 ${exitAmountData.selectedProjectId === investment.project_id
+                                  ? 'border-yellow-400 bg-yellow-50 shadow-md'
+                                  : 'border-gray-200 hover:border-yellow-300'
+                                  }`}
+                                onClick={() => {
+                                  // Set selected project
+                                  setExitAmountData(prev => ({
+                                    ...prev,
+                                    selectedProjectId: investment.project_id,
+                                    error: "",
+                                    data: null
+                                  }));
+
+                                  // Fetch both exit amount AND status
+                                  handleGetExitAmount(investment.project_id);
+                                  handleCheckExitConfirmationStatus(investment.project_id);
+
+                                  console.log('📋 Internal project ID selected:', investment.project_id);
+
+                                }}
+                              >
+                                <div className="text-center">
+                                  <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+                                    <TrendingUp className="text-white" size={24} />
+                                  </div>
+                                  <h4 className="font-bold text-gray-800 text-sm mb-2 line-clamp-2">
+                                    {projectName}
+                                  </h4>
+                                  <p className="text-xs text-gray-600 mb-3">
+                                    Total Invested: <span className="font-semibold inline-flex items-center"><AedIcon /> {totalInvestment.toLocaleString()}</span>
+                                  </p>
+                                  <p className="text-xs text-gray-500 mb-3">
+                                    Your Share: <span className="font-semibold text-green-600">{investment.total_share.toFixed(2)}%</span>
+                                  </p>
+                                  <div className="mt-2">
+                                    <button className={`px-4 py-2 text-white text-sm rounded-lg transition-colors ${exitAmountData.selectedProjectId === investment.project_id
+                                      ? 'bg-green-600 hover:bg-green-700'
+                                      : 'bg-yellow-500 hover:bg-yellow-600'
+                                      }`}>
+                                      {exitAmountData.selectedProjectId === investment.project_id && exitAmountData.loading
+                                        ? 'Calculating...'
+                                        : 'Calculate & Check Status'
+                                      }
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-gray-500">
+                          <TrendingUp size={48} className="mx-auto mb-3 text-gray-300" />
+                          <p className="text-lg font-semibold mb-2">No Active Investments</p>
+                          <p className="text-sm">You need to have active investments to calculate exit amounts.</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Loading State */}
+                    {(exitAmountData.loading || exitConfirmationStatus.loading) && (
+                      <div className="text-center py-8">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+                        <p className="text-gray-600 font-medium">Calculating your exit amount and checking status...</p>
+                        <p className="text-sm text-gray-500 mt-1">This may take a few moments</p>
+                      </div>
+                    )}
+
+                    {/* Error State */}
+                    {(exitAmountData.error || exitConfirmationStatus.error) && (
+                      <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+                        <div className="flex items-center gap-3">
+                          <X className="text-red-600 flex-shrink-0" size={24} />
+                          <div>
+                            <p className="font-semibold text-red-800">Unable to Calculate</p>
+                            <p className="text-red-700 text-sm mt-1">
+                              {exitAmountData.error || exitConfirmationStatus.error}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Results Display */}
+                    {exitAmountData.data && !exitAmountData.loading && (
+                      <div className="space-y-6">
+                        {/* Exit Amount Results */}
+                        <div className="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-6">
+                          <div className="flex items-center gap-3 mb-6">
+                            <CheckCircle className="text-green-600" size={28} />
+                            <div>
+                              <h3 className="text-xl font-bold text-green-800">
+                                Exit Amount Calculated
+                              </h3>
+                              <p className="text-green-700 text-sm">Based on your current investment</p>
+                            </div>
+                          </div>
+
+                          {/* Main Exit Amount */}
+                          <div className="bg-white rounded-xl p-6 border-2 border-green-200 shadow-lg mb-4">
+                            <div className="text-center">
+                              <div className="text-sm text-green-600 font-semibold mb-2 uppercase tracking-wide">
+                                Total Exit Amount
+                              </div>
+                              <div className="text-4xl font-bold text-green-700 inline-flex items-center justify-center gap-2">
+                                <AedIcon className="w-8 h-8" />
+                                {exitAmountData.data?.total_exit_amount?.toLocaleString() || 'N/A'}
+                              </div>
+                              <p className="text-green-600 text-sm mt-2">
+                                This amount will be transferred to your registered bank account
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Breakdown */}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            {/* Investment Amount */}
+                            <div className="bg-white rounded-lg p-4 border border-green-200 text-center">
+                              <div className="text-xs text-gray-500 font-semibold mb-1 uppercase tracking-wide">
+                                Your Investment
+                              </div>
+                              <div className="text-lg font-bold text-gray-800 inline-flex items-center justify-center gap-1">
+                                <AedIcon className="w-4 h-4" />
+                                {(
+                                  investmentsData.data?.investments?.find(
+                                    inv => inv.project_id === exitAmountData.selectedProjectId
+                                  )?.initial_amount +
+                                  investmentsData.data?.investments?.find(
+                                    inv => inv.project_id === exitAmountData.selectedProjectId
+                                  )?.additional_investments.reduce((sum, add) => sum + add.amount, 0) || 0
+                                ).toLocaleString()}
+                              </div>
+                            </div>
+
+                            {/* Share Percentage */}
+                            <div className="bg-white rounded-lg p-4 border border-green-200 text-center">
+                              <div className="text-xs text-gray-500 font-semibold mb-1 uppercase tracking-wide">
+                                Your Share
+                              </div>
+                              <div className="text-lg font-bold text-blue-600">
+                                {investmentsData.data?.investments?.find(
+                                  inv => inv.project_id === exitAmountData.selectedProjectId
+                                )?.total_share.toFixed(2) || '0.00'}%
+                              </div>
+                            </div>
+
+                            {/* Net Profit */}
+                            {exitAmountData.data.net_profit && (
+                              <div className="bg-white rounded-lg p-4 border border-green-200 text-center">
+                                <div className="text-xs text-gray-500 font-semibold mb-1 uppercase tracking-wide">
+                                  Net Profit
+                                </div>
+                                <div className="text-lg font-bold text-green-600 inline-flex items-center justify-center gap-1">
+                                  <AedIcon className="w-4 h-4" />
+                                  {exitAmountData.data.net_profit.toLocaleString()}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Exit Confirmation Status */}
+                        {/* Exit Confirmation Status */}
+                        {exitConfirmationStatus.data && !exitConfirmationStatus.loading && (
+                          <div className="bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-300 rounded-xl p-6">
+                            <div className="flex items-center gap-3 mb-6">
+                              <CheckCircle className="text-purple-600" size={28} />
+                              <div>
+                                <h3 className="text-xl font-bold text-purple-800">
+                                  Exit Confirmation Status
+                                </h3>
+                                <p className="text-purple-700 text-sm">Current status of your exit request</p>
+                              </div>
+                            </div>
+
+                            {/* Status Information */}
+                            <div className="bg-white rounded-xl p-6 border-2 border-purple-200 shadow-lg mb-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="text-center">
+                                  <div className="text-sm text-purple-600 font-semibold mb-2 uppercase tracking-wide">
+                                    Exit Status
+                                  </div>
+                                  <div className={`text-2xl font-bold ${exitConfirmationStatus.data.exit_status === 'Approved'
+                                      ? 'text-green-600'
+                                      : exitConfirmationStatus.data.exit_status === 'Rejected'
+                                        ? 'text-red-600'
+                                        : 'text-yellow-600'
+                                    }`}>
+                                    {exitConfirmationStatus.data.exit_status || 'Pending'}
+                                  </div>
+                                </div>
+
+                                <div className="text-center">
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Status Interpretation */}
+                            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                              <h4 className="text-sm font-bold text-blue-800 mb-2">
+                                What this status means:
+                              </h4>
+                              <ul className="text-xs text-blue-700 space-y-1">
+                                <li>• <strong>Pending:</strong> Your exit request is waiting for admin approval</li>
+                                <li>• <strong>Approved:</strong> Your exit has been approved and funds will be processed</li>
+                                <li>• <strong>Rejected:</strong> Your exit request was not approved - check admin message for details</li>
+                              </ul>
+                            </div>
+
+                            {/* SHOW BUTTON ONLY IF STATUS IS NOT PENDING */}
+                            {exitConfirmationStatus.data.exit_status !== "Pending" && (
+                              <div className="border-t border-green-200 pt-6">
+                                <button
+                                  onClick={() => {
+                                    const selectedProjectId = exitAmountData.selectedProjectId;
+
+                                    if (!selectedProjectId) {
+                                      alert("Please select a project first by clicking on a project card above.");
+                                      return;
+                                    }
+
+                                    const project = dashboardData.data?.projects?.find(
+                                      p => p.project_id === selectedProjectId
+                                    );
+
+                                    setProjectExit({
+                                      showModal: true,
+                                      projectId: selectedProjectId,
+                                      projectName: project?.project_name || "Selected Project",
+                                      email: investor.email,
+                                      email_confId: true,
+                                      loading: false,
+                                      message: "",
+                                      success: false,
+                                      error: "",
+                                      hasPendingRequest: false
+                                    });
+                                  }}
+                                  className="w-full px-8 py-4 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl hover:from-red-700 hover:to-red-800 transition-all duration-300 font-bold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center gap-3"
+                                >
+                                  <LogOut size={24} />
+                                  Proceed with Project Exit
+                                </button>
+                                <p className="text-xs text-gray-600 text-center mt-3">
+                                  By proceeding, you confirm the exit amount and initiate the withdrawal process
+                                </p>
+                              </div>
+                            )}
+
+                            {/* SHOW MESSAGE IF STATUS IS PENDING */}
+                            {exitConfirmationStatus.data.exit_status === "Pending" && (
+                              <div className="border-t border-green-200 pt-6">
+                                <div className="p-4 bg-yellow-50 rounded-xl border-2 border-yellow-300">
+                                  <div className="flex items-center gap-3">
+                                    <Clock className="text-yellow-600" size={24} />
+                                    <div>
+                                      <h4 className="font-bold text-yellow-800">Exit Request Already Submitted</h4>
+                                      <p className="text-sm text-yellow-600 mt-1">
+                                        You already have a pending exit request. Please wait for admin approval.
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Information Box */}
+                    <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 bg-blue-600 rounded-lg">
+                          <Info className="text-white" size={20} />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-blue-800 mb-2">
+                            About Exit Amount & Status
+                          </h4>
+                          <ul className="text-xs text-blue-700 space-y-1">
+                            <li>• Exit amount includes your initial investment plus accrued profits</li>
+                            <li>• Calculated based on your current share percentage</li>
+                            <li>• Status shows if your exit request is approved, pending, or rejected</li>
+                            <li>• Funds are transferred to your registered bank account after approval</li>
+                            <li>• Processing typically takes 3-5 business days after approval</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+
+
             {/* Withdrawal Section */}
 
             {/* Withdrawal Section */}
@@ -5967,61 +5286,6 @@ const InvestorDashboard = () => {
                   <h2 className="text-2xl font-bold mb-6 mt-4 text-gray-800">
                     Fund Withdrawal
                   </h2>
-
-                  {/* Quick Stats for Withdrawal */}
-                  <div className="mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
-                    <div className="bg-lime-50 p-4 rounded-lg border border-lime-200">
-                      <div className="text-lime-700 font-semibold">Total Profit</div>
-                      <div className="text-xl md:text-2xl font-bold text-lime-600">
-                        <span className="inline-flex items-center flex-wrap gap-1">
-                          <AedIcon />{" "}
-                          {totalProfitLoading ? 'Loading…' : (totalProfit || 0).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                      <div className="text-green-800 font-semibold">Available Profit</div>
-                      <div className="text-xl md:text-2xl font-bold text-green-600">
-                        <span className="inline-flex items-center flex-wrap gap-1">
-                          <AedIcon />{" "}
-                          {totalProfitLoading ? 'Loading…' : Math.max(0, (totalProfit || 0) - (pendingWithdrawTotal + totalWithdrawn + pendingOptimistic)).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                      <div className="text-blue-800 font-semibold">Pending Withdrawals</div>
-                      <div className="text-2xl font-bold text-blue-600">
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {(pendingWithdrawTotal + pendingOptimistic).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                      <div className="text-yellow-800 font-semibold">Last Withdrawal</div>
-                      <div className="text-lg font-bold text-yellow-600">
-                        {lastWithdrawal ? (
-                          <span className="inline-flex items-center">
-                            <AedIcon /> {Number(lastWithdrawal.amount || 0).toLocaleString()}
-                          </span>
-                        ) : '-'}
-                      </div>
-                      <div className="text-xs text-yellow-700 mt-1">
-                        {lastWithdrawal?.date ? (new Date(lastWithdrawal.date)).toLocaleString() : ''}
-                      </div>
-                    </div>
-
-                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                      <div className="text-purple-800 font-semibold">Total Withdrawn</div>
-                      <div className="text-2xl font-bold text-purple-600">
-                        <span className="inline-flex items-center">
-                          <AedIcon /> {Number(totalWithdrawn || 0).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
 
                   {/* Withdrawal Component */}
                   <Withdrawal />
@@ -6046,137 +5310,42 @@ const InvestorDashboard = () => {
                         • Ensure your KYC is verified for faster processing
                       </li>
                     </ul>
-                    {/* Withdrawal History (moved here) */}
-                    <div className="mt-4">
-                      <button
-                        onClick={() => {
-                          setWithdrawalHistory((p) => ({ ...p, show: !p.show }));
-                          if (!withdrawalHistory.show) { setHistoryPage(1); fetchDashboardWithdrawalHistory(); }
-                        }}
-                        aria-expanded={withdrawalHistory.show ? 'true' : 'false'}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-semibold transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${withdrawalHistory.show ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}`}
-                      >
-                        <span>{withdrawalHistory.show ? 'Hide Withdrawal History' : 'View Withdrawal History'}</span>
-                        <span className={`transform transition-transform ${withdrawalHistory.show ? 'rotate-180' : ''}`}>▾</span>
-                      </button>
-                    </div>
-                    {withdrawalHistory.show && (
-                      <div className="mt-3 bg-white border border-blue-200 rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-semibold text-blue-800">History</h4>
-                          <select
-                            value={withdrawalHistory.filter}
-                            onChange={(e)=> { const v = e.target.value; setWithdrawalHistory((p)=> ({ ...p, filter: v })); setHistoryPage(1); fetchDashboardWithdrawalHistory(); }}
-                            className="border rounded px-2 py-1 text-sm bg-white"
-                          >
-                            <option value="">All</option>
-                            <option value="pending">Pending</option>
-                            <option value="verified">Verified</option>
-                            <option value="completed">Completed</option>
-                            <option value="rejected">Rejected</option>
-                          </select>
-                        </div>
-                        {withdrawalHistory.loading ? (
-                          <p className="text-sm text-gray-600">Loading…</p>
-                        ) : withdrawalHistory.error ? (
-                          <p className="text-sm text-red-600">{withdrawalHistory.error}</p>
-                        ) : withdrawalHistory.items.length === 0 ? (
-                          <p className="text-sm text-gray-600">No withdrawal records.</p>
-                        ) : (
-                          <div>
-                          <ul className="space-y-2">
-                            {(() => {
-                              const base = Array.isArray(withdrawalHistory.items) ? withdrawalHistory.items : [];
-                              const withTs = base.map((it) => {
-                                const raw = it.created_at || it.updated_at || '';
-                                const needsZ = typeof raw === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(raw);
-                                const d = raw ? new Date(needsZ ? raw + 'Z' : raw) : null;
-                                const ts = d && !isNaN(d.getTime()) ? d.getTime() : 0;
-                                return { ...it, __ts: ts };
-                              });
-                              const sorted = withTs.sort((a, b) => b.__ts - a.__ts);
-                              const totalPages = Math.max(1, Math.ceil(sorted.length / 7));
-                              const currentPage = Math.min(historyPage, totalPages);
-                              const start = (currentPage - 1) * 7;
-                              const pageItems = sorted.slice(start, start + 7);
-                              return pageItems.map((item, idx) => {
-                                const s = (item.status || item.state || 'pending').toLowerCase();
-                                const statusClass = s === 'completed' || s === 'complete'
-                                  ? 'bg-green-100 text-green-700 border-green-200'
-                                  : s === 'verified'
-                                  ? 'bg-blue-100 text-blue-700 border-blue-200'
-                                  : s === 'pending'
-                                  ? 'bg-yellow-100 text-yellow-800 border-yellow-200'
-                                  : s === 'rejected'
-                                  ? 'bg-red-100 text-red-700 border-red-200'
-                                  : 'bg-gray-100 text-gray-700 border-gray-200';
-                                return (
-                                  <li key={idx} className="p-3 border rounded-lg flex items-center justify-between bg-white">
-                                    <div className="flex items-center gap-3">
-                                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border capitalize ${statusClass}`}>
-                                        {s}
-                                      </span>
-                                      <span className="text-xs text-gray-500">
-                                        {(() => {
-                                          const raw = item.created_at || item.updated_at || '';
-                                          if (!raw) return '';
-                                          const needsZ = typeof raw === 'string' && !/[zZ]|[+-]\d{2}:?\d{2}/.test(raw);
-                                          const d = new Date(needsZ ? raw + 'Z' : raw);
-                                          if (isNaN(d.getTime())) return raw;
-                                          return d.toLocaleString('en-GB', {
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            second: '2-digit'
-                                          });
-                                        })()}
-                                      </span>
-                                    </div>
-                                    <div className="text-right">
-                                      {item.amount !== undefined && (
-                                        <div className="font-semibold inline-flex items-center text-gray-800">
-                                          <AedIcon /> {Number(item.amount || 0).toLocaleString()}
-                                        </div>
-                                      )}
-                                      {item.withdraw_id && (
-                                        <div className="text-gray-500 font-mono text-xs mt-0.5">{item.withdraw_id}</div>
-                                      )}
-                                    </div>
-                                  </li>
-                                );
-                              });
-                            })()}
-                          </ul>
-                          <div className="mt-3 flex items-center justify-between text-sm">
-                            <button
-                              onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
-                              className="px-3 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50"
-                              disabled={historyPage <= 1}
-                            >
-                              Previous
-                            </button>
-                            <span className="text-gray-600">
-                              Page {historyPage} of {Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE))}
-                            </span>
-                            <button
-                              onClick={() => {
-                                const max = Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE));
-                                setHistoryPage((p) => (p < max ? p + 1 : p));
-                              }}
-                              className="px-3 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50"
-                              disabled={historyPage >= Math.max(1, Math.ceil(((withdrawalHistory.items && withdrawalHistory.items.length) || 0) / HISTORY_PAGE_SIZE))}
-                            >
-                              Next
-                            </button>
-                          </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
 
+                  {/* Quick Stats for Withdrawal */}
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                      <div className="text-green-800 font-semibold">
+                        Available Balance
+                      </div>
+                      <div className="text-2xl font-bold text-green-600">
+                        <span className="inline-flex items-center">
+                          <AedIcon />{" "}
+                          {investments
+                            .reduce((sum, inv) => sum + (inv.netProfit || 0), 0)
+                            .toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                      <div className="text-blue-800 font-semibold">
+                        Pending Withdrawals
+                      </div>
+                      <div className="text-2xl font-bold text-blue-600">
+                        <span className="inline-flex items-center">
+                          <AedIcon /> 0
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                      <div className="text-yellow-800 font-semibold">
+                        Last Withdrawal
+                      </div>
+                      <div className="text-lg font-bold text-yellow-600">-</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -6205,11 +5374,10 @@ const InvestorDashboard = () => {
                   {/* Meeting Join Status */}
                   {meetingJoin.message && (
                     <div
-                      className={`mb-6 p-4 rounded-xl flex items-center gap-3 animate-slide-down ${
-                        meetingJoin.success
-                          ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
-                          : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
-                      }`}
+                      className={`mb-6 p-4 rounded-xl flex items-center gap-3 animate-slide-down ${meetingJoin.success
+                        ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
+                        : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
+                        }`}
                     >
                       {meetingJoin.success ? (
                         <CheckCircle className="flex-shrink-0" size={20} />
@@ -6243,10 +5411,10 @@ const InvestorDashboard = () => {
                               )
                                 ? scheduledMeetings.data.meetings
                                 : Array.isArray(scheduledMeetings.data?.history)
-                                ? scheduledMeetings.data.history
-                                : Array.isArray(scheduledMeetings.data?.data)
-                                ? scheduledMeetings.data.data
-                                : [];
+                                  ? scheduledMeetings.data.history
+                                  : Array.isArray(scheduledMeetings.data?.data)
+                                    ? scheduledMeetings.data.data
+                                    : [];
                               const ids = Array.from(
                                 new Set(
                                   base
@@ -6261,19 +5429,11 @@ const InvestorDashboard = () => {
                                 .sort((a, b) =>
                                   String(a).localeCompare(String(b))
                                 )
-                                .map((pid) => {
-                                  const proj =
-                                    dashboardData.data?.projects?.find(
-                                      (p) => p.project_id === pid
-                                    );
-                                  const label =
-                                    proj?.title || proj?.project_name || pid;
-                                  return (
-                                    <option key={pid} value={pid}>
-                                      {label}
-                                    </option>
-                                  );
-                                });
+                                .map((pid) => (
+                                  <option key={pid} value={pid}>
+                                    {pid}
+                                  </option>
+                                ));
                             })()}
                           </select>
                         </div>
@@ -6290,13 +5450,13 @@ const InvestorDashboard = () => {
                       </div>
                       {(Array.isArray(
                         scheduledMeetings.data &&
-                          (scheduledMeetings.data.meetings ||
-                            scheduledMeetings.data.history ||
-                            scheduledMeetings.data.data)
+                        (scheduledMeetings.data.meetings ||
+                          scheduledMeetings.data.history ||
+                          scheduledMeetings.data.data)
                       )
                         ? scheduledMeetings.data.meetings ||
-                          scheduledMeetings.data.history ||
-                          scheduledMeetings.data.data
+                        scheduledMeetings.data.history ||
+                        scheduledMeetings.data.data
                         : []
                       )
                         .filter((m) => {
@@ -6315,19 +5475,19 @@ const InvestorDashboard = () => {
                           const wb = getWhen(b);
                           const da = wa
                             ? new Date(
-                                typeof wa === "string" &&
+                              typeof wa === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(wa)
-                                  ? wa + "Z"
-                                  : wa
-                              )
+                                ? wa + "Z"
+                                : wa
+                            )
                             : null;
                           const db = wb
                             ? new Date(
-                                typeof wb === "string" &&
+                              typeof wb === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(wb)
-                                  ? wb + "Z"
-                                  : wb
-                              )
+                                ? wb + "Z"
+                                : wb
+                            )
                             : null;
                           if (meetingSort === "newest") {
                             if (da && db) return db - da;
@@ -6363,11 +5523,11 @@ const InvestorDashboard = () => {
                           // Safe date parsing to avoid "Invalid Date" for countdown
                           const parsedWhen = when
                             ? new Date(
-                                typeof when === "string" &&
+                              typeof when === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(when)
-                                  ? when + "Z"
-                                  : when
-                              )
+                                ? when + "Z"
+                                : when
+                            )
                             : null;
                           const meetingDateSafe =
                             parsedWhen && !isNaN(parsedWhen.getTime())
@@ -6418,13 +5578,13 @@ const InvestorDashboard = () => {
                                           {(() => {
                                             const d = when
                                               ? new Date(
-                                                  typeof when === "string" &&
+                                                typeof when === "string" &&
                                                   !/[zZ]|[+-]\\d{2}:?\\d{2}/.test(
                                                     when
                                                   )
-                                                    ? when + "Z"
-                                                    : when
-                                                )
+                                                  ? when + "Z"
+                                                  : when
+                                              )
                                               : null;
                                             if (d && !isNaN(d.getTime())) {
                                               return d.toLocaleString(
@@ -6475,9 +5635,8 @@ const InvestorDashboard = () => {
                                       </p>
                                       <p className="text-lg font-bold text-yellow-900">
                                         {timeUntil > 60
-                                          ? `${Math.floor(timeUntil / 60)}h ${
-                                              timeUntil % 60
-                                            }m`
+                                          ? `${Math.floor(timeUntil / 60)}h ${timeUntil % 60
+                                          }m`
                                           : `${timeUntil}m`}
                                       </p>
                                     </div>
@@ -6521,18 +5680,18 @@ const InvestorDashboard = () => {
                         Array.isArray(scheduledMeetings.data?.history) ||
                         Array.isArray(scheduledMeetings.data?.data)
                       ) && (
-                        <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
-                          <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-                            <Video size={40} className="text-gray-400" />
+                          <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
+                            <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                              <Video size={40} className="text-gray-400" />
+                            </div>
+                            <p className="text-gray-700 font-semibold text-lg">
+                              No scheduled meetings
+                            </p>
+                            <p className="text-sm text-gray-500 mt-2">
+                              Meetings will appear here when scheduled by founders
+                            </p>
                           </div>
-                          <p className="text-gray-700 font-semibold text-lg">
-                            No scheduled meetings
-                          </p>
-                          <p className="text-sm text-gray-500 mt-2">
-                            Meetings will appear here when scheduled by founders
-                          </p>
-                        </div>
-                      )}
+                        )}
                     </div>
                   )}
                 </div>
@@ -6576,10 +5735,10 @@ const InvestorDashboard = () => {
                               )
                                 ? meetingHistory.data.history
                                 : Array.isArray(meetingHistory.data?.data)
-                                ? meetingHistory.data.data
-                                : Array.isArray(meetingHistory.data?.meetings)
-                                ? meetingHistory.data.meetings
-                                : [];
+                                  ? meetingHistory.data.data
+                                  : Array.isArray(meetingHistory.data?.meetings)
+                                    ? meetingHistory.data.meetings
+                                    : [];
                               const ids = Array.from(
                                 new Set(
                                   base
@@ -6594,19 +5753,11 @@ const InvestorDashboard = () => {
                                 .sort((a, b) =>
                                   String(a).localeCompare(String(b))
                                 )
-                                .map((pid) => {
-                                  const proj =
-                                    dashboardData.data?.projects?.find(
-                                      (p) => p.project_id === pid
-                                    );
-                                  const label =
-                                    proj?.title || proj?.project_name || pid;
-                                  return (
-                                    <option key={pid} value={pid}>
-                                      {label}
-                                    </option>
-                                  );
-                                });
+                                .map((pid) => (
+                                  <option key={pid} value={pid}>
+                                    {pid}
+                                  </option>
+                                ));
                             })()}
                           </select>
                         </div>
@@ -6624,10 +5775,10 @@ const InvestorDashboard = () => {
                       {(Array.isArray(meetingHistory.data?.history)
                         ? meetingHistory.data.history
                         : Array.isArray(meetingHistory.data?.data)
-                        ? meetingHistory.data.data
-                        : Array.isArray(meetingHistory.data?.meetings)
-                        ? meetingHistory.data.meetings
-                        : []
+                          ? meetingHistory.data.data
+                          : Array.isArray(meetingHistory.data?.meetings)
+                            ? meetingHistory.data.meetings
+                            : []
                       )
                         .filter((h) => {
                           if (historyProject === "all") return true;
@@ -6642,19 +5793,19 @@ const InvestorDashboard = () => {
                           const wb = getWhen(b);
                           const da = wa
                             ? new Date(
-                                typeof wa === "string" &&
+                              typeof wa === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(wa)
-                                  ? wa + "Z"
-                                  : wa
-                              )
+                                ? wa + "Z"
+                                : wa
+                            )
                             : null;
                           const db = wb
                             ? new Date(
-                                typeof wb === "string" &&
+                              typeof wb === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(wb)
-                                  ? wb + "Z"
-                                  : wb
-                              )
+                                ? wb + "Z"
+                                : wb
+                            )
                             : null;
                           const pa = (
                             a?.project_id ||
@@ -6691,17 +5842,17 @@ const InvestorDashboard = () => {
                           const _jn = h.joined_at || h.created_at || null;
                           const joinedAt = _jn
                             ? new Date(
-                                typeof _jn === "string" &&
+                              typeof _jn === "string" &&
                                 !/[zZ]|[+-]\d{2}:?\d{2}/.test(_jn)
-                                  ? _jn + "Z"
-                                  : _jn
-                              )
+                                ? _jn + "Z"
+                                : _jn
+                            )
                             : null;
                           const _pid = h?.project_id || h?.projectId || h?.id;
                           const projectsList =
                             dashboardData &&
-                            dashboardData.data &&
-                            Array.isArray(dashboardData.data.projects)
+                              dashboardData.data &&
+                              Array.isArray(dashboardData.data.projects)
                               ? dashboardData.data.projects
                               : [];
                           const projName = projectsList.find(
@@ -6797,18 +5948,18 @@ const InvestorDashboard = () => {
                         (Array.isArray(meetingHistory.data?.meetings) &&
                           meetingHistory.data.meetings.length)
                       ) && (
-                        <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
-                          <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-                            <BarChart3 size={40} className="text-gray-400" />
+                          <div className="text-center py-12 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-300">
+                            <div className="p-4 bg-gray-100 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                              <BarChart3 size={40} className="text-gray-400" />
+                            </div>
+                            <p className="text-gray-700 font-semibold text-lg">
+                              No meeting history yet
+                            </p>
+                            <p className="text-sm text-gray-500 mt-2">
+                              Your attendance records will appear here
+                            </p>
                           </div>
-                          <p className="text-gray-700 font-semibold text-lg">
-                            No meeting history yet
-                          </p>
-                          <p className="text-sm text-gray-500 mt-2">
-                            Your attendance records will appear here
-                          </p>
-                        </div>
-                      )}
+                        )}
                     </div>
                   )}
                 </div>
@@ -6830,21 +5981,13 @@ const InvestorDashboard = () => {
                           investor.kycStatus === "Verified"
                             ? "text-green-600"
                             : investor.kycStatus === "Under Review"
-                            ? "text-yellow-600"
-                            : investor.kycStatus === "Returned"
-                            ? "text-indigo-700"
-                            : "text-red-600"
+                              ? "text-yellow-600"
+                              : "text-red-600"
                         }
                       >
                         {investor.kycStatus}
                       </span>
                     </h3>
-
-                    {investor.kycStatus === 'Returned' && (
-                      <div className="p-3 rounded-lg mb-4 bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        Your KYC was returned by the admin. Please re-upload your Passport document and submit again.
-                      </div>
-                    )}
 
                     {otpModal.show && (
                       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -6922,20 +6065,14 @@ const InvestorDashboard = () => {
                       </div>
                     )}
 
-                    {(submittedKyc && investor.kycStatus !== 'Returned') ? (
+                    {submittedKyc ? (
                       <div>
-                        {(investor.kycStatus === 'Returned') && (
-                          <div className="p-3 rounded-lg mb-4 bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            Your KYC was returned by the admin. Please re-upload your Passport document and submit again.
-                          </div>
-                        )}
                         {kycStatus.message && (
                           <div
-                            className={`p-3 rounded-lg mb-4 ${
-                              kycStatus.success
-                                ? "bg-green-50 text-green-700 border border-green-200"
-                                : "bg-red-50 text-red-700 border border-red-200"
-                            }`}
+                            className={`p-3 rounded-lg mb-4 ${kycStatus.success
+                              ? "bg-green-50 text-green-700 border border-green-200"
+                              : "bg-red-50 text-red-700 border border-red-200"
+                              }`}
                           >
                             {kycStatus.message}
                           </div>
@@ -6972,73 +6109,73 @@ const InvestorDashboard = () => {
                                 </span>
                                 {(submittedKyc.passportDataUrl ||
                                   submittedKyc.passportPreviewUrl) && (
-                                  <div className="mt-2">
-                                    {submittedKyc.passportDocName &&
-                                    submittedKyc.passportDocName
-                                      .toLowerCase()
-                                      .endsWith(".pdf") ? (
-                                      <div
-                                        className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
-                                        onClick={() =>
-                                          setBankStatementModal({
-                                            show: true,
-                                            fileUrl:
-                                              submittedKyc.passportDataUrl ||
-                                              submittedKyc.passportPreviewUrl,
-                                            fileType: "pdf",
-                                          })
-                                        }
-                                      >
-                                        <div className="flex items-center gap-3">
-                                          <FileText
-                                            size={24}
-                                            className="text-red-500"
-                                          />
-                                          <div className="flex-1">
-                                            <p className="text-sm font-medium text-gray-800">
-                                              {submittedKyc.passportDocName}
-                                            </p>
-                                            <p className="text-xs text-gray-500">
-                                              Click to view PDF
-                                            </p>
-                                          </div>
-                                          <Eye
-                                            size={16}
-                                            className="text-gray-400 group-hover:text-blue-500"
-                                          />
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <div
-                                        className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                        onClick={() =>
-                                          setBankStatementModal({
-                                            show: true,
-                                            fileUrl:
-                                              submittedKyc.passportDataUrl ||
-                                              submittedKyc.passportPreviewUrl,
-                                            fileType: "image",
-                                          })
-                                        }
-                                      >
-                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
-                                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
-                                            <Eye size={16} />
-                                            Click to View Full Size
-                                          </div>
-                                        </div>
-                                        <img
-                                          src={
-                                            submittedKyc.passportDataUrl ||
-                                            submittedKyc.passportPreviewUrl
+                                    <div className="mt-2">
+                                      {submittedKyc.passportDocName &&
+                                        submittedKyc.passportDocName
+                                          .toLowerCase()
+                                          .endsWith(".pdf") ? (
+                                        <div
+                                          className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
+                                          onClick={() =>
+                                            setBankStatementModal({
+                                              show: true,
+                                              fileUrl:
+                                                submittedKyc.passportDataUrl ||
+                                                submittedKyc.passportPreviewUrl,
+                                              fileType: "pdf",
+                                            })
                                           }
-                                          alt="Passport Document Preview"
-                                          className="w-full h-auto max-h-40 object-contain"
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
+                                        >
+                                          <div className="flex items-center gap-3">
+                                            <FileText
+                                              size={24}
+                                              className="text-red-500"
+                                            />
+                                            <div className="flex-1">
+                                              <p className="text-sm font-medium text-gray-800">
+                                                {submittedKyc.passportDocName}
+                                              </p>
+                                              <p className="text-xs text-gray-500">
+                                                Click to view PDF
+                                              </p>
+                                            </div>
+                                            <Eye
+                                              size={16}
+                                              className="text-gray-400 group-hover:text-blue-500"
+                                            />
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div
+                                          className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
+                                          onClick={() =>
+                                            setBankStatementModal({
+                                              show: true,
+                                              fileUrl:
+                                                submittedKyc.passportDataUrl ||
+                                                submittedKyc.passportPreviewUrl,
+                                              fileType: "image",
+                                            })
+                                          }
+                                        >
+                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
+                                              <Eye size={16} />
+                                              Click to View Full Size
+                                            </div>
+                                          </div>
+                                          <img
+                                            src={
+                                              submittedKyc.passportDataUrl ||
+                                              submittedKyc.passportPreviewUrl
+                                            }
+                                            alt="Passport Document Preview"
+                                            className="w-full h-auto max-h-40 object-contain"
+                                          />
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                               </div>
                             </div>
                           </div>
@@ -7411,68 +6548,68 @@ const InvestorDashboard = () => {
                                   </span>
                                   {(submittedKyc.nomineeDataUrl ||
                                     submittedKyc.nomineePreviewUrl) && (
-                                    <div className="mt-2">
-                                      {submittedKyc.nomineeIdDocName &&
-                                      submittedKyc.nomineeIdDocName
-                                        .toLowerCase()
-                                        .endsWith(".pdf") ? (
-                                        <div
-                                          className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
-                                          onClick={() =>
-                                            setBankStatementModal({
-                                              show: true,
-                                              fileUrl:
-                                                submittedKyc.nomineeDataUrl,
-                                              fileType: "pdf",
-                                            })
-                                          }
-                                        >
-                                          <div className="flex items-center gap-3">
-                                            <FileText
-                                              size={24}
-                                              className="text-red-500"
-                                            />
-                                            <div className="flex-1">
-                                              <p className="text-sm font-medium text-gray-800">
-                                                {submittedKyc.nomineeIdDocName}
-                                              </p>
-                                              <p className="text-xs text-gray-500">
-                                                Click to view PDF
-                                              </p>
-                                            </div>
-                                            <Eye
-                                              size={16}
-                                              className="text-gray-400 group-hover:text-blue-500"
-                                            />
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div
-                                          className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
-                                          onClick={() =>
-                                            setBankStatementModal({
-                                              show: true,
-                                              fileUrl:
-                                                submittedKyc.nomineeDataUrl,
-                                              fileType: "image",
-                                            })
-                                          }
-                                        >
-                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
-                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
-                                              <Eye size={16} />
-                                              Click to View Full Size
+                                      <div className="mt-2">
+                                        {submittedKyc.nomineeIdDocName &&
+                                          submittedKyc.nomineeIdDocName
+                                            .toLowerCase()
+                                            .endsWith(".pdf") ? (
+                                          <div
+                                            className="cursor-pointer group bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-all"
+                                            onClick={() =>
+                                              setBankStatementModal({
+                                                show: true,
+                                                fileUrl:
+                                                  submittedKyc.nomineeDataUrl,
+                                                fileType: "pdf",
+                                              })
+                                            }
+                                          >
+                                            <div className="flex items-center gap-3">
+                                              <FileText
+                                                size={24}
+                                                className="text-red-500"
+                                              />
+                                              <div className="flex-1">
+                                                <p className="text-sm font-medium text-gray-800">
+                                                  {submittedKyc.nomineeIdDocName}
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                  Click to view PDF
+                                                </p>
+                                              </div>
+                                              <Eye
+                                                size={16}
+                                                className="text-gray-400 group-hover:text-blue-500"
+                                              />
                                             </div>
                                           </div>
-                                          <img
-                                            src={submittedKyc.nomineeDataUrl}
-                                            alt="Nominee ID Document Preview"
-                                            className="w-full h-auto max-h-40 object-contain"
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
+                                        ) : (
+                                          <div
+                                            className="mt-1 relative inline-block overflow-hidden group cursor-pointer"
+                                            onClick={() =>
+                                              setBankStatementModal({
+                                                show: true,
+                                                fileUrl:
+                                                  submittedKyc.nomineeDataUrl,
+                                                fileType: "image",
+                                              })
+                                            }
+                                          >
+                                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 flex items-center justify-center z-10">
+                                              <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
+                                                <Eye size={16} />
+                                                Click to View Full Size
+                                              </div>
+                                            </div>
+                                            <img
+                                              src={submittedKyc.nomineeDataUrl}
+                                              alt="Nominee ID Document Preview"
+                                              className="w-full h-auto max-h-40 object-contain"
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
                                 </div>
                               </div>
                             )}
@@ -7611,13 +6748,8 @@ const InvestorDashboard = () => {
                             Bank Account Details
                           </h4>
                           <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
-                            <CheckCircle
-                              className="text-green-600 flex-shrink-0"
-                              size={18}
-                            />
-                            <p className="text-green-800 text-sm font-medium">
-                              Your profits will come in this bank.
-                            </p>
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
+                            <p className="text-green-800 text-sm font-medium">Your profits will come in this bank.</p>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -7630,7 +6762,6 @@ const InvestorDashboard = () => {
                                 placeholder="Account Holder Name"
                                 required
                                 value={kycData.bankAccountName}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7649,7 +6780,6 @@ const InvestorDashboard = () => {
                                 placeholder="123456789"
                                 required
                                 value={kycData.bankAccountNumber}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7668,7 +6798,6 @@ const InvestorDashboard = () => {
                                 placeholder="e.g., Emirates NBD"
                                 required
                                 value={kycData.bankName}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7687,7 +6816,6 @@ const InvestorDashboard = () => {
                                 placeholder="EBILAEAD"
                                 required
                                 value={kycData.swiftCode}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7705,7 +6833,6 @@ const InvestorDashboard = () => {
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="AE07 0331 2345 6789 0123 456"
                                 value={kycData.ibanNumber}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7723,7 +6850,6 @@ const InvestorDashboard = () => {
                                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                 placeholder="SBIN0000123"
                                 value={kycData.ifscCode}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7741,14 +6867,8 @@ const InvestorDashboard = () => {
                             Nominee Details
                           </h4>
                           <div className="mt-3 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3">
-                            <CheckCircle
-                              className="text-green-600 flex-shrink-0"
-                              size={18}
-                            />
-                            <p className="text-green-800 text-sm font-medium">
-                              If anything happens to you , the money goes to
-                              your nominee(the person you choose).
-                            </p>
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={18} />
+                            <p className="text-green-800 text-sm font-medium">If anything happens to you , the money goes to your nominee(the person you choose).</p>
                           </div>
                           <div className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -7762,7 +6882,6 @@ const InvestorDashboard = () => {
                                   placeholder="Full Name of Nominee"
                                   required
                                   value={kycData.nomineeName}
-                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7781,7 +6900,6 @@ const InvestorDashboard = () => {
                                   placeholder="DD/MM/YYYY"
                                   required
                                   value={kycData.nomineeDob}
-                                  disabled={isKycReturned}
                                   onChange={(e) => {
                                     const v = e.target.value || "";
                                     const [y = "", m = "", d = ""] =
@@ -7808,7 +6926,6 @@ const InvestorDashboard = () => {
                                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                   placeholder="+971 50 123 4567"
                                   value={kycData.nomineeMobile}
-                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7826,7 +6943,6 @@ const InvestorDashboard = () => {
                                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
                                   placeholder="nominee@example.com"
                                   value={kycData.nomineeEmail}
-                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7845,7 +6961,6 @@ const InvestorDashboard = () => {
                                 placeholder="Full address of nominee"
                                 rows="3"
                                 value={kycData.nomineeAddress}
-                                disabled={isKycReturned}
                                 onChange={(e) =>
                                   setKycData((prev) => ({
                                     ...prev,
@@ -7865,7 +6980,6 @@ const InvestorDashboard = () => {
                                   placeholder="ID Card Number"
                                   required
                                   value={kycData.nomineeIdNumber}
-                                  disabled={isKycReturned}
                                   onChange={(e) =>
                                     setKycData((prev) => ({
                                       ...prev,
@@ -7882,8 +6996,7 @@ const InvestorDashboard = () => {
                                   type="file"
                                   accept=".pdf,.jpg,.jpeg,.webp"
                                   className="w-full bg-white border-2 border-dashed border-gray-300 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-yellow-500 file:text-white file:font-semibold hover:file:bg-yellow-600 file:cursor-pointer cursor-pointer"
-                                  required={!isKycReturned}
-                                  disabled={isKycReturned}
+                                  required
                                   onChange={(e) => {
                                     const f =
                                       e.target.files && e.target.files[0]
@@ -8001,7 +7114,7 @@ const InvestorDashboard = () => {
 
                   {/* KYC Verification Check */}
                   {investor.kycStatus !== "Verified" &&
-                  investor.kycStatus !== "Under Review" ? (
+                    investor.kycStatus !== "Under Review" ? (
                     <div className="bg-white rounded-2xl border-2 border-red-200 p-8 shadow-sm animate-slide-down">
                       <div className="flex flex-col items-center justify-center text-center space-y-6">
                         <div className="p-4 bg-red-100 rounded-full">
@@ -8089,18 +7202,18 @@ const InvestorDashboard = () => {
                                 raw === "approved"
                                   ? "Approved"
                                   : raw === "rejected"
-                                  ? "Rejected"
-                                  : raw
-                                  ? "Under Review"
-                                  : "Not Submitted";
+                                    ? "Rejected"
+                                    : raw
+                                      ? "Under Review"
+                                      : "Not Submitted";
                               const cls =
                                 raw === "approved"
                                   ? "bg-green-100 text-green-800"
                                   : raw === "rejected"
-                                  ? "bg-red-100 text-red-800"
-                                  : raw
-                                  ? "bg-yellow-100 text-yellow-800"
-                                  : "bg-gray-100 text-gray-800";
+                                    ? "bg-red-100 text-red-800"
+                                    : raw
+                                      ? "bg-yellow-100 text-yellow-800"
+                                      : "bg-gray-100 text-gray-800";
                               return (
                                 <span
                                   className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full ${cls}`}
@@ -8143,30 +7256,30 @@ const InvestorDashboard = () => {
                               <p className="text-gray-900 font-medium">
                                 {amlViewData.data.annual_income
                                   ? /\bAED\b/.test(
-                                      amlViewData.data.annual_income
-                                    )
+                                    amlViewData.data.annual_income
+                                  )
                                     ? (() => {
-                                        const parts =
-                                          amlViewData.data.annual_income.split(
-                                            /AED\s*/g
-                                          );
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span
-                                                  key={i}
-                                                  className="inline-flex items-center"
-                                                >
-                                                  <AedIcon /> {p}
-                                                </span>
-                                              )
-                                            )}
-                                          </span>
+                                      const parts =
+                                        amlViewData.data.annual_income.split(
+                                          /AED\s*/g
                                         );
-                                      })()
+                                      return (
+                                        <span className="inline-flex flex-wrap items-center gap-1">
+                                          {parts.map((p, i) =>
+                                            i === 0 ? (
+                                              <span key={i}>{p}</span>
+                                            ) : (
+                                              <span
+                                                key={i}
+                                                className="inline-flex items-center"
+                                              >
+                                                <AedIcon /> {p}
+                                              </span>
+                                            )
+                                          )}
+                                        </span>
+                                      );
+                                    })()
                                     : amlViewData.data.annual_income
                                   : "N/A"}
                               </p>
@@ -8180,27 +7293,27 @@ const InvestorDashboard = () => {
                                 {amlViewData.data.net_worth
                                   ? /\bAED\b/.test(amlViewData.data.net_worth)
                                     ? (() => {
-                                        const parts =
-                                          amlViewData.data.net_worth.split(
-                                            /AED\s*/g
-                                          );
-                                        return (
-                                          <span className="inline-flex flex-wrap items-center gap-1">
-                                            {parts.map((p, i) =>
-                                              i === 0 ? (
-                                                <span key={i}>{p}</span>
-                                              ) : (
-                                                <span
-                                                  key={i}
-                                                  className="inline-flex items-center"
-                                                >
-                                                  <AedIcon /> {p}
-                                                </span>
-                                              )
-                                            )}
-                                          </span>
+                                      const parts =
+                                        amlViewData.data.net_worth.split(
+                                          /AED\s*/g
                                         );
-                                      })()
+                                      return (
+                                        <span className="inline-flex flex-wrap items-center gap-1">
+                                          {parts.map((p, i) =>
+                                            i === 0 ? (
+                                              <span key={i}>{p}</span>
+                                            ) : (
+                                              <span
+                                                key={i}
+                                                className="inline-flex items-center"
+                                              >
+                                                <AedIcon /> {p}
+                                              </span>
+                                            )
+                                          )}
+                                        </span>
+                                      );
+                                    })()
                                     : amlViewData.data.net_worth
                                   : "N/A"}
                               </p>
@@ -8342,22 +7455,13 @@ const InvestorDashboard = () => {
                           </div>
 
                           {(() => {
-                            const raw = (amlServerStatus || "")
-                              .toString()
-                              .toLowerCase();
-                            const isPending =
-                              raw === "pending" ||
-                              raw === "submitted" ||
-                              raw === "under review";
+                            const raw = (amlServerStatus || '').toString().toLowerCase();
+                            const isPending = raw === 'pending' || raw === 'submitted' || raw === 'under review';
                             return isPending ? (
                               <div className="mt-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl flex items-center gap-3 animate-pulse">
-                                <CheckCircle
-                                  className="text-green-600 flex-shrink-0"
-                                  size={24}
-                                />
+                                <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
                                 <p className="text-green-800 font-medium">
-                                  Your AML verification has been submitted
-                                  successfully and is under review.
+                                  Your AML verification has been submitted successfully and is under review.
                                 </p>
                               </div>
                             ) : null;
@@ -8368,11 +7472,10 @@ const InvestorDashboard = () => {
                         <div className="space-y-8">
                           {amlStatus.message && (
                             <div
-                              className={`p-4 rounded-xl mb-4 flex items-center gap-3 animate-slide-down ${
-                                amlStatus.success
-                                  ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
-                                  : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
-                              }`}
+                              className={`p-4 rounded-xl mb-4 flex items-center gap-3 animate-slide-down ${amlStatus.success
+                                ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-2 border-green-300"
+                                : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border-2 border-red-300"
+                                }`}
                             >
                               {amlStatus.success ? (
                                 <CheckCircle
@@ -8411,11 +7514,10 @@ const InvestorDashboard = () => {
                               ].map((option, index) => (
                                 <label
                                   key={option}
-                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                    amlData.sourceOfFunds === option
-                                      ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
-                                      : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                  }`}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.sourceOfFunds === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                    }`}
                                   style={{ animationDelay: `${index * 30}ms` }}
                                 >
                                   <input
@@ -8432,11 +7534,10 @@ const InvestorDashboard = () => {
                                     className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
                                   />
                                   <span
-                                    className={`font-medium ${
-                                      amlData.sourceOfFunds === option
-                                        ? "text-gray-900"
-                                        : "text-gray-700"
-                                    }`}
+                                    className={`font-medium ${amlData.sourceOfFunds === option
+                                      ? "text-gray-900"
+                                      : "text-gray-700"
+                                      }`}
                                   >
                                     {option}
                                   </span>
@@ -8487,11 +7588,10 @@ const InvestorDashboard = () => {
                               ].map((option, index) => (
                                 <label
                                   key={option}
-                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                    amlData.annualIncome === option
-                                      ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
-                                      : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                  }`}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.annualIncome === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                    }`}
                                   style={{ animationDelay: `${index * 30}ms` }}
                                 >
                                   <input
@@ -8508,32 +7608,31 @@ const InvestorDashboard = () => {
                                     className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
                                   />
                                   <span
-                                    className={`font-medium ${
-                                      amlData.annualIncome === option
-                                        ? "text-gray-900"
-                                        : "text-gray-700"
-                                    }`}
+                                    className={`font-medium ${amlData.annualIncome === option
+                                      ? "text-gray-900"
+                                      : "text-gray-700"
+                                      }`}
                                   >
                                     {/\bAED\b/.test(option)
                                       ? (() => {
-                                          const parts = option.split(/AED\s*/g);
-                                          return (
-                                            <span className="inline-flex flex-wrap items-center gap-1">
-                                              {parts.map((p, i) =>
-                                                i === 0 ? (
-                                                  <span key={i}>{p}</span>
-                                                ) : (
-                                                  <span
-                                                    key={i}
-                                                    className="inline-flex items-center"
-                                                  >
-                                                    <AedIcon /> {p}
-                                                  </span>
-                                                )
-                                              )}
-                                            </span>
-                                          );
-                                        })()
+                                        const parts = option.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span
+                                                  key={i}
+                                                  className="inline-flex items-center"
+                                                >
+                                                  <AedIcon /> {p}
+                                                </span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
                                       : option}
                                   </span>
                                 </label>
@@ -8563,11 +7662,10 @@ const InvestorDashboard = () => {
                               ].map((option, index) => (
                                 <label
                                   key={option}
-                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${
-                                    amlData.netWorth === option
-                                      ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
-                                      : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
-                                  }`}
+                                  className={`flex items-center space-x-3 cursor-pointer p-3 rounded-xl transition-all duration-300 transform hover:scale-102 ${amlData.netWorth === option
+                                    ? "bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-md"
+                                    : "bg-white border-2 border-gray-200 hover:border-yellow-300 hover:shadow-sm"
+                                    }`}
                                   style={{ animationDelay: `${index * 30}ms` }}
                                 >
                                   <input
@@ -8584,32 +7682,31 @@ const InvestorDashboard = () => {
                                     className="w-5 h-5 text-yellow-500 focus:ring-2 focus:ring-yellow-500 cursor-pointer"
                                   />
                                   <span
-                                    className={`font-medium ${
-                                      amlData.netWorth === option
-                                        ? "text-gray-900"
-                                        : "text-gray-700"
-                                    }`}
+                                    className={`font-medium ${amlData.netWorth === option
+                                      ? "text-gray-900"
+                                      : "text-gray-700"
+                                      }`}
                                   >
                                     {/\bAED\b/.test(option)
                                       ? (() => {
-                                          const parts = option.split(/AED\s*/g);
-                                          return (
-                                            <span className="inline-flex flex-wrap items-center gap-1">
-                                              {parts.map((p, i) =>
-                                                i === 0 ? (
-                                                  <span key={i}>{p}</span>
-                                                ) : (
-                                                  <span
-                                                    key={i}
-                                                    className="inline-flex items-center"
-                                                  >
-                                                    <AedIcon /> {p}
-                                                  </span>
-                                                )
-                                              )}
-                                            </span>
-                                          );
-                                        })()
+                                        const parts = option.split(/AED\s*/g);
+                                        return (
+                                          <span className="inline-flex flex-wrap items-center gap-1">
+                                            {parts.map((p, i) =>
+                                              i === 0 ? (
+                                                <span key={i}>{p}</span>
+                                              ) : (
+                                                <span
+                                                  key={i}
+                                                  className="inline-flex items-center"
+                                                >
+                                                  <AedIcon /> {p}
+                                                </span>
+                                              )
+                                            )}
+                                          </span>
+                                        );
+                                      })()
                                       : option}
                                   </span>
                                 </label>
@@ -8734,13 +7831,8 @@ const InvestorDashboard = () => {
 
             {/* EternalShares Messages Section */}
             {activeTab === "eternal-messages" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                  <InvestorToPlatformChat
-                    currentUserEmail={investor.email}
-                    currentUserName={investor.name}
-                  />
-                </div>
+              <div className="lg:text-3xl font-semibold md:text-2xl text-xl   space-y-6 animate-fade-in flex items-center justify-center">
+                Coming soon...
               </div>
             )}
 
@@ -8787,15 +7879,15 @@ const InvestorDashboard = () => {
                         const totalRaising =
                           projectStatus?.status === true
                             ? parseFloat(projectStatus.total_amount_raising) ||
-                              0
+                            0
                             : parseFloat(project.total_amount_raising) || 0;
 
                         const progress =
                           totalRaising > 0
                             ? Math.min(
-                                Math.round((totalRaised / totalRaising) * 100),
-                                100
-                              )
+                              Math.round((totalRaised / totalRaising) * 100),
+                              100
+                            )
                             : 0;
 
                         // Get investment limits for this project
@@ -8901,23 +7993,6 @@ const InvestorDashboard = () => {
                                   Loading investment limits...
                                 </div>
                               </div>
-                            ) : !limits.limits_set ? (
-                              <div className="p-4 bg-blue-50 border-b border-blue-200">
-                                <div className="text-sm font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                                  <Key size={16} />
-                                  Investment Limits
-                                </div>
-                                <div className="bg-white rounded-lg p-3 border border-blue-200 text-center">
-                                  <p className="text-sm text-blue-700 font-medium">
-                                    {limits.message ||
-                                      "Investment limits not set for this project yet"}
-                                  </p>
-                                  <p className="text-xs text-blue-600 mt-2">
-                                    Please contact admin to set investment
-                                    limits
-                                  </p>
-                                </div>
-                              </div>
                             ) : (
                               <div className="p-4 bg-yellow-50 border-b border-yellow-200">
                                 <div className="text-sm font-semibold text-yellow-800 mb-2 flex items-center gap-2">
@@ -8931,7 +8006,7 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-sm font-bold text-green-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-3 h-3" />
-                                      {limits.min_amount?.toLocaleString() || 0}
+                                      {limits.min_amount.toLocaleString()}
                                     </div>
                                   </div>
                                   <div className="bg-white rounded-lg p-2 text-center border border-yellow-200">
@@ -8940,7 +8015,7 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-sm font-bold text-red-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-3 h-3" />
-                                      {limits.max_amount?.toLocaleString() || 0}
+                                      {limits.max_amount.toLocaleString()}
                                     </div>
                                   </div>
                                 </div>
@@ -8954,8 +8029,7 @@ const InvestorDashboard = () => {
                                     </div>
                                     <div className="text-lg font-bold text-blue-700 inline-flex items-center gap-1">
                                       <AedIcon className="w-4 h-4" />
-                                      {availLimit.available_limit?.toLocaleString() ||
-                                        0}
+                                      {availLimit.available_limit.toLocaleString()}
                                     </div>
                                   </div>
                                   {availLimit.total_amount_invested > 0 && (
@@ -8970,6 +8044,7 @@ const InvestorDashboard = () => {
                                 </div>
                               </div>
                             )}
+
                             {/* Existing Investment (if any) */}
                             {existingInvestment && (
                               <div className="p-4 bg-blue-50 border-b border-blue-200">
@@ -9045,17 +8120,15 @@ const InvestorDashboard = () => {
                               <div className="flex gap-2">
                                 <input
                                   type="number"
-                                  placeholder={`Amount (${
-                                    limits.min_amount
-                                  } - ${Math.min(
-                                    limits.max_amount,
-                                    availLimit.available_limit
-                                  )} AED)`}
-                                  className={`flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${
-                                    investmentErrors[project.project_id]
-                                      ? "border-red-500 focus:ring-red-500"
-                                      : "border-gray-300 focus:ring-blue-500"
-                                  }`}
+                                  placeholder={`Amount (${limits.min_amount
+                                    } - ${Math.min(
+                                      limits.max_amount,
+                                      availLimit.available_limit
+                                    )} AED)`}
+                                  className={`flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${investmentErrors[project.project_id]
+                                    ? "border-red-500 focus:ring-red-500"
+                                    : "border-gray-300 focus:ring-blue-500"
+                                    }`}
                                   min={limits.min_amount}
                                   max={Math.min(
                                     limits.max_amount,
@@ -9085,16 +8158,6 @@ const InvestorDashboard = () => {
                                       ...prev,
                                       [project.project_id]: null,
                                     }));
-
-                                    // Check if limits are set
-                                    if (!limits.limits_set) {
-                                      setInvestmentErrors((prev) => ({
-                                        ...prev,
-                                        [project.project_id]:
-                                          "Investment limits not set for this project. Please contact admin.",
-                                      }));
-                                      return;
-                                    }
 
                                     // KYC gating
                                     if (
@@ -9126,7 +8189,7 @@ const InvestorDashboard = () => {
                                       return;
                                     }
 
-                                    // Validate against investment limits
+                                    // Validate against investment limits (project-level)
                                     if (numericAmount < limits.min_amount) {
                                       setInvestmentErrors((prev) => ({
                                         ...prev,
@@ -9145,9 +8208,8 @@ const InvestorDashboard = () => {
                                       return;
                                     }
 
-                                    // Validate against available limit
+                                    // NEW: Validate against available limit (investor-specific)
                                     if (
-                                      availLimit.available_limit !== null &&
                                       numericAmount > availLimit.available_limit
                                     ) {
                                       setInvestmentErrors((prev) => ({
@@ -9171,52 +8233,38 @@ const InvestorDashboard = () => {
                                         : "initial",
                                     });
                                   }}
-                                  disabled={!limits.limits_set}
-                                  className={`px-4 py-2 text-white text-sm rounded-lg font-medium transition-colors ${
-                                    !limits.limits_set
-                                      ? "bg-gray-400 cursor-not-allowed"
-                                      : "bg-blue-600 hover:bg-blue-700"
-                                  }`}
+                                  className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
                                 >
                                   {existingInvestment ? "Add" : "Invest"}
                                 </button>
                               </div>
 
                               {/* Error Message - Red Alert Box */}
-                              <div className="mt-3 min-h-[60px]">
-                                {investmentErrors[project.project_id] ? (
-                                  <div className="p-3 bg-red-50 border-2 border-red-500 rounded-lg animate-shake">
-                                    <div className="flex items-start gap-2">
-                                      <X
-                                        size={16}
-                                        className="text-red-600 flex-shrink-0 mt-0.5"
-                                      />
-                                      <p className="text-sm text-red-700 font-medium">
-                                        {investmentErrors[project.project_id]}
-                                      </p>
-                                    </div>
-                                  </div>
-                                ) : limits.limits_set ? (
-                                  <div className="space-y-1">
-                                    <p className="text-xs text-gray-500">
-                                      Project range: AED{" "}
-                                      {limits.min_amount?.toLocaleString() || 0}{" "}
-                                      -{" "}
-                                      {limits.max_amount?.toLocaleString() || 0}
+                              {investmentErrors[project.project_id] ? (
+                                <div className="mt-3 p-3 bg-red-50 border-2 border-red-500 rounded-lg animate-shake">
+                                  <div className="flex items-start gap-2">
+                                    <X
+                                      size={16}
+                                      className="text-red-600 flex-shrink-0 mt-0.5"
+                                    />
+                                    <p className="text-sm text-red-700 font-medium">
+                                      {investmentErrors[project.project_id]}
                                     </p>
-                                    {availLimit.available_limit !== null && (
-                                      <p className="text-xs text-blue-600 font-medium">
-                                        Your available: AED{" "}
-                                        {availLimit.available_limit.toLocaleString()}
-                                      </p>
-                                    )}
                                   </div>
-                                ) : (
-                                  <p className="text-xs text-gray-500 text-center">
-                                    Awaiting limit configuration
+                                </div>
+                              ) : (
+                                <div className="mt-2 space-y-1">
+                                  <p className="text-xs text-gray-500">
+                                    Project range: AED{" "}
+                                    {limits.min_amount.toLocaleString()} -{" "}
+                                    {limits.max_amount.toLocaleString()}
                                   </p>
-                                )}
-                              </div>
+                                  <p className="text-xs text-blue-600 font-medium">
+                                    Your available: AED{" "}
+                                    {availLimit.available_limit.toLocaleString()}
+                                  </p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -9758,13 +8806,12 @@ const InvestorDashboard = () => {
 
                         {profileStatus && typeof profileStatus === "string" && (
                           <p
-                            className={`text-sm mt-2 ${
-                              profileStatus.includes("success")
-                                ? "text-green-600"
-                                : profileStatus.includes("error")
+                            className={`text-sm mt-2 ${profileStatus.includes("success")
+                              ? "text-green-600"
+                              : profileStatus.includes("error")
                                 ? "text-red-600"
                                 : "text-gray-600"
-                            }`}
+                              }`}
                           >
                             {profileStatus}
                           </p>
@@ -9917,11 +8964,10 @@ const InvestorDashboard = () => {
                         {/* Status Message */}
                         {passwordStatus.message && (
                           <div
-                            className={`p-3 rounded-lg border ${
-                              passwordStatus.type === "success"
-                                ? "bg-green-50 text-green-700 border-green-200"
-                                : "bg-red-50 text-red-700 border-red-200"
-                            }`}
+                            className={`p-3 rounded-lg border ${passwordStatus.type === "success"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : "bg-red-50 text-red-700 border-red-200"
+                              }`}
                           >
                             <p className="text-sm">{passwordStatus.message}</p>
                           </div>
@@ -10015,11 +9061,10 @@ const InvestorDashboard = () => {
                           {/* Status Message */}
                           {deleteStatus.message && (
                             <div
-                              className={`p-3 rounded-lg border ${
-                                deleteStatus.type === "success"
-                                  ? "bg-green-50 text-green-700 border-green-200"
-                                  : "bg-red-50 text-red-700 border-red-200"
-                              }`}
+                              className={`p-3 rounded-lg border ${deleteStatus.type === "success"
+                                ? "bg-green-50 text-green-700 border-green-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                                }`}
                             >
                               <p className="text-sm">{deleteStatus.message}</p>
                             </div>
@@ -10210,42 +9255,17 @@ const InvestorDashboard = () => {
                         </a>
                       </div>
                     ) : (
-                      <>
-                        <object
-                          data={pdfPreview.url || undefined}
-                          type="application/pdf"
-                          className="w-full h-full"
-                        >
-                          <iframe
-                            title="PDF Document Viewer"
-                            src={pdfPreview.url || undefined}
-                            className="w-full h-full border-0"
-                            onError={() =>
-                              setPdfPreview((p) => ({
-                                ...p,
-                                error: "Render error",
-                              }))
-                            }
-                          />
-                        </object>
-                        <div className="flex items-center justify-end gap-3 p-3 bg-gray-50 border-t">
-                          <a
-                            href={bankStatementModal.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
-                          >
-                            Open in New Tab
-                          </a>
-                          <a
-                            href={bankStatementModal.fileUrl}
-                            download
-                            className="px-3 py-2 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300"
-                          >
-                            Download
-                          </a>
-                        </div>
-                      </>
+                      <iframe
+                        src={pdfPreview.url || undefined}
+                        className="w-full h-full border-0"
+                        title="PDF Document Viewer"
+                        onError={() =>
+                          setPdfPreview((p) => ({
+                            ...p,
+                            error: "Render error",
+                          }))
+                        }
+                      />
                     )}
                   </div>
                 </div>
@@ -10300,6 +9320,187 @@ const InvestorDashboard = () => {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Project Exit Confirmation Modal - FIXED VERSION */}
+      {/* Project Exit Confirmation Modal */}
+      {projectExit.showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-semibold text-gray-800">
+                {projectExit.hasPendingRequest ? "Pending Exit Request" : "Confirm Project Exit"}
+              </h3>
+              <button
+                onClick={() => setProjectExit({
+                  showModal: false,
+                  projectId: "",
+                  projectName: "",
+                  email: "",
+                  email_confId: true,
+                  loading: false,
+                  message: "",
+                  success: false,
+                  error: "",
+                  hasPendingRequest: false
+                })}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {projectExit.hasPendingRequest ? (
+              /* PENDING REQUEST VIEW - Shows when backend returns "already have pending" error */
+              <div className="space-y-4">
+                <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="flex items-center gap-3">
+                    <Clock className="text-blue-600 flex-shrink-0" size={24} />
+                    <div>
+                      <p className="text-blue-800 font-semibold">Exit Request Already Submitted</p>
+                      <p className="text-sm text-blue-600 mt-1">
+                        You already have a pending exit request for <strong>{projectExit.projectName}</strong>.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <p className="text-sm text-yellow-700">
+                    <strong>Status:</strong> Your exit request is waiting for admin approval.
+                    You cannot submit another exit request until the current one is processed.
+                  </p>
+                </div>
+
+                <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                  <p className="text-sm text-green-700">
+                    <strong>What happens next?</strong> Once approved by admin, your funds will be
+                    automatically transferred to your registered bank account.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setProjectExit({
+                    showModal: false,
+                    projectId: "",
+                    projectName: "",
+                    email: "",
+                    email_confId: true,
+                    loading: false,
+                    message: "",
+                    success: false,
+                    error: "",
+                    hasPendingRequest: false,
+                  })}
+                  className="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              /* NORMAL EXIT CONFIRMATION VIEW - For first-time requests */
+              <div className="space-y-4">
+                <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle size={20} className="text-yellow-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm text-yellow-800 font-semibold mb-1">
+                        Exit Project: {projectExit.projectName}
+                      </p>
+                      <p className="text-xs text-yellow-700">
+                        This action will submit your exit request for admin approval.
+                        Once approved, funds will be withdrawn and transferred to your bank account.
+                        This action cannot be undone.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Show Exit Amount Information */}
+                {exitAmountData.data && (
+                  <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-green-800">Exit Amount:</span>
+                      <span className="text-lg font-bold text-green-700 inline-flex items-center">
+                        <AedIcon />
+                        {exitAmountData.data.total_exit_amount?.toLocaleString() || 'N/A'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-green-600 mt-1">
+                      This amount will be transferred to your registered bank account after admin approval
+                    </p>
+                  </div>
+                )}
+
+                <div className="mb-4">
+                  <label className="block text-sm text-gray-600 mb-2">
+                    Your Email
+                  </label>
+                  <input
+                    type="email"
+                    value={projectExit.email}
+                    readOnly
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-700"
+                  />
+                </div>
+
+                {/* Status Messages */}
+                {projectExit.error && !projectExit.hasPendingRequest && (
+                  <div className="p-3 bg-red-50 text-red-700 rounded-lg border border-red-200 flex items-start gap-2">
+                    <X size={16} className="text-red-600 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm">{projectExit.error}</p>
+                  </div>
+                )}
+
+                {projectExit.message && (
+                  <div className="p-3 bg-green-50 text-green-700 rounded-lg border border-green-200 flex items-start gap-2">
+                    <CheckCircle size={16} className="text-green-600 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm">{projectExit.message}</p>
+                  </div>
+                )}
+
+                <div className="flex space-x-3">
+                  <button
+                    onClick={handleProjectExit}
+                    disabled={projectExit.loading}
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center font-medium"
+                  >
+                    {projectExit.loading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Submitting Request...
+                      </>
+                    ) : (
+                      <>
+                        <LogOut size={16} className="mr-2" />
+                        Submit Exit Request
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => setProjectExit({
+                      showModal: false,
+                      projectId: "",
+                      projectName: "",
+                      email: "",
+                      email_confId: true,
+                      loading: false,
+                      message: "",
+                      success: false,
+                      error: "",
+                      hasPendingRequest: false
+                    })}
+                    disabled={projectExit.loading}
+                    className="flex-1 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

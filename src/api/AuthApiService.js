@@ -6277,6 +6277,177 @@ async getGalleryPhotos() {
 
 
 /**
+ * Add profit details for a project (Admin only)
+ * POST /api/profit/
+ */
+async addProfitDetails(profitData) {
+  try {
+    console.log('💰 Adding profit details...', profitData);
+
+    const payload = {
+      month: profitData.month,
+      project_id: profitData.project_id,
+      total_profit_from_founder: parseFloat(profitData.total_profit_from_founder) || 0
+    };
+
+    console.log('📝 Profit details payload:', payload);
+
+    const response = await this.makeRequest('/profit', payload);
+
+    console.log('✅ Profit details added successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Failed to add profit details:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Project not found') || error.message.includes('404')) {
+      throw new Error('Project not found. Please check the project ID.');
+    } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
+      throw new Error('You are not authorized to add profit details. Admin access required.');
+    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+      throw new Error('Network connection failed. Please check your internet connection.');
+    } else {
+      throw new Error(error.message || 'Failed to add profit details. Please try again.');
+    }
+  }
+}
+
+/**
+ * Confirm and process project exit (Investor)
+ * POST /api/profit/exit
+ */
+async confirmProjectExit(exitData) {
+  try {
+    console.log('🚪 Confirming project exit...', exitData);
+
+    const payload = {
+      email: exitData.email,
+      exit_confirm: true,
+      project_id: exitData.project_id
+    };
+
+    console.log('📝 Project exit payload:', {
+      email: payload.email,
+      exit_confirm: payload.exit_confirm,
+      project_id: payload.project_id
+    });
+
+    const response = await this.makeRequest('/profit/exit', payload);
+
+    console.log('✅ Project exit confirmed successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Failed to confirm project exit:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Invalid credentials') || error.message.includes('password')) {
+      throw new Error('Invalid password. Please check your credentials.');
+    } else if (error.message.includes('Project not found') || error.message.includes('404')) {
+      throw new Error('Project not found or you do not have an investment in this project.');
+    } else if (error.message.includes('already exited') || error.message.includes('duplicate')) {
+      throw new Error('Project exit has already been processed.');
+    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+      throw new Error('Network connection failed. Please check your internet connection.');
+    } else {
+      throw new Error(error.message || 'Failed to process project exit. Please try again.');
+    }
+  }
+}
+
+/**
+ * Get calculated exit amount for an investor
+ * GET /api/profit/exit-amount
+ */
+async getExitAmount(email, project_id) {
+  try {
+    console.log('💰 Fetching exit amount...', { email, project_id });
+
+    if (!email || !project_id) {
+      throw new Error('Email and project_id are required');
+    }
+
+    const normalizedEndpoint = '/profit/exit-amount';
+    const params = new URLSearchParams();
+    params.append('email', email);
+    params.append('project_id', project_id);
+    
+    const fullUrl = `${this.baseURL}${normalizedEndpoint}?${params.toString()}`;
+
+    console.log('🔗 Exit Amount Request URL:', fullUrl);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-API-KEY': API_KEY,
+      ...this.getAuthHeaders()
+    };
+
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include',
+    });
+
+    console.log('📡 Exit Amount Response Status:', response.status);
+
+    const responseText = await response.text();
+    let responseData;
+
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (parseError) {
+      console.warn('⚠️ Exit Amount response is not JSON');
+      responseData = { message: responseText };
+    }
+
+    console.log('📊 Parsed Exit Amount Response:', responseData);
+
+    // Handle specific response codes
+    if (response.status === 400) {
+      throw new Error(responseData.message || 'Missing parameters');
+    }
+
+    if (response.status === 404) {
+      throw new Error(responseData.message || 'Investment not found');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        responseData.message ||
+        `Exit amount request failed with status ${response.status}`
+      );
+    }
+
+    if (responseData.status === false) {
+      throw new Error(responseData.message || 'Failed to fetch exit amount');
+    }
+
+    console.log('✅ Exit amount fetched successfully');
+    return responseData;
+  } catch (error) {
+    console.error('❌ Failed to fetch exit amount:', error);
+
+    // Provide user-friendly error messages
+    if (error.message.includes('Missing parameters') || error.message.includes('400')) {
+      throw new Error('Email and project ID are required to calculate exit amount.');
+    } else if (error.message.includes('Investment not found') || error.message.includes('404')) {
+      throw new Error('No investment found for this project. Please check the project ID.');
+    } else if (
+      error.message.includes('NetworkError') ||
+      error.message.includes('Failed to fetch')
+    ) {
+      throw new Error(
+        'Network connection failed. Please check your internet connection.'
+      );
+    } else {
+      throw new Error(
+        error.message || 'Failed to calculate exit amount. Please try again.'
+      );
+    }
+  }
+}
+
+
+/**
  * Approve or reject project exit (Admin only)
  * POST /api/profit/exit-approval
  */
@@ -6459,6 +6630,7 @@ async checkExitConfirmationStatus(email, project_id) {
     }
   }
 }
+
 
 
 }
