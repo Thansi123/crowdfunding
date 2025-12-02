@@ -1,3 +1,5 @@
+//Dashboard.js
+
 import React, { useState, useEffect, useMemo } from "react";
 import { CheckCircle, Globe, RefreshCw } from "lucide-react";
 import InvestorMessagesChat from "../components/InvestorChat";
