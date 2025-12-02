@@ -1849,7 +1849,7 @@ const AdminPanel = () => {
       label: "Investments",
       icon: <AedIcon className="w-4 h-4" />,
     },
-    { id: "chats", label: "Chats", icon: <FiMessageSquare /> },
+    { id: "chats", label: "Chats & Feedback", icon: <FiMessageSquare /> },
     { id: "exit-management", label: "Exit Management", icon: <FiLogOut />, badge: 0 },
     { id: "gallery", label: "Gallery", icon: <FiImage /> },
     { id: "logs", label: "Logs & Stats", icon: <FiBarChart2 /> },
@@ -3231,7 +3231,9 @@ const AdminPanel = () => {
       </div>
     );
   };
-  const ExitManagement = () => {
+
+
+const ExitManagement = () => {
   const [pendingExits, setPendingExits] = useState([]);
   const [loadingExits, setLoadingExits] = useState(false);
   const [actionLoading, setActionLoading] = useState({});
@@ -3448,7 +3450,6 @@ const AdminPanel = () => {
     </div>
   );
 };
-
 const GalleryManagement = () => {
     const [uploading, setUploading] = useState(false);
     const [galleryData, setGalleryData] = useState({
@@ -4357,23 +4358,11 @@ const ProfitManagement = () => {
           {activeSection === "projects" && <ProjectsManagement />}
           {activeSection === "kyc-aml" && <KycAmlSection />}
           {activeSection === "exit-management" && <ExitManagement />}
-          {activeSection === "gallery" && <GalleryManagement />}
-          {activeSection === "documents" && <DocumentsManagement />}
-          {activeSection === "chats" && <AdminChatDashboard />}
-          {activeSection === "profile" && <ProfileManagment />}
-          {/* ✅ ADD THIS LINE */}
-         
+          {activeSection === "gallery" && <GalleryManagement />} 
           {activeSection === "profits" && <ProfitManagement />}
-          {![
-            "dashboard",
-            "users",
-            "projects",
-            "gallery",
-            "documents",
-            "kyc-aml",
-            "profile",
-            "chats",
-          ,"profits","exit-management","profits","exit-management"].includes(activeSection) && <DefaultSection />}
+          {!["dashboard", "users", "projects","gallery","profits","exit-management"].includes(activeSection) && (
+            <DefaultSection />
+          )}
         </main>
       </div>
     </div>
